@@ -16,7 +16,7 @@
     if (!el) {
       el = document.createElement('div');
       el.id = 'vaani-toast';
-      el.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:9999;padding:12px 18px;border-radius:12px;font:500 13.5px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Noto Sans Oriya",sans-serif;box-shadow:0 12px 32px rgba(9,20,32,.18);transition:opacity .2s,transform .2s;max-width:380px;';
+      el.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:9999;padding:12px 18px;border-radius:12px;font:500 13.5px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Geist,Inter,"Noto Sans Oriya",sans-serif;box-shadow:0 12px 32px rgba(9,20,32,.18);transition:opacity .2s,transform .2s;max-width:380px;';
       document.body.appendChild(el);
     }
     el.style.background = isErr ? '#ba1a1a' : '#091420';
@@ -79,9 +79,9 @@
 
   document.querySelectorAll('button, a').forEach(el => {
     const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
-    if (txt.includes('Get Credits') && el.closest('aside')) el.addEventListener('click', () => { location.href = '/billing'; });
-    else if (txt.includes('Clone a Voice')) el.addEventListener('click', () => { location.href = '/voices'; });
-    else if (txt.includes('Create New Voiceover')) el.addEventListener('click', () => { location.href = '/studio'; });
+    if (txt.includes('Get Credits') && el.closest('aside')) el.onclick = () => { location.href = '/billing'; };
+    else if (txt.includes('Clone a Voice')) el.onclick = () => { location.href = '/voices'; };
+    else if (txt.includes('Create New Voiceover')) el.onclick = () => { location.href = '/studio'; };
   });
 
   // 2. Sync Live Credits across Sidebar + Overview + Billing + Studio
@@ -132,7 +132,7 @@
   syncCredits();
 
   if (window.anime && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-    anime({ targets: 'main section, main > div > div', opacity: [0.9, 1], translateY: [6, 0], delay: anime.stagger(30), duration: 360, easing: 'easeOutCubic' });
+    anime({ targets: 'main section, main > div > div', opacity: [0.92, 1], translateY: [6, 0], delay: anime.stagger(25), duration: 320, easing: 'easeOutCubic' });
   }
 
   const path = location.pathname;
@@ -150,6 +150,7 @@
     let selectedSpeaker = params.get('speaker') || 'sachin';
     let selectedLang = 'ory';
     let speechRate = 1.0;
+    let activeVoiceTab = 'all';
 
     function updateScriptMeta() {
       if (!textarea) return;
@@ -168,7 +169,7 @@
       });
     }
     if (textarea) { textarea.addEventListener('input', updateScriptMeta); updateScriptMeta(); }
-    if (clearBtn && textarea) clearBtn.addEventListener('click', () => { textarea.value = ''; updateScriptMeta(); });
+    if (clearBtn && textarea) clearBtn.onclick = () => { textarea.value = ''; updateScriptMeta(); };
     if (sampleBtn && textarea) {
       const samples = [
         'ନମସ୍କାର, ମୁଁ Sachin। ଆଜି ଆମେ ଓଡ଼ିଆରେ କଥା ହେଉଛୁ। Vaani ଏବେ ଆପଣଙ୍କ ନିଜ ସ୍ୱରରେ ଓଡ଼ିଆ ପାରାଗ୍ରାଫ୍ ପଢ଼ିପାରିବ ଏବଂ ଆପଣଙ୍କ voice clone କରିପାରିବ। ଧନ୍ୟବାଦ।',
@@ -176,7 +177,7 @@
         'ନମସ୍କାର ଚାଷୀ ଭାଇ, ଧାନ ଫସଲରେ ପୋକ ଲାଗିଥିଲେ ସକାଳ କିମ୍ବା ସନ୍ଧ୍ୟାରେ ନିମ୍ବ ତେଲ ସ୍ପ୍ରେ କରନ୍ତୁ।'
       ];
       let idx = 0;
-      sampleBtn.addEventListener('click', () => { textarea.value = samples[idx++ % samples.length]; updateScriptMeta(); });
+      sampleBtn.onclick = () => { textarea.value = samples[idx++ % samples.length]; updateScriptMeta(); };
     }
 
     let speakers = [], takes = [];
@@ -188,6 +189,79 @@
     } catch (_) {}
     if (speakers.length && !speakers.some(s => s.id === selectedSpeaker)) selectedSpeaker = speakers[0].id;
 
+    // Wire Voice Model Card (Tabs + Hero Card + Quick Switch List)
+    const voiceHeading = [...document.querySelectorAll('span, h3, h2')].find(el => el.children.length === 0 && el.textContent.trim() === 'Voice Model');
+    const voiceCard = voiceHeading?.closest('div.bg-surface-container');
+    if (voiceCard && speakers.length) {
+      const tabWrap = voiceCard.querySelector('.grid.grid-cols-2');
+      const tabBtns = tabWrap ? [...tabWrap.querySelectorAll('button')] : [];
+      const heroBox = voiceCard.querySelector('.bg-surface-container-lowest.rounded-xl');
+      const quickHeader = [...voiceCard.querySelectorAll('span')].find(s => s.textContent.includes('Quick Switch Voice'));
+      const quickList = quickHeader?.parentElement;
+
+      const PRESET_IDS = new Set(['elina_samantray', 'smita_mohanty_anchor', 'sam', 'som', 'soom']);
+
+      function updateTabStyles() {
+        tabBtns.forEach((b, idx) => {
+          const isActive = (idx === 0 && activeVoiceTab === 'preset') || (idx === 1 && activeVoiceTab === 'clones');
+          b.className = isActive
+            ? 'py-1.5 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md font-semibold shadow-xs flex items-center justify-center gap-1'
+            : 'py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors flex items-center justify-center gap-1';
+        });
+      }
+
+      tabBtns.forEach((b, idx) => {
+        b.onclick = () => {
+          activeVoiceTab = idx === 0 ? 'preset' : 'clones';
+          updateTabStyles();
+          renderSpeakerUI();
+        };
+      });
+
+      function renderSpeakerUI() {
+        const cur = speakers.find(s => s.id === selectedSpeaker) || speakers[0];
+        if (heroBox) {
+          const nameSpan = heroBox.querySelector('.font-headline-sm.font-semibold');
+          if (nameSpan) nameSpan.textContent = cur.name;
+          const roleSpan = heroBox.querySelector('.text-secondary.font-semibold');
+          if (roleSpan) roleSpan.textContent = PRESET_IDS.has(cur.id) ? 'Studio Preset • Enrolled Voice' : 'My Voice Clone • Enrolled';
+          const subSpan = heroBox.querySelector('.text-on-surface-variant');
+          if (subSpan) subSpan.textContent = cur.ref_text ? cur.ref_text.slice(0, 64) : `Speaker ID: ${cur.id}`;
+          const prevBtn = heroBox.querySelector('button[title="Play Voice Sample"], button.rounded-full');
+          if (prevBtn) {
+            prevBtn.onclick = () => new Audio(`/enrolled/${encodeURIComponent(cur.id)}.wav`).play().catch(() => toast('Reference preview unavailable.'));
+          }
+        }
+        if (quickList) {
+          const filtered = activeVoiceTab === 'clones'
+            ? speakers.filter(s => !PRESET_IDS.has(s.id) || s.id === 'sachin')
+            : speakers;
+          const listToShow = filtered.length ? filtered : speakers;
+          quickList.innerHTML = `<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold">Quick Switch Voice (${listToShow.length})</span>` +
+            listToShow.map(s => `
+              <button type="button" data-spk="${s.id}" class="w-full text-left flex items-center justify-between gap-2.5 p-2 rounded-xl transition-colors ${s.id === selectedSpeaker ? 'bg-primary text-on-primary shadow-xs' : 'bg-surface-container-low hover:bg-surface-container-high text-on-surface'}">
+                <span class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-8 h-8 rounded-lg flex items-center justify-center font-semibold text-xs shrink-0 ${s.id === selectedSpeaker ? 'bg-on-primary/15 text-on-primary' : 'bg-surface-container-highest text-on-surface'}">${s.name.slice(0,2).toUpperCase()}</span>
+                  <span class="min-w-0">
+                    <span class="block text-sm font-medium truncate">${s.name}</span>
+                    <span class="block text-[11px] opacity-75 truncate">${s.id}</span>
+                  </span>
+                </span>
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 ${s.id === selectedSpeaker ? 'bg-on-primary/20 text-on-primary' : 'bg-surface-container-highest text-on-surface-variant'}">${s.id === selectedSpeaker ? 'Active' : 'Select'}</span>
+              </button>
+            `).join('');
+          quickList.querySelectorAll('[data-spk]').forEach(b => {
+            b.onclick = () => {
+              selectedSpeaker = b.dataset.spk;
+              renderSpeakerUI();
+              toast(`Selected voice: ${(speakers.find(x => x.id === selectedSpeaker) || {}).name || selectedSpeaker}`);
+            };
+          });
+        }
+      }
+      renderSpeakerUI();
+    }
+
     // Update History (N) badge
     const histBtn = [...document.querySelectorAll('button')].find(b => b.textContent.includes('History ('));
     if (histBtn) {
@@ -198,35 +272,6 @@
         loadTakeIntoPlayer(takes[0].url, takes[0].name, selectedSpeaker, takes[0].sec);
         toast(`Loaded latest take: ${takes[0].name}`);
       };
-    }
-
-    // Wire right-rail Voice Model card
-    const voiceHeading = [...document.querySelectorAll('h3, h2, span, div')].find(el => el.children.length === 0 && el.textContent.trim() === 'Voice Model');
-    const voiceCard = voiceHeading?.closest('div.rounded-2xl, div.bg-surface-container');
-    if (voiceCard && speakers.length) {
-      const activeBox = voiceCard.querySelector('.rounded-xl');
-      const quickList = voiceCard.querySelector('.flex.flex-col.gap-2, .space-y-2');
-      const renderSpeakerUI = () => {
-        const cur = speakers.find(s => s.id === selectedSpeaker) || speakers[0];
-        if (activeBox) {
-          const nameEl = activeBox.querySelector('h4, .font-semibold');
-          if (nameEl) nameEl.textContent = cur.name;
-          const descEl = activeBox.querySelector('p, .text-on-surface-variant');
-          if (descEl) descEl.textContent = `Enrolled Voice ID: ${cur.id}`;
-          const prevBtn = activeBox.querySelector('button');
-          if (prevBtn) prevBtn.onclick = () => new Audio(`/enrolled/${encodeURIComponent(cur.id)}.wav`).play().catch(() => toast('Preview unavailable.'));
-        }
-        if (quickList) {
-          quickList.innerHTML = speakers.map(s => `
-            <button type="button" data-spk="${s.id}" class="w-full text-left flex items-center gap-3 p-2.5 rounded-xl transition-colors ${s.id === selectedSpeaker ? 'bg-primary text-on-primary' : 'bg-surface-container-low hover:bg-surface-container-high text-on-surface'}">
-              <span class="w-8 h-8 rounded-lg flex items-center justify-center font-semibold text-xs ${s.id === selectedSpeaker ? 'bg-on-primary/15 text-on-primary' : 'bg-surface-container-highest text-on-surface'}">${s.name.slice(0,2).toUpperCase()}</span>
-              <span class="min-w-0 flex-1"><span class="block text-sm font-medium truncate">${s.name}</span><span class="block text-xs opacity-75 truncate">${s.id}</span></span>
-            </button>
-          `).join('');
-          quickList.querySelectorAll('[data-spk]').forEach(b => { b.onclick = () => { selectedSpeaker = b.dataset.spk; renderSpeakerUI(); }; });
-        }
-      };
-      renderSpeakerUI();
     }
 
     document.querySelectorAll('button').forEach(b => {
@@ -348,14 +393,14 @@
     }
 
     if (wfTrack) {
-      wfTrack.addEventListener('click', e => {
+      wfTrack.onclick = e => {
         const dur = audioEl.duration || currentDur;
         if (!audioEl.src || !dur) return;
         const r = wfTrack.getBoundingClientRect();
         const ratio = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
         audioEl.currentTime = ratio * dur;
         updatePlayerTimeUI();
-      });
+      };
     }
 
     let rafId = null;
@@ -378,7 +423,6 @@
       if (regenBtn && genBtn) regenBtn.onclick = () => genBtn.click();
     }
 
-    // Auto-load the latest real generated take on startup
     if (takes.length) {
       loadTakeIntoPlayer(takes[0].url, takes[0].name, selectedSpeaker, takes[0].sec);
     } else {
@@ -420,27 +464,39 @@
     let speakers = [];
     try { speakers = await (await fetch('/api/speakers')).json(); } catch (_) {}
 
-    const grid = [...document.querySelectorAll('div')].find(d => d.className.includes('grid') && d.textContent.includes('Jogesh') && d.textContent.includes('Debashis'));
+    const firstArticle = document.querySelector('article');
+    const grid = firstArticle?.parentElement;
     if (grid && speakers.length) {
+      const totalBadge = [...document.querySelectorAll('span')].find(s => /\d+\s*Total/i.test(s.textContent));
+      if (totalBadge) totalBadge.textContent = `${speakers.length} Total`;
       grid.innerHTML = speakers.map(s => `
-        <div class="bg-surface-container rounded-2xl p-space-md flex flex-col justify-between gap-space-md shadow-sm">
+        <article class="bg-surface-container-low rounded-2xl p-space-lg shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between gap-space-md">
           <div class="flex items-start justify-between gap-2">
-            <div>
-              <h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold">${s.name}</h3>
-              <p class="font-body-sm text-body-sm text-on-surface-variant">ID: ${s.id}</p>
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 rounded-xl bg-primary text-on-primary flex items-center justify-center font-semibold text-sm shrink-0">${s.name.slice(0,2).toUpperCase()}</div>
+              <div class="min-w-0">
+                <h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold truncate">${s.name}</h3>
+                <p class="font-body-sm text-body-sm text-on-surface-variant truncate">ID: ${s.id}</p>
+              </div>
             </div>
-            <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-semibold">Verified</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-semibold shrink-0">Verified</span>
           </div>
           <p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">${s.ref_text || 'Enrolled reference voice ready for Odia & multilingual cloning.'}</p>
           <div class="flex items-center gap-2 pt-2">
             <a href="/studio?speaker=${encodeURIComponent(s.id)}" class="flex-1 py-2 px-3 rounded-lg bg-primary text-on-primary font-label-md text-label-md text-center hover:bg-primary-container transition-colors">Test in Studio</a>
             <button type="button" data-prev="${s.id}" class="py-2 px-3 rounded-lg bg-surface-container-highest text-on-surface font-label-md text-label-md hover:bg-surface-dim transition-colors">Preview</button>
           </div>
-        </div>
+        </article>
       `).join('');
       grid.querySelectorAll('[data-prev]').forEach(b => {
         b.onclick = () => new Audio(`/enrolled/${encodeURIComponent(b.dataset.prev)}.wav`).play().catch(() => toast('Preview unavailable'));
       });
+    }
+
+    const cloneBtn = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Clone New Voice'));
+    if (cloneBtn) {
+      const formTarget = [...document.querySelectorAll('h2, span')].find(el => el.textContent.includes('Create New Verified Voice Clone'));
+      if (formTarget) cloneBtn.onclick = () => formTarget.scrollIntoView({ behavior: 'smooth' });
     }
 
     let recWavB64 = null, rec = null;
@@ -558,34 +614,43 @@
       if (add20) add20.onclick = () => { location.href = '/billing'; };
 
       // Populate real Saved Voice Profiles in right rail
-      const savedTitle = [...document.querySelectorAll('*')].find(el => el.children.length === 0 && el.textContent.trim() === 'Saved Voice Profiles');
-      const savedCard = savedTitle?.closest('div.rounded-2xl, div.bg-surface-container');
+      const savedH3 = [...document.querySelectorAll('h3')].find(el => el.textContent.trim() === 'Saved Voice Profiles');
+      const savedCard = savedH3?.closest('div.rounded-2xl, div.bg-surface-container');
       if (savedCard && speakers.length) {
-        const rowsWrap = savedCard.querySelector('.flex.flex-col.gap-2, .space-y-2, .flex.flex-col.gap-space-sm');
-        if (rowsWrap) {
-          rowsWrap.innerHTML = speakers.map(s => `
-            <a href="/studio?speaker=${encodeURIComponent(s.id)}" class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container-high transition-colors">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <span class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center text-xs font-semibold shrink-0">${s.name.slice(0,2).toUpperCase()}</span>
-                <div class="min-w-0">
-                  <div class="text-sm font-medium text-on-surface truncate">${s.name}</div>
-                  <div class="text-xs text-on-surface-variant truncate">${s.id}</div>
-                </div>
+        const manageLink = savedCard.querySelector('a');
+        if (manageLink) { manageLink.href = '/voices'; manageLink.textContent = `Manage (${speakers.length})`; }
+        [...savedCard.children].forEach(ch => {
+          if (ch.classList.contains('rounded-xl')) ch.remove();
+        });
+        const footerBtn = [...savedCard.querySelectorAll('button, a')].find(b => b.textContent.includes('Register New'));
+        speakers.forEach(s => {
+          const row = document.createElement('a');
+          row.href = `/studio?speaker=${encodeURIComponent(s.id)}`;
+          row.className = 'flex items-center justify-between p-space-sm rounded-xl bg-surface-container-low hover:bg-surface-container-highest transition-colors';
+          row.innerHTML = `
+            <div class="flex items-center gap-space-sm min-w-0">
+              <div class="w-10 h-10 rounded-full bg-secondary text-on-secondary flex items-center justify-center font-headline-sm text-headline-sm flex-shrink-0">${s.name.slice(0,1).toUpperCase()}</div>
+              <div class="flex flex-col min-w-0">
+                <span class="font-label-md text-label-md font-semibold text-primary truncate">${s.name}</span>
+                <span class="font-body-sm text-body-sm text-on-surface-variant truncate">${s.id}</span>
               </div>
-              <span class="px-2 py-0.5 rounded-full bg-secondary-container/60 text-on-secondary-container text-[11px] font-semibold shrink-0">Ready</span>
-            </a>
-          `).join('');
-        }
+            </div>
+            <span class="font-label-sm text-label-sm text-secondary shrink-0">Use</span>
+          `;
+          if (footerBtn) savedCard.insertBefore(row, footerBtn);
+          else savedCard.appendChild(row);
+        });
+        if (footerBtn) footerBtn.onclick = () => { location.href = '/voices'; };
       }
 
-      // Populate Recent Voiceover Proofs with real takes & real waveforms
-      const proofsTitle = [...document.querySelectorAll('*')].find(el => el.children.length === 0 && el.textContent.includes('Recent Voiceover Proofs'));
-      const proofsCol = proofsTitle?.closest('div.flex-col, div.space-y-4, section');
+      // Populate Recent Voiceover Proofs with real takes
+      const proofsTitle = [...document.querySelectorAll('h2, h3')].find(el => el.textContent.includes('Recent Voiceover Proofs'));
+      const proofsCol = proofsTitle?.closest('div.flex-col, div.space-y-4, section, div.lg\\:col-span-8');
       if (proofsCol && takes.length) {
         const countBadge = [...proofsCol.querySelectorAll('span')].find(s => /renders today/i.test(s.textContent));
         if (countBadge) countBadge.textContent = `${takes.length} takes saved`;
         const cards = proofsCol.querySelectorAll('.rounded-2xl');
-        takes.slice(0, cards.length).forEach(async (t, i) => {
+        takes.slice(0, cards.length).forEach((t, i) => {
           const card = cards[i];
           const titleEl = card.querySelector('.font-headline-sm, h4, .font-semibold');
           if (titleEl) titleEl.textContent = t.name;
