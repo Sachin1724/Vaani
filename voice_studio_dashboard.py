@@ -1032,11 +1032,40 @@ $('genBtn').onclick = async () => {
 
 
 EXPRESSIONS_DIR = ROOT / "data" / "expressions"
-_EXPR_RE = re.compile(r"(\[(?:laughs(?:\s+warmly)?|chuckles?|short\s+pause|pause|sighs?)\])", re.IGNORECASE)
+_EXPR_RE = re.compile(
+    r"(\[(?:laughs(?:\s+warmly)?|chuckles?|short\s+pause|pause|sighs?|excited|sad|surprised?|happy|happiness|funny|warm|serious)\])",
+    re.IGNORECASE,
+)
+
+# Reactive prosody offsets per sentence mood (speed multiplier, class_temp delta, pos_temp delta, rms gain)
+MOOD_PROFILES = {
+    "neutral":   (1.00,  0.00,  0.0, 1.00),
+    "excited":   (1.09,  0.12,  0.8, 1.06),
+    "sad":       (0.88, -0.06, -0.8, 0.84),
+    "surprised": (1.06,  0.14,  1.2, 1.04),
+    "happy":     (1.04,  0.08,  0.6, 1.02),
+    "funny":     (1.03,  0.15,  1.0, 1.02),
+    "warm":      (0.98,  0.06,  0.4, 0.98),
+    "serious":   (0.94, -0.05, -0.5, 1.00),
+}
+
+
+def detect_sentence_mood(text: str, explicit_mood: str = "neutral") -> str:
+    """Infer delivery mood from explicit tag or sentence punctuation/cues."""
+    if explicit_mood != "neutral":
+        return explicit_mood
+    t = text.strip()
+    if "!?" in t or "?!" in t or "କଅଣ!" in t or "ସତରେ!" in t:
+        return "surprised"
+    if t.endswith("!") and len(t) < 90:
+        return "excited"
+    if "..." in t or "…" in t or any(w in t for w in ("ଦୁଃଖ", "କାନ୍ଦ", "ମନ ଖରାପ")):
+        return "sad"
+    return "neutral"
 
 
 def parse_expression_segments(text: str) -> list[tuple[str, str]]:
-    """Split script into ('speech', text) and ('tag', normalized_tag) segments."""
+    """Split script into ('speech', text), ('tag', expr_key), and ('mood', mood_key) items."""
     out = []
     for part in _EXPR_RE.split(text):
         part = part.strip()
@@ -1044,16 +1073,29 @@ def parse_expression_segments(text: str) -> list[tuple[str, str]]:
             continue
         low = part.lower()
         if low.startswith("[") and low.endswith("]"):
-            if "chuckle" in low:
+            inner = low[1:-1].strip()
+            if "chuckle" in inner:
                 out.append(("tag", "chuckle"))
-            elif "laugh" in low:
+            elif "laugh" in inner:
                 out.append(("tag", "laugh"))
-            elif "short" in low:
+            elif "short" in inner:
                 out.append(("tag", "short_pause"))
-            elif "pause" in low:
+            elif "pause" in inner:
                 out.append(("tag", "pause"))
-            elif "sigh" in low:
+            elif "sigh" in inner:
                 out.append(("tag", "sigh"))
+            elif inner in ("excited",):
+                out.append(("mood", "excited"))
+            elif inner in ("sad",):
+                out.append(("mood", "sad"))
+            elif inner in ("surprise", "surprised"):
+                out.append(("mood", "surprised"))
+            elif inner in ("happy", "happiness"):
+                out.append(("mood", "happy"))
+            elif inner in ("funny",):
+                out.append(("mood", "funny"))
+            elif inner in ("warm", "serious"):
+                out.append(("mood", inner))
         else:
             out.append(("speech", part))
     return out
@@ -1402,24 +1444,40 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
                 segments = [("speech", text)]
             sr = model.sampling_rate
             speech_audio = {}
+            base_speed = float(req.get("speed", 1.0))
+            base_ct = float(req.get("class_temperature", 0.20))
+            base_pt = float(req.get("position_temperature", 5.0))
+            cur_mood = "neutral"
             with _GEN_LOCK:
                 for idx, (kind, val) in enumerate(segments):
-                    if kind == "speech":
+                    if kind == "mood":
+                        cur_mood = val
+                    elif kind == "speech":
+                        mood = detect_sentence_mood(val, cur_mood)
+                        sp_mul, ct_d, pt_d, gain = MOOD_PROFILES.get(mood, MOOD_PROFILES["neutral"])
+                        seg_cfg = OmniVoiceGenerationConfig(
+                            num_step=cfg.num_step,
+                            guidance_scale=cfg.guidance_scale,
+                            position_temperature=max(0.0, min(8.0, base_pt + pt_d)),
+                            class_temperature=max(0.0, min(1.0, base_ct + ct_d)),
+                        )
+                        seg_speed = max(0.75, min(1.30, base_speed * sp_mul))
                         torch.manual_seed(seed + idx)
                         seg_w = model.generate(
                             text=val,
                             language=req.get("language", "ory"),
                             ref_audio=ref_path,
                             ref_text=ref_text,
-                            speed=float(req.get("speed", 1.0)),
-                            generation_config=cfg,
+                            speed=seg_speed,
+                            generation_config=seg_cfg,
                         )[0]
                         seg_w = seg_w.detach().cpu().numpy() if hasattr(seg_w, "detach") else np.asarray(seg_w)
-                        speech_audio[idx] = seg_w.squeeze().astype(np.float32)
+                        speech_audio[idx] = np.clip(seg_w.squeeze().astype(np.float32) * gain, -0.98, 0.98)
+                        cur_mood = "neutral"
             ref_rms = float(np.sqrt(np.mean(next(iter(speech_audio.values())) ** 2))) if speech_audio else 0.06
             chunks = [
                 speech_audio[idx] if kind == "speech" else _render_expression_clip(val, sr, ref_rms, seed + idx)
-                for idx, (kind, val) in enumerate(segments)
+                for idx, (kind, val) in enumerate(segments) if kind != "mood"
             ]
             w = _stitch_audio(chunks, sr)
             out_name = f"take_{uuid.uuid4().hex[:10]}.wav"

@@ -63,6 +63,21 @@ def test_parse_expression_segments():
     ]
 
 
+def test_mood_tags_and_reactive_detection():
+    segs = vsd.parse_expression_segments("[excited] ଜୁହାର୍! [sad] ଆଜି ମନ ଟିକେ ଖରାପ। [surprised] ସତରେ!? [happy] ବହୁତ ଭଲ [funny] ମଜା କଥା")
+    assert segs == [
+        ("mood", "excited"), ("speech", "ଜୁହାର୍!"),
+        ("mood", "sad"), ("speech", "ଆଜି ମନ ଟିକେ ଖରାପ।"),
+        ("mood", "surprised"), ("speech", "ସତରେ!?"),
+        ("mood", "happy"), ("speech", "ବହୁତ ଭଲ"),
+        ("mood", "funny"), ("speech", "ମଜା କଥା"),
+    ]
+    assert vsd.detect_sentence_mood("ଆରେ ଭାଇ!") == "excited"
+    assert vsd.detect_sentence_mood("ସତରେ!?") == "surprised"
+    assert vsd.detect_sentence_mood("ବହୁତ ଦୁଃଖ ଲାଗୁଛେ...") == "sad"
+
+
+
 
 def test_named_pack_adds_exact_paragraphs(tmp_path):
     store = tmp_path / "credits.json"
