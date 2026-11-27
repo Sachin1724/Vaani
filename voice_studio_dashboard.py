@@ -291,8 +291,8 @@ HTML = r"""<!doctype html>
     --ok: #4ADE80; --edge: rgba(245,239,230,.12);
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--body); font: 15px/1.5 var(--font); padding: 24px; }
-  .wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 18px; }
+  body { margin: 0; background: var(--bg); color: var(--body); font: 15px/1.5 var(--font); padding: 16px 24px; }
+  .wrap { width: 100%; max-width: none; margin: 0; display: grid; gap: 16px; min-height: calc(100vh - 32px); align-content: start; }
   header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
   .brand { display: flex; align-items: center; gap: 12px; }
   .mark { width: 48px; height: 22px; border-radius: 999px; background: var(--accent); display: flex; align-items: center; justify-content: center; gap: 2.5px; }
@@ -300,15 +300,16 @@ HTML = r"""<!doctype html>
   h1 { margin: 0; font-size: 22px; font-weight: 600; color: var(--ink); letter-spacing: -0.025em; }
   .sub { font-size: 13px; color: var(--soft); }
   .head-r { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .grid { display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 18px; align-items: start; }
-  .card { background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); padding: 20px; display: grid; gap: 16px; }
+  .grid { display: grid; grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .card { background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); padding: 18px; display: grid; gap: 14px; min-width: 0; }
   .card h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; }
+  .sliders-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; align-items: end; }
   label.fld { display: grid; gap: 6px; font-size: 13px; font-weight: 500; color: var(--ink); }
   select, input[type="number"], textarea {
     width: 100%; border-radius: 12px; border: 1px solid var(--edge);
     background: var(--bg); color: var(--ink); font: inherit; padding: 10px 12px;
   }
-  textarea { min-height: 150px; resize: vertical; font-size: 16px; line-height: 1.55; }
+  textarea { min-height: 210px; resize: vertical; font-size: 16px; line-height: 1.55; }
   .sl-row { display: grid; gap: 4px; }
   .sl-top { display: flex; justify-content: space-between; font-size: 13px; color: var(--soft); }
   .sl-top b { color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -332,7 +333,7 @@ HTML = r"""<!doctype html>
   .chk { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); cursor: pointer; }
   .rec-box { display: grid; gap: 10px; padding: 14px; border-radius: 16px; background: var(--bg); border: 1px solid var(--edge); transition: border-color .2s, box-shadow .2s; }
   .rec-box.live { border-color: #B42318; box-shadow: 0 0 0 3px rgba(180,35,24,.14); }
-  .rec-box textarea { min-height: 72px; font-size: 15px; background: var(--surface); }
+  .rec-box textarea { min-height: 88px; font-size: 15px; background: var(--surface); }
   .rec-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .rec-time { font-size: 13px; color: var(--soft); font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 6px; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--soft); opacity: .5; }
@@ -405,30 +406,32 @@ HTML = r"""<!doctype html>
         </select>
       </label>
 
-      <div class="sl-row">
-        <div class="sl-top"><span>Voice Temperature (Variety)</span><b id="ctVal">0.20</b></div>
-        <input type="range" id="ctSlider" min="0" max="1" step="0.05" value="0.20">
+      <div class="sliders-grid">
+        <div class="sl-row">
+          <div class="sl-top"><span>Voice Temp</span><b id="ctVal">0.20</b></div>
+          <input type="range" id="ctSlider" min="0" max="1" step="0.05" value="0.20">
+        </div>
+        <div class="sl-row">
+          <div class="sl-top"><span>Prosody Temp</span><b id="ptVal">5.0</b></div>
+          <input type="range" id="ptSlider" min="0" max="8" step="0.5" value="5.0">
+        </div>
+        <div class="sl-row">
+          <div class="sl-top"><span>Speed</span><b id="spVal">1.00×</b></div>
+          <input type="range" id="spSlider" min="0.80" max="1.25" step="0.05" value="1.00">
+        </div>
+        <div class="sl-row">
+          <div class="sl-top"><span>Guidance</span><b id="gsVal">2.2</b></div>
+          <input type="range" id="gsSlider" min="1.0" max="4.0" step="0.2" value="2.2">
+        </div>
+        <div class="sl-row">
+          <div class="sl-top"><span>Quality Steps</span><b id="stVal">28</b></div>
+          <input type="range" id="stSlider" min="16" max="40" step="4" value="28">
+        </div>
+        <label class="fld">
+          Seed (-1 random)
+          <input type="number" id="seedInp" value="0" min="-1" max="9999">
+        </label>
       </div>
-      <div class="sl-row">
-        <div class="sl-top"><span>Prosody Temperature (Pacing)</span><b id="ptVal">5.0</b></div>
-        <input type="range" id="ptSlider" min="0" max="8" step="0.5" value="5.0">
-      </div>
-      <div class="sl-row">
-        <div class="sl-top"><span>Speed</span><b id="spVal">1.00×</b></div>
-        <input type="range" id="spSlider" min="0.80" max="1.25" step="0.05" value="1.00">
-      </div>
-      <div class="sl-row">
-        <div class="sl-top"><span>Guidance Scale</span><b id="gsVal">2.2</b></div>
-        <input type="range" id="gsSlider" min="1.0" max="4.0" step="0.2" value="2.2">
-      </div>
-      <div class="sl-row">
-        <div class="sl-top"><span>Quality Steps</span><b id="stVal">28</b></div>
-        <input type="range" id="stSlider" min="16" max="40" step="4" value="28">
-      </div>
-      <label class="fld">
-        Seed (-1 for new random inflection)
-        <input type="number" id="seedInp" value="0" min="-1" max="9999">
-      </label>
       <label class="chk">
         <input type="checkbox" id="brandNorm" checked>
         <span>Brand-safe pronunciation (Vaani, MIRA, Sachin stay crisp)</span>
