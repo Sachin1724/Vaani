@@ -981,6 +981,18 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
                     self.send_error(404)
                     return
                 self._send_bytes(js_file.read_bytes(), "application/javascript; charset=utf-8")
+            elif clean_path == "/ui/studio.css":
+                css_file = STUDIO_UI_DIR / "studio.css"
+                if not css_file.exists():
+                    self.send_error(404)
+                    return
+                self._send_bytes(css_file.read_bytes(), "text/css; charset=utf-8")
+            elif clean_path == "/ui/material-symbols.woff2":
+                font_file = STUDIO_UI_DIR / "material-symbols.woff2"
+                if not font_file.exists():
+                    self.send_error(404)
+                    return
+                self._send_bytes(font_file.read_bytes(), "font/woff2")
             elif clean_path == "/api/speakers":
                 self._json(list_speakers())
             elif clean_path == "/api/credits":
