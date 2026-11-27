@@ -10,6 +10,71 @@
     'settings': '/settings',
   };
 
+  // ==================== DARK / LIGHT THEME ENGINE ====================
+  const THEME_STYLE = `
+    html[data-theme="light"] body,
+    html[data-theme="light"] .bg-surface,
+    html[data-theme="light"] .bg-background { background-color: #fff8ef !important; color: #1f1b0e !important; }
+    html[data-theme="light"] .bg-surface\\/85 { background-color: rgba(255,248,239,0.88) !important; }
+    html[data-theme="light"] .bg-surface-container-low { background-color: #fcf3dd !important; }
+    html[data-theme="light"] .bg-surface-container { background-color: #f6edd8 !important; }
+    html[data-theme="light"] .bg-surface-container-high { background-color: #f1e7d2 !important; }
+    html[data-theme="light"] .bg-surface-container-highest { background-color: #ebe2cd !important; }
+    html[data-theme="light"] .bg-surface-container-lowest { background-color: #ffffff !important; }
+    html[data-theme="light"] .bg-surface-dim { background-color: #e2d9c4 !important; }
+    html[data-theme="light"] .text-on-surface,
+    html[data-theme="light"] .text-on-background { color: #1f1b0e !important; }
+    html[data-theme="light"] .text-on-surface-variant { color: #44474b !important; }
+    html[data-theme="light"] .text-outline { color: #74777c !important; }
+    html[data-theme="light"] .text-primary { color: #091420 !important; }
+    html[data-theme="light"] .bg-primary { background-color: #091420 !important; }
+    html[data-theme="light"] .text-on-primary { color: #ffffff !important; }
+    html[data-theme="light"] .bg-primary-container { background-color: #1e2935 !important; }
+    html[data-theme="light"] .text-secondary { color: #44617c !important; }
+    html[data-theme="light"] .bg-secondary { background-color: #44617c !important; }
+    html[data-theme="light"] .bg-secondary-container,
+    html[data-theme="light"] .bg-secondary-container\\/30,
+    html[data-theme="light"] .bg-secondary-container\\/40,
+    html[data-theme="light"] .bg-secondary-container\\/60 { background-color: #cde5ff !important; }
+    html[data-theme="light"] .text-on-secondary-container { color: #1e3a52 !important; }
+    html[data-theme="light"] .border-outline-variant { border-color: #c4c6cc !important; }
+    html[data-theme="light"] aside { border-right: 1px solid rgba(30,42,54,0.10) !important; }
+    html[data-theme="light"] header { border-bottom: 1px solid rgba(30,42,54,0.08) !important; }
+  `;
+  if (!document.getElementById('vaani-theme-vars')) {
+    const st = document.createElement('style');
+    st.id = 'vaani-theme-vars';
+    st.textContent = THEME_STYLE;
+    document.head.appendChild(st);
+  }
+
+  function getTheme() {
+    return localStorage.getItem('vaani_theme') || 'dark';
+  }
+  function applyTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    localStorage.setItem('vaani_theme', t);
+    const btn = document.getElementById('vaani-theme-toggle');
+    if (btn) {
+      btn.innerHTML = `<span class="material-symbols-outlined text-[16px]">${t === 'dark' ? 'light_mode' : 'dark_mode'}</span><span>${t === 'dark' ? 'Light' : 'Dark'}</span>`;
+    }
+    if (window.__vaaniUpdateOrbTheme) window.__vaaniUpdateOrbTheme(t);
+    if (window.__vaaniRedrawWaveform) window.__vaaniRedrawWaveform();
+  }
+  applyTheme(getTheme());
+
+  // Inject Dark/Light toggle button into top header bar
+  const topHeader = document.querySelector('header .flex.items-center.gap-space-md');
+  if (topHeader && !document.getElementById('vaani-theme-toggle')) {
+    const tBtn = document.createElement('button');
+    tBtn.id = 'vaani-theme-toggle';
+    tBtn.type = 'button';
+    tBtn.className = 'flex items-center gap-1.5 px-space-sm py-1 rounded-full bg-surface-container text-on-surface hover:bg-surface-container-high font-label-sm text-label-sm font-semibold transition-colors';
+    tBtn.onclick = () => applyTheme(getTheme() === 'dark' ? 'light' : 'dark');
+    topHeader.prepend(tBtn);
+    applyTheme(getTheme());
+  }
+
   function fmtTime(sec) {
     const s = Math.max(0, Math.round(sec || 0));
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -61,10 +126,13 @@
     if (!container) return;
     const pct = Math.max(0, Math.min(1, progressRatio || 0));
     const cut = Math.floor(pct * peaks.length);
+    const isLight = getTheme() === 'light';
+    const playedCol = isLight ? '#091420' : '#38bdf8';
+    const idleCol = isLight ? '#d8ceb8' : '#263248';
     const barsHtml = peaks.map((p, i) => {
       const h = Math.max(8, Math.round(p * 76));
       const played = i <= cut;
-      return `<div class="wf-bar flex-1 rounded-full transition-colors duration-75" style="height:${h}px;min-width:3px;max-width:6px;background:${played ? '#38bdf8' : '#263248'}"></div>`;
+      return `<div class="wf-bar flex-1 rounded-full transition-colors duration-75" style="height:${h}px;min-width:3px;max-width:6px;background:${played ? playedCol : idleCol}"></div>`;
     }).join('');
     container.innerHTML = `
       <div id="waveform-playhead" class="absolute top-1 bottom-1 w-[2px] bg-secondary z-20 pointer-events-none" style="left:${(pct * 100).toFixed(2)}%">
@@ -451,6 +519,13 @@
         });
 
         scene.add(new THREE.Mesh(new THREE.CircleGeometry(3.5, 64), mat));
+        window.__vaaniUpdateOrbTheme = t => {
+          const light = t === 'light';
+          uniforms.uInverted.value = light ? 0 : 1;
+          uniforms.uColor1.value.set(light ? '#7895B2' : '#0ea5e9');
+          uniforms.uColor2.value.set(light ? '#A9DFFF' : '#67e8f9');
+        };
+        window.__vaaniUpdateOrbTheme(getTheme());
         let agentState = null, curIn = 0, curOut = 0.3, animSpeed = 0.1;
         setOrbState = st => { agentState = st; };
         const clk = new THREE.Clock();
@@ -497,6 +572,7 @@
         if (timeEl) timeEl.textContent = `${fmtTime(cur)} / ${fmtTime(dur)}`;
       }
     }
+    window.__vaaniRedrawWaveform = updatePlayerTimeUI;
 
     async function loadTakeIntoPlayer(url, label, speakerName, knownSec) {
       audioEl.src = url;
