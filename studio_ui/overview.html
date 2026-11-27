@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base { html, body { margin: 0; padding: 0; } body { overscroll-behavior: none; } main > :first-child { margin-top: 0 !important; } main > :last-child { margin-bottom: 0 !important; } } ::-webkit-scrollbar { display: none; }</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-primary-fixed-variant": "#3d4855", "on-surface": "#1f1b0e", "tertiary-fixed": "#c3e8ff", "inverse-on-surface": "#f9f0db", "outline": "#74777c", "surface-tint": "#545f6d", "on-tertiary": "#ffffff", "error-container": "#ffdad6", "primary-container": "#1e2935", "inverse-primary": "#bcc7d7", "secondary-fixed": "#cde5ff", "outline-variant": "#c4c6cc", "background": "#fff8ef", "on-tertiary-container": "#6096b3", "on-tertiary-fixed-variant": "#074c67", "on-error": "#ffffff", "surface-container": "#f6edd8", "error": "#ba1a1a", "on-tertiary-fixed": "#001e2c", "surface-container-highest": "#ebe2cd", "secondary-fixed-dim": "#accae9", "tertiary": "#001621", "on-secondary": "#ffffff", "secondary": "#44617c", "on-error-container": "#93000a", "on-primary-container": "#85909f", "on-background": "#1f1b0e", "on-primary": "#ffffff", "surface-bright": "#fff8ef", "on-secondary-fixed-variant": "#2c4963", "secondary-container": "#bfddfd", "surface-container-lowest": "#ffffff", "surface-container-low": "#fcf3dd", "on-surface-variant": "#44474b", "on-secondary-fixed": "#001d32", "primary-fixed-dim": "#bcc7d7", "primary-fixed": "#d8e3f4", "tertiary-fixed-dim": "#98ceed", "surface": "#fff8ef", "surface-dim": "#e2d9c4", "surface-container-high": "#f1e7d2", "inverse-surface": "#353022", "surface-variant": "#ebe2cd", "on-primary-fixed": "#111c28", "on-secondary-container": "#45627d", "tertiary-container": "#002c3e", "primary": "#091420" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-md": "1rem", "space-lg": "1.5rem", "margin-tablet": "2rem", "margin-desktop": "3rem", "space-xs": "0.25rem", "margin": "1rem", "gutter": "1.25rem", "gutter-desktop": "1.5rem", "space-xl": "2.5rem", "space-sm": "0.5rem" }, "fontFamily": { "body-sm": [ "\"Geist, 'Noto Sans Oriya', sans-serif\"" ], "headline-sm": [ "\"Geist, 'Noto Sans Oriya', sans-serif\"" ], "headline-lg": [ "\"Geist, 'Noto Sans Oriya', sans-serif\"" ], "headline-md": [ "\"Geist, 'Noto Sans Oriya', sans-serif\"" ], "label-lg": [ "\"Geist, 'Noto Sans Oriya', sans-serif\"" ], "display-lg-mobile": [ "\"Geist, 'Noto Sans Oriya', sans-serif\"" ], "headline-lg-mobile": [ "\"Geist, 'Noto Sans Oriya', sans-serif\"" ], "label-sm": [ "\"Geist, 'Noto Sans Oriya', sans-serif\"" ], "label-md": [ "\"Geist, 'Noto Sans Oriya', sans-serif\"" ], "body-md": [ "\"Geist, 'Noto Sans Oriya', sans-serif\"" ], "body-lg": [ "\"Geist, 'Noto Sans Oriya', sans-serif\"" ], "display-lg": [ "\"Geist, 'Noto Sans Oriya', sans-serif\"" ] }, "fontSize": { "body-sm": [ "12px", { "lineHeight": "18px", "fontWeight": "400" } ], "headline-sm": [ "20px", { "lineHeight": "28px", "fontWeight": "500" } ], "headline-lg": [ "32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600" } ], "headline-md": [ "24px", { "lineHeight": "32px", "fontWeight": "500" } ], "label-lg": [ "14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500" } ], "display-lg-mobile": [ "32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600" } ], "headline-lg-mobile": [ "24px", { "lineHeight": "32px", "fontWeight": "600" } ], "label-sm": [ "11px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "600" } ], "label-md": [ "12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" } ], "body-md": [ "14px", { "lineHeight": "22px", "fontWeight": "400" } ], "body-lg": [ "16px", { "lineHeight": "26px", "fontWeight": "400" } ], "display-lg": [ "48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "600" } ] } } } };</script><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"></script></head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-low z-50 flex flex-col justify-between py-space-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col gap-space-md"><div class="px-space-lg flex items-center gap-space-sm"><span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Vocal Navigation</span></div><nav class="flex flex-col gap-space-xs px-space-md" data-active-classes="bg-primary text-on-primary font-medium shadow-sm"><a aria-current="page" class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg transition-colors bg-primary text-on-primary font-medium shadow-sm" data-path="overview" href="#"><span class="material-symbols-outlined text-[20px]">dashboard</span><span>Overview</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="voice-studio" href="#"><span class="material-symbols-outlined text-[20px]">graphic_eq</span><span>Voice Studio</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="my-voices" href="#"><span class="material-symbols-outlined text-[20px]">record_voice_over</span><span>My Voices</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="projects" href="#"><span class="material-symbols-outlined text-[20px]">folder</span><span>Projects</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="voice-library" href="#"><span class="material-symbols-outlined text-[20px]">grid_view</span><span>Voice Library</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="usage-and-billing" href="#"><span class="material-symbols-outlined text-[20px]">credit_card</span><span>Usage &amp; Billing</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="api-and-developers" href="#"><span class="material-symbols-outlined text-[20px]">code</span><span>API &amp; Developers</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="settings" href="#"><span class="material-symbols-outlined text-[20px]">tune</span><span>Settings</span></a></nav></div><div class="px-space-md mt-auto"><div class="bg-surface-container rounded-xl p-space-md flex flex-col gap-space-sm"><div class="flex items-center justify-between"><span class="font-label-sm text-label-sm font-semibold text-on-surface">Free Quota</span><span class="font-label-sm text-label-sm text-on-surface-variant">4/5 used</span></div><div class="w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden"><div class="h-full bg-secondary w-4/5 rounded-full"></div></div><p class="font-body-sm text-body-sm text-on-surface-variant">Resets in 12 days</p><button class="w-full mt-space-xs py-space-sm px-space-md bg-primary text-on-primary font-label-md text-label-md font-medium rounded-lg hover:bg-primary-container hover:text-on-primary-container transition-colors flex items-center justify-center gap-space-xs"><span class="material-symbols-outlined text-[16px]">bolt</span>Get Credits</button></div></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-surface/85 backdrop-blur-xl z-40 px-space-lg flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm"><img alt="Vaani Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrAzNlnCjMm3iIPVQGbfkE0q38lk2rjNbJhX2pXLFryatRGG1Ilasmnene6MfkUwpfhifLqrQXvXrYPjgTjz7EXZ4_enAlzrXNIMyKNPmQU4dZ51D4mfk04WkfVyILnXveFYhQlg7deu2Pbom3me2qn0nhPk2dYACWh2PnfuD3U-QU4DFeSWlLK3jjsr-pW8px5Zne7Kkw6qYEMnMbSIZV130exIwXKtlDXs9lLQJPr8"/><span class="font-headline-sm text-headline-sm font-semibold tracking-tight text-primary">Vaani</span></div><div class="flex items-center gap-space-xs bg-surface-container-low px-space-md py-space-xs rounded-lg cursor-pointer hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[18px] text-secondary">business_center</span><span class="font-label-md text-label-md text-on-surface font-medium">Bhubaneswar Creative Studio</span><span class="material-symbols-outlined text-[18px] text-on-surface-variant">unfold_more</span></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs px-space-sm py-1 rounded-full bg-secondary-container/40 text-on-secondary-container"><span class="material-symbols-outlined text-[16px] text-secondary">auto_awesome</span><span class="font-label-sm text-label-sm font-semibold">MIRA AI Active</span></div><button aria-label="Notifications" class="p-space-xs rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors relative"><span class="material-symbols-outlined">notifications</span><span class="absolute top-1 right-1 w-2 h-2 bg-error rounded-full"></span></button><button class="flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors font-label-md text-label-md"><span class="material-symbols-outlined text-[18px]">help_outline</span><span>Docs &amp; Help</span></button><div class="flex items-center gap-space-sm pl-space-sm ml-space-xs"><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBwU52DQLcgUGdExcNfRkFpQdw8lJaeu6wpQy8m0aHX90Y7Fd2RFbwlKut9XNAlGA6WpICKr-Vjn_JrPaeTltvgHTuX22SaRGutkM7PUdl9sU09p7tlHqLw04Icc_fpwt9BKZjyyWHV2ZNLliOLFq5kMGYFq8j93Ji04HINdDtVD6KS4wUrpRjkNXDoXyjyIHSfu4lj4JhgzyIAEZJdQrCl0cMfylqd5cE8NrcSDcQ"/><div class="flex flex-col text-left"><span class="font-label-md text-label-md font-semibold text-on-surface leading-tight">Debashis Dash</span><span class="font-label-sm text-label-sm text-secondary font-medium leading-tight">Creator Pro</span></div></div></div></header><main class="w-full pt-16 bg-surface min-h-screen"><div class="flex flex-col w-full">
+<!-- Interactive Top Audio Ticker Banner -->
+<div class="px-gutter-desktop py-space-md bg-surface-container flex flex-wrap items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm text-on-surface">
+<span class="inline-flex p-1 rounded-md bg-secondary-container/60 text-secondary">
+<span class="material-symbols-outlined text-[18px]">graphic_eq</span>
+</span>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-semibold">Studio Engine</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">|</span>
+<span class="font-body-sm text-body-sm text-on-surface">MIRA Regional Synthesizer (V3.2-alpha)</span>
+<span class="px-space-xs py-0.5 rounded-full bg-surface-container-highest text-secondary text-label-sm font-label-sm">Odia • ସମ୍ବଲପୁରୀ • English</span>
+</div>
+<div class="flex items-center gap-space-md text-on-surface-variant font-label-sm text-label-sm">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span class="text-on-surface font-medium">Bhubaneswar DC-1: Optimal (24ms)</span>
+</div>
+<a class="text-secondary hover:text-primary transition-colors flex items-center gap-0.5" href="#">
+<span>Performance logs</span>
+<span class="material-symbols-outlined text-[14px]">arrow_outward</span>
+</a>
+</div>
+</div>
+<div class="p-gutter-desktop flex flex-col gap-space-xl">
+<!-- Welcome Header & Primary Control Strip -->
+<div class="flex flex-col lg:flex-row lg:items-end justify-between gap-space-lg bg-surface-container-low p-space-lg rounded-2xl shadow-sm">
+<div class="flex flex-col gap-space-xs max-w-2xl">
+<div class="flex items-center gap-space-xs">
+<span class="px-space-sm py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">Studio Workspace</span>
+<span class="text-secondary font-label-sm text-label-sm">• ଆପଣଙ୍କୁ ସ୍ୱାଗତ</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-primary tracking-tight">
+          Namaskar, Debashis <span class="inline-block transform hover:rotate-12 transition-transform cursor-default">👋</span>
+</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant">
+          Welcome to your Vaani regional speech production hub. Natural Odia (ଓଡ଼ିଆ) &amp; Sambalpuri vocal synthesis ready for studio multi-track delivery.
+        </p>
+</div>
+<div class="flex flex-wrap items-center gap-space-sm">
+<button class="px-space-lg py-space-sm rounded-xl bg-surface-container text-primary font-label-lg text-label-lg hover:bg-surface-container-highest transition-all flex items-center gap-space-xs shadow-sm">
+<span class="material-symbols-outlined text-[20px] text-secondary">mic_external_on</span>
+<span>Clone a Voice</span>
+</button>
+<button class="px-space-lg py-space-sm rounded-xl bg-primary text-on-primary font-label-lg text-label-lg hover:bg-primary-container transition-all flex items-center gap-space-xs shadow-md hover:-translate-y-0.5">
+<span class="material-symbols-outlined text-[20px]">add_circle</span>
+<span>+ Create New Voiceover</span>
+</button>
+</div>
+</div>
+<!-- 3 Quota & Ledger Cards Grid -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-desktop">
+<!-- Card 1: Free Paragraph Balance -->
+<div class="bg-surface-container rounded-2xl p-space-lg shadow-sm flex flex-col justify-between gap-space-md">
+<div class="flex items-start justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-medium">Free Tier Usage</span>
+<span class="font-headline-md text-headline-md text-primary mt-1">1 / 5 <span class="font-body-md text-body-md text-on-surface-variant">paras remaining</span></span>
+</div>
+<span class="p-space-xs rounded-xl bg-surface-container-highest text-secondary">
+<span class="material-symbols-outlined text-[22px]">data_usage</span>
+</span>
+</div>
+<div class="flex flex-col gap-space-xs my-space-xs">
+<div class="flex items-center justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant font-medium">80% Consumed</span>
+<span class="text-primary font-semibold">4 / 5 Used</span>
+</div>
+<div class="w-full h-2.5 bg-surface-container-highest rounded-full overflow-hidden p-0.5">
+<div class="h-full bg-secondary rounded-full transition-all duration-500" style="width: 80%"></div>
+</div>
+</div>
+<div class="pt-space-xs flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-secondary">event_repeat</span>
+<span>Resets on 10 Dec 2026</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Deducted on verified WAV</span>
+</div>
+</div>
+<!-- Card 2: Paid Credit Ledger -->
+<div class="bg-surface-container rounded-2xl p-space-lg shadow-sm flex flex-col justify-between gap-space-md">
+<div class="flex items-start justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-medium">Paid Studio Ledger</span>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="font-headline-md text-headline-md text-primary">42</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Prepaid Paragraphs</span>
+</div>
+</div>
+<span class="p-space-xs rounded-xl bg-secondary-container/60 text-on-secondary-container">
+<span class="material-symbols-outlined text-[22px]">account_balance_wallet</span>
+</span>
+</div>
+<div class="flex items-center gap-space-sm p-space-sm rounded-xl bg-surface-container-low">
+<span class="material-symbols-outlined text-secondary text-[20px]">verified</span>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface font-semibold">Perpetual Validity</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Credits never lapse or decay</span>
+</div>
+</div>
+<div class="pt-space-xs flex items-center justify-between gap-space-sm">
+<button class="w-full py-space-sm px-space-md rounded-xl bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container transition-colors flex items-center justify-center gap-space-xs shadow-sm">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>Add ₹20 for 5 Paras</span>
+</button>
+</div>
+</div>
+<!-- Card 3: GPU Cluster Status -->
+<div class="bg-surface-container rounded-2xl p-space-lg shadow-sm flex flex-col justify-between gap-space-md">
+<div class="flex items-start justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-medium">Inference Pipeline</span>
+<span class="font-headline-md text-headline-md text-primary mt-1">Alpha RTX Node</span>
+</div>
+<span class="px-space-sm py-1 rounded-full bg-secondary-container/50 text-on-secondary-container flex items-center gap-1.5 font-label-sm text-label-sm font-semibold">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span>Cluster Ready</span>
+</span>
+</div>
+<div class="grid grid-cols-2 gap-space-sm p-space-sm rounded-xl bg-surface-container-low">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Synthesis Latency</span>
+<span class="font-headline-sm text-headline-sm text-primary font-medium">1.8s <span class="font-body-sm text-body-sm text-on-surface-variant">/ 150w</span></span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Active Load</span>
+<span class="font-headline-sm text-headline-sm text-secondary font-medium">18.4%</span>
+</div>
+</div>
+<div class="pt-space-xs flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-secondary">memory</span>
+<span>CUDA v12.4 Dedicated</span>
+</span>
+<span class="font-label-sm text-label-sm text-secondary font-medium">99.98% uptime</span>
+</div>
+</div>
+</div>
+<!-- Quick App Launchpad (4 Connected Tools) -->
+<div class="flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-primary">Vaani Production Suite</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Dedicated modules optimized for Eastern Indo-Aryan phonetics and dialectal nuances</p>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">4 Engines Active</span>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-desktop">
+<!-- Launchpad Card 1 -->
+<a class="group bg-surface-container hover:bg-surface-container-highest p-space-lg rounded-2xl shadow-sm transition-all duration-200 flex flex-col justify-between gap-space-lg hover:-translate-y-1" href="#">
+<div class="flex flex-col gap-space-sm">
+<div class="w-12 h-12 rounded-xl bg-primary text-on-primary flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-[24px]">graphic_eq</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-primary group-hover:text-secondary transition-colors">Voice Studio</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</div>
+<span class="font-label-sm text-label-sm text-secondary font-medium mt-0.5">ସାରସ୍ୱତ ଧ୍ୱନି ପ୍ରୟୋଗଶାଳା</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+              Multi-speaker regional TTS synthesis. High-precision pitch curves and emotional emphasis tuning.
+            </p>
+</div>
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-on-surface-variant">
+<span class="px-space-xs py-0.5 rounded-full bg-surface-container-low">Multi-Track</span>
+<span class="px-space-xs py-0.5 rounded-full bg-surface-container-low">Lossless WAV</span>
+</div>
+</a>
+<!-- Launchpad Card 2 -->
+<a class="group bg-surface-container hover:bg-surface-container-highest p-space-lg rounded-2xl shadow-sm transition-all duration-200 flex flex-col justify-between gap-space-lg hover:-translate-y-1" href="#">
+<div class="flex flex-col gap-space-sm">
+<div class="w-12 h-12 rounded-xl bg-secondary text-on-secondary flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-[24px]">mic</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-primary group-hover:text-secondary transition-colors">Vaani Dictation</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</div>
+<span class="font-label-sm text-label-sm text-secondary font-medium mt-0.5">ଲାଇଭ ଶ୍ରୁତିଲେଖନ</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+              Live native voice-to-text with continuous streaming and automated MIRA dialect punctuation.
+            </p>
+</div>
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-on-surface-variant">
+<span class="px-space-xs py-0.5 rounded-full bg-surface-container-low">Real-time</span>
+<span class="px-space-xs py-0.5 rounded-full bg-surface-container-low">Odia Unicode</span>
+</div>
+</a>
+<!-- Launchpad Card 3 -->
+<a class="group bg-surface-container hover:bg-surface-container-highest p-space-lg rounded-2xl shadow-sm transition-all duration-200 flex flex-col justify-between gap-space-lg hover:-translate-y-1" href="#">
+<div class="flex flex-col gap-space-sm">
+<div class="w-12 h-12 rounded-xl bg-surface-container-highest text-primary flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-[24px]">subtitles</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-primary group-hover:text-secondary transition-colors">Batch Subtitles</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</div>
+<span class="font-label-sm text-label-sm text-secondary font-medium mt-0.5">ଉପଶୀର୍ଷକ ସୃଷ୍ଟି</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+              High-concurrency video to SRT/VTT converter preserving conjunct consonants and ligatures.
+            </p>
+</div>
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-on-surface-variant">
+<span class="px-space-xs py-0.5 rounded-full bg-surface-container-low">SRT / VTT</span>
+<span class="px-space-xs py-0.5 rounded-full bg-surface-container-low">99.1% Sync</span>
+</div>
+</a>
+<!-- Launchpad Card 4 -->
+<a class="group bg-surface-container hover:bg-surface-container-highest p-space-lg rounded-2xl shadow-sm transition-all duration-200 flex flex-col justify-between gap-space-lg hover:-translate-y-1" href="#">
+<div class="flex flex-col gap-space-sm">
+<div class="w-12 h-12 rounded-xl bg-secondary-container text-on-secondary-container flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-[24px]">auto_fix_high</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-primary group-hover:text-secondary transition-colors">MIRA Polisher</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</div>
+<span class="font-label-sm text-label-sm text-secondary font-medium mt-0.5">ବ୍ୟାକରଣ ଓ ଶୈଳୀ ସଂଶୋଧନ</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+              Dialect normalizer that adapts formal coastal Odia into colloquial Sambalpuri, Balasori, or Ganjami.
+            </p>
+</div>
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-on-surface-variant">
+<span class="px-space-xs py-0.5 rounded-full bg-surface-container-low">Grammar Tune</span>
+<span class="px-space-xs py-0.5 rounded-full bg-surface-container-low">Colloquial</span>
+</div>
+</a>
+</div>
+</div>
+<!-- Two-Column Lower Workspace Area -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-desktop items-start">
+<!-- Left Column: Recent Generations & Audio Proofs (8 cols) -->
+<div class="lg:col-span-8 flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<h2 class="font-headline-sm text-headline-sm text-primary">Recent Voiceover Proofs</h2>
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">3 renders today</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<button class="px-space-sm py-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label-md text-label-md transition-colors">
+              Filter by Dialect
+            </button>
+<button class="px-space-sm py-1 rounded-lg text-secondary hover:text-primary font-label-md text-label-md transition-colors flex items-center gap-1">
+<span>View All Projects</span>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+</button>
+</div>
+</div>
+<!-- Audio Card 1 -->
+<div class="bg-surface-container rounded-2xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-space-sm">
+<div class="flex flex-col gap-0.5">
+<div class="flex items-center gap-space-xs flex-wrap">
+<span class="font-headline-sm text-headline-sm text-primary">Odia Bhagabata Chapter 3 Explainer</span>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container/40 text-on-secondary-container font-label-sm text-label-sm font-semibold">Standard Odia</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">
+                Voice: <strong class="text-on-surface font-medium">Subhasree</strong> (Studio Preset • Expressive Storyteller) • 1,120 Unicode chars
+              </span>
+</div>
+<div class="flex items-center gap-space-xs self-end sm:self-auto">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Rendered 22m ago</span>
+<button class="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors" title="More options">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</div>
+<!-- Interactive Micro Audio Player Strip -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col md:flex-row items-center gap-space-md">
+<div class="flex items-center gap-space-sm w-full md:w-auto">
+<button aria-label="Play sample" class="w-10 h-10 rounded-full bg-primary text-on-primary hover:bg-primary-container flex items-center justify-center transition-all shadow-sm flex-shrink-0" onclick="toggleAudioProof(this)">
+<span class="material-symbols-outlined text-[20px] play-icon">play_arrow</span>
+</button>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md font-semibold text-primary">00:48 / 02:14</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">48kHz • 24-bit PCM</span>
+</div>
+</div>
+<!-- Stylized Waveform Bars -->
+<div class="w-full flex-1 flex items-center gap-[3px] h-9 px-space-xs overflow-hidden cursor-pointer" title="Click to seek">
+<div class="w-1 bg-primary rounded-full h-3"></div>
+<div class="w-1 bg-primary rounded-full h-5"></div>
+<div class="w-1 bg-primary rounded-full h-8"></div>
+<div class="w-1 bg-primary rounded-full h-6"></div>
+<div class="w-1 bg-primary rounded-full h-4"></div>
+<div class="w-1 bg-primary rounded-full h-7"></div>
+<div class="w-1 bg-primary rounded-full h-9"></div>
+<div class="w-1 bg-primary rounded-full h-5"></div>
+<div class="w-1 bg-primary rounded-full h-3"></div>
+<div class="w-1 bg-primary rounded-full h-6"></div>
+<div class="w-1 bg-primary rounded-full h-8"></div>
+<div class="w-1 bg-secondary rounded-full h-7 opacity-70"></div>
+<div class="w-1 bg-secondary rounded-full h-4 opacity-70"></div>
+<div class="w-1 bg-secondary rounded-full h-6 opacity-70"></div>
+<div class="w-1 bg-secondary rounded-full h-8 opacity-70"></div>
+<div class="w-1 bg-secondary rounded-full h-3 opacity-70"></div>
+<div class="w-1 bg-secondary rounded-full h-5 opacity-70"></div>
+<div class="w-1 bg-secondary rounded-full h-7 opacity-70"></div>
+<div class="w-1 bg-secondary rounded-full h-2 opacity-70"></div>
+<div class="w-1 bg-secondary rounded-full h-4 opacity-70"></div>
+<div class="w-1 bg-secondary rounded-full h-6 opacity-70"></div>
+<div class="w-1 bg-secondary rounded-full h-5 opacity-70"></div>
+<div class="w-1 bg-secondary rounded-full h-3 opacity-70"></div>
+<div class="w-1 bg-secondary rounded-full h-2 opacity-70"></div>
+</div>
+<!-- Action Buttons -->
+<div class="flex items-center gap-space-xs w-full md:w-auto justify-end">
+<button class="px-space-md py-1.5 rounded-lg bg-surface-container text-primary font-label-md text-label-md hover:bg-surface-container-highest transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">edit_note</span>
+<span>Open Script</span>
+</button>
+<button class="px-space-md py-1.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container transition-colors flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-[16px]">download</span>
+<span>WAV</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Audio Card 2 -->
+<div class="bg-surface-container rounded-2xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-space-sm">
+<div class="flex flex-col gap-0.5">
+<div class="flex items-center gap-space-xs flex-wrap">
+<span class="font-headline-sm text-headline-sm text-primary">Sambalpur Folk Song Commentary</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-highest text-secondary font-label-sm text-label-sm font-semibold">ସମ୍ବଲପୁରୀ / Kosali</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">
+                Voice: <strong class="text-on-surface font-medium">Jogesh</strong> (User Cloned Voice • Warm Baritone) • 680 characters
+              </span>
+</div>
+<div class="flex items-center gap-space-xs self-end sm:self-auto">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Rendered 2h ago</span>
+<button class="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors" title="More options">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</div>
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col md:flex-row items-center gap-space-md">
+<div class="flex items-center gap-space-sm w-full md:w-auto">
+<button aria-label="Play sample" class="w-10 h-10 rounded-full bg-primary text-on-primary hover:bg-primary-container flex items-center justify-center transition-all shadow-sm flex-shrink-0" onclick="toggleAudioProof(this)">
+<span class="material-symbols-outlined text-[20px] play-icon">play_arrow</span>
+</button>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md font-semibold text-primary">00:00 / 01:18</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Ready to Preview</span>
+</div>
+</div>
+<div class="w-full flex-1 flex items-center gap-[3px] h-9 px-space-xs overflow-hidden cursor-pointer" title="Click to seek">
+<div class="w-1 bg-secondary rounded-full h-4 opacity-50"></div>
+<div class="w-1 bg-secondary rounded-full h-7 opacity-50"></div>
+<div class="w-1 bg-secondary rounded-full h-5 opacity-50"></div>
+<div class="w-1 bg-secondary rounded-full h-3 opacity-50"></div>
+<div class="w-1 bg-secondary rounded-full h-8 opacity-50"></div>
+<div class="w-1 bg-secondary rounded-full h-6 opacity-50"></div>
+<div class="w-1 bg-secondary rounded-full h-4 opacity-50"></div>
+<div class="w-1 bg-secondary rounded-full h-7 opacity-50"></div>
+<div class="w-1 bg-secondary rounded-full h-5 opacity-50"></div>
+<div class="w-1 bg-secondary rounded-full h-8 opacity-50"></div>
+<div class="w-1 bg-secondary rounded-full h-4 opacity-50"></div>
+<div class="w-1 bg-secondary rounded-full h-3 opacity-50"></div>
+<div class="w-1 bg-secondary rounded-full h-6 opacity-50"></div>
+<div class="w-1 bg-secondary rounded-full h-7 opacity-50"></div>
+<div class="w-1 bg-secondary rounded-full h-5 opacity-50"></div>
+<div class="w-1 bg-secondary rounded-full h-2 opacity-50"></div>
+</div>
+<div class="flex items-center gap-space-xs w-full md:w-auto justify-end">
+<button class="px-space-md py-1.5 rounded-lg bg-surface-container text-primary font-label-md text-label-md hover:bg-surface-container-highest transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">tune</span>
+<span>Adjust</span>
+</button>
+<button class="px-space-md py-1.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container transition-colors flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-[16px]">download</span>
+<span>WAV</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Audio Card 3 -->
+<div class="bg-surface-container rounded-2xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-space-sm">
+<div class="flex flex-col gap-0.5">
+<div class="flex items-center gap-space-xs flex-wrap">
+<span class="font-headline-sm text-headline-sm text-primary">Tech Product Launch Script</span>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container/40 text-on-secondary-container font-label-sm text-label-sm font-semibold">Mixed Odia + English</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">
+                Voice: <strong class="text-on-surface font-medium">Rohan</strong> (Devanagari / Roman Code-Switching) • 1,450 chars
+              </span>
+</div>
+<div class="flex items-center gap-space-xs self-end sm:self-auto">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Completed yesterday</span>
+<button class="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors" title="More options">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</div>
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col md:flex-row items-center gap-space-md">
+<div class="flex items-center gap-space-sm w-full md:w-auto">
+<button aria-label="Play sample" class="w-10 h-10 rounded-full bg-primary text-on-primary hover:bg-primary-container flex items-center justify-center transition-all shadow-sm flex-shrink-0" onclick="toggleAudioProof(this)">
+<span class="material-symbols-outlined text-[20px] play-icon">play_arrow</span>
+</button>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md font-semibold text-primary">02:50 / 02:50</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Fully Synced</span>
+</div>
+</div>
+<div class="w-full flex-1 flex items-center gap-[3px] h-9 px-space-xs overflow-hidden cursor-pointer" title="Click to seek">
+<div class="w-1 bg-primary rounded-full h-6"></div>
+<div class="w-1 bg-primary rounded-full h-8"></div>
+<div class="w-1 bg-primary rounded-full h-5"></div>
+<div class="w-1 bg-primary rounded-full h-4"></div>
+<div class="w-1 bg-primary rounded-full h-9"></div>
+<div class="w-1 bg-primary rounded-full h-7"></div>
+<div class="w-1 bg-primary rounded-full h-4"></div>
+<div class="w-1 bg-primary rounded-full h-5"></div>
+<div class="w-1 bg-primary rounded-full h-6"></div>
+<div class="w-1 bg-primary rounded-full h-8"></div>
+<div class="w-1 bg-primary rounded-full h-6"></div>
+<div class="w-1 bg-primary rounded-full h-3"></div>
+</div>
+<div class="flex items-center gap-space-xs w-full md:w-auto justify-end">
+<button class="px-space-md py-1.5 rounded-lg bg-surface-container text-primary font-label-md text-label-md hover:bg-surface-container-highest transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">analytics</span>
+<span>Metrics</span>
+</button>
+<button class="px-space-md py-1.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container transition-colors flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-[16px]">download</span>
+<span>WAV</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Column: Saved Profiles & Studio Script Guidance (4 cols) -->
+<div class="lg:col-span-4 flex flex-col gap-space-md">
+<!-- Voice Profiles Card -->
+<div class="bg-surface-container rounded-2xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm text-primary">Saved Voice Profiles</h3>
+<a class="font-label-sm text-label-sm text-secondary hover:text-primary font-medium" href="#">Manage (8)</a>
+</div>
+<!-- Profile 1 -->
+<div class="flex items-center justify-between p-space-sm rounded-xl bg-surface-container-low hover:bg-surface-container-highest transition-colors">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-10 h-10 rounded-full bg-secondary text-on-secondary flex items-center justify-center font-headline-sm text-headline-sm flex-shrink-0">
+                S
+              </div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1 truncate">
+<span class="font-label-md text-label-md font-semibold text-primary truncate">Subhasree</span>
+<span class="material-symbols-outlined text-[14px] text-secondary">verified</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Standard Odia • Storyteller</span>
+</div>
+</div>
+<div class="flex flex-col items-end flex-shrink-0">
+<span class="px-space-xs py-0.5 rounded bg-surface-container-highest text-on-surface font-label-sm text-label-sm font-semibold">98.4% MOS</span>
+<span class="font-label-sm text-label-sm text-secondary">Ready</span>
+</div>
+</div>
+<!-- Profile 2 -->
+<div class="flex items-center justify-between p-space-sm rounded-xl bg-surface-container-low hover:bg-surface-container-highest transition-colors">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center font-headline-sm text-headline-sm flex-shrink-0">
+                J
+              </div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1 truncate">
+<span class="font-label-md text-label-md font-semibold text-primary truncate">Jogesh (Cloned)</span>
+<span class="material-symbols-outlined text-[14px] text-secondary">verified</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Sambalpuri Dialect • Baritone</span>
+</div>
+</div>
+<div class="flex flex-col items-end flex-shrink-0">
+<span class="px-space-xs py-0.5 rounded bg-surface-container-highest text-on-surface font-label-sm text-label-sm font-semibold">Consent Active</span>
+<span class="font-label-sm text-label-sm text-secondary">Cloned</span>
+</div>
+</div>
+<!-- Profile 3 -->
+<div class="flex items-center justify-between p-space-sm rounded-xl bg-surface-container-low hover:bg-surface-container-highest transition-colors">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest text-primary flex items-center justify-center font-headline-sm text-headline-sm flex-shrink-0">
+                A
+              </div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1 truncate">
+<span class="font-label-md text-label-md font-semibold text-primary truncate">Aarav</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Hindi / English Bilingual</span>
+</div>
+</div>
+<div class="flex flex-col items-end flex-shrink-0">
+<span class="px-space-xs py-0.5 rounded bg-surface-container-highest text-on-surface font-label-sm text-label-sm font-semibold">97.8% MOS</span>
+<span class="font-label-sm text-label-sm text-secondary">Ready</span>
+</div>
+</div>
+<button class="w-full py-space-sm px-space-md rounded-xl bg-surface-container-low text-primary font-label-md text-label-md hover:bg-surface-container-highest transition-colors flex items-center justify-center gap-space-xs">
+<span class="material-symbols-outlined text-[18px]">add_moderator</span>
+<span>Register New Vocal Consent</span>
+</button>
+</div>
+<!-- Odia Script Guidance Notice Card -->
+<div class="bg-surface-container rounded-2xl p-space-lg shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center gap-space-xs text-secondary">
+<span class="material-symbols-outlined text-[20px]">info</span>
+<span class="font-label-sm text-label-sm uppercase tracking-wider font-semibold">Odia Script Guidance</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface">
+            You can paste <strong>Unicode Odia (ୟ/ଯ, ଳ/ଲ)</strong>, Devanagari, or Roman phonetic script directly into the Studio editor.
+          </p>
+<div class="p-space-sm rounded-xl bg-surface-container-low text-body-sm font-body-sm text-on-surface-variant flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-primary font-semibold">Sample Phonetic Mapping:</span>
+<div class="flex items-center justify-between">
+<span>"Namaskara, katha sunantu"</span>
+<span class="text-secondary font-medium">ନମସ୍କାର, କଥା ଶୁଣନ୍ତୁ</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Mixed code-switching with English technical terminology is preserved with natural Indian cadence.
+          </p>
+</div>
+<!-- Studio Quick Tips Card -->
+<div class="bg-surface-container-low rounded-2xl p-space-lg shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center gap-space-xs text-primary">
+<span class="material-symbols-outlined text-[20px] text-secondary">lightbulb</span>
+<span class="font-label-sm text-label-sm uppercase tracking-wider font-semibold">Dialect Switcher Shortcut</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Press <kbd class="px-1.5 py-0.5 rounded bg-surface-container-highest text-primary font-mono text-[11px] shadow-sm">Ctrl + Space</kbd> while typing in the script area to summon the MIRA Sambalpuri inflection brush.
+          </p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<script>
+  function toggleAudioProof(button) {
+    const icon = button.querySelector('.play-icon');
+    if (!icon) return;
+    
+    const isPlaying = icon.textContent.trim() === 'pause';
+    
+    // Reset all buttons in scope
+    document.querySelectorAll('.play-icon').forEach(i => {
+      i.textContent = 'play_arrow';
+    });
+    
+    if (!isPlaying) {
+      icon.textContent = 'pause';
+      button.classList.add('ring-2', 'ring-secondary');
+    } else {
+      icon.textContent = 'play_arrow';
+      button.classList.remove('ring-2', 'ring-secondary');
+    }
+  }
+</script></main></div><script src="/ui/studio_bridge.js"></script></body></html>

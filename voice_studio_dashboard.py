@@ -916,6 +916,22 @@ $('genBtn').onclick = async () => {
 """
 
 
+STUDIO_UI_DIR = ROOT / "studio_ui"
+_UI_ROUTES = {
+    "/": "studio.html",
+    "/studio": "studio.html",
+    "/overview": "overview.html",
+    "/voices": "voices.html",
+    "/billing": "billing.html",
+}
+
+
+def _list_takes() -> list[dict]:
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    files = sorted(OUT_DIR.glob("take_*.wav"), key=lambda p: p.stat().st_mtime, reverse=True)[:12]
+    return [{"name": f.name, "url": f"/takes/{f.name}"} for f in files]
+
+
 class StudioHandler(http.server.BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
@@ -926,39 +942,49 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass
 
-    def _json(self, obj, code=200):
-        data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+    def _send_bytes(self, data: bytes, ctype: str, code: int = 200):
         self.send_response(code)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self._safe_write(data)
 
+    def _json(self, obj, code=200):
+        self._send_bytes(json.dumps(obj, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8", code)
+
     def do_GET(self):
         try:
-            if self.path == "/" or self.path.startswith("/?"):
-                raw = HTML.encode("utf-8")
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Length", str(len(raw)))
-                self.end_headers()
-                self._safe_write(raw)
-            elif self.path == "/api/speakers":
+            clean_path = self.path.split("?", 1)[0]
+            if clean_path in _UI_ROUTES:
+                page_file = STUDIO_UI_DIR / _UI_ROUTES[clean_path]
+                raw = page_file.read_bytes() if page_file.exists() else HTML.encode("utf-8")
+                self._send_bytes(raw, "text/html; charset=utf-8")
+            elif clean_path == "/ui/studio_bridge.js":
+                js_file = STUDIO_UI_DIR / "studio_bridge.js"
+                if not js_file.exists():
+                    self.send_error(404)
+                    return
+                self._send_bytes(js_file.read_bytes(), "application/javascript; charset=utf-8")
+            elif clean_path == "/api/speakers":
                 self._json(list_speakers())
-            elif self.path == "/api/credits":
+            elif clean_path == "/api/credits":
                 self._json(get_credit_status())
-            elif self.path.startswith("/takes/"):
-                fname = os.path.basename(self.path.split("?", 1)[0])
+            elif clean_path == "/api/takes":
+                self._json(_list_takes())
+            elif clean_path.startswith("/enrolled/") and clean_path.endswith(".wav"):
+                sid = os.path.basename(clean_path)[:-4]
+                fpath = ENROLLED_DIR / f"{sid}_ref.wav"
+                if not fpath.exists():
+                    self.send_error(404)
+                    return
+                self._send_bytes(fpath.read_bytes(), "audio/wav")
+            elif clean_path.startswith("/takes/"):
+                fname = os.path.basename(clean_path)
                 fpath = OUT_DIR / fname
                 if not fpath.exists():
                     self.send_error(404)
                     return
-                data = fpath.read_bytes()
-                self.send_response(200)
-                self.send_header("Content-Type", "audio/wav")
-                self.send_header("Content-Length", str(len(data)))
-                self.end_headers()
-                self._safe_write(data)
+                self._send_bytes(fpath.read_bytes(), "audio/wav")
             else:
                 self.send_error(404)
         except (BrokenPipeError, ConnectionResetError):
