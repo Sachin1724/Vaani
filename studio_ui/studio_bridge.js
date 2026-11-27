@@ -1,982 +1,1033 @@
 (function () {
-  const ROUTES = {
-    'overview': '/overview',
-    'voice-studio': '/studio',
-    'my-voices': '/voices',
-    'projects': '/projects',
-    'voice-library': '/library',
-    'usage-and-billing': '/billing',
-    'api-and-developers': '/developers',
-    'settings': '/settings',
+  'use strict';
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Each page view gets its own scope: listeners added with on() and work registered with onLeave()
+  // end when the router swaps to another page, so nothing from the old page keeps running.
+  let scope = new AbortController();
+  let leaving = [];
+  const on = (target, type, fn, opts = {}) => target.addEventListener(type, fn, { ...opts, signal: scope.signal });
+  const onLeave = fn => leaving.push(fn);
+  function endPage() {
+    listAudio.pause(); // whatever a list was playing stops when you change page
+    leaving.forEach(fn => { try { fn(); } catch (_) {} });
+    leaving = [];
+    scope.abort();
+    scope = new AbortController();
+  }
+
+  // Lists the app has already loaded, shown instantly on the next visit while a fresh copy loads
+  const cache = {};
+  const shellEl = $('.v-shell'), mainEl = $('.v-main');
+  if (shellEl && mainEl) {
+    const syncScrollFade = () => shellEl.classList.toggle('is-scrolled', mainEl.scrollTop > 6);
+    mainEl.addEventListener('scroll', syncScrollFade, { passive: true });
+    syncScrollFade();
+  }
+
+  // ---------- helpers ----------
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const initials = name => (String(name || '').trim().split(/\s+/).map(w => [...w][0] || '').join('').slice(0, 2) || '?').toUpperCase();
+  const fmtTime = sec => { const s = Math.max(0, Math.round(sec || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  const fmtDate = iso => { try { return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso + 'T00:00:00')); } catch (_) { return iso; } };
+  const nf = n => new Intl.NumberFormat().format(n);
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} },
   };
 
-  // ==================== DARK / LIGHT THEME ENGINE ====================
-  const THEME_STYLE = `
-    html[data-theme="light"] body,
-    html[data-theme="light"] .bg-surface,
-    html[data-theme="light"] .bg-background { background-color: #fff8ef !important; color: #1f1b0e !important; }
-    html[data-theme="light"] .bg-surface\\/85 { background-color: rgba(255,248,239,0.88) !important; }
-    html[data-theme="light"] .bg-surface-container-low { background-color: #fcf3dd !important; }
-    html[data-theme="light"] .bg-surface-container { background-color: #f6edd8 !important; }
-    html[data-theme="light"] .bg-surface-container-high { background-color: #f1e7d2 !important; }
-    html[data-theme="light"] .bg-surface-container-highest { background-color: #ebe2cd !important; }
-    html[data-theme="light"] .bg-surface-container-lowest { background-color: #ffffff !important; }
-    html[data-theme="light"] .bg-surface-dim { background-color: #e2d9c4 !important; }
-    html[data-theme="light"] .text-on-surface,
-    html[data-theme="light"] .text-on-background { color: #1f1b0e !important; }
-    html[data-theme="light"] .text-on-surface-variant { color: #44474b !important; }
-    html[data-theme="light"] .text-outline { color: #74777c !important; }
-    html[data-theme="light"] .text-primary { color: #091420 !important; }
-    html[data-theme="light"] .bg-primary { background-color: #091420 !important; }
-    html[data-theme="light"] .text-on-primary { color: #ffffff !important; }
-    html[data-theme="light"] .bg-primary-container { background-color: #1e2935 !important; }
-    html[data-theme="light"] .text-secondary { color: #44617c !important; }
-    html[data-theme="light"] .bg-secondary { background-color: #44617c !important; }
-    html[data-theme="light"] .bg-secondary-container,
-    html[data-theme="light"] .bg-secondary-container\\/30,
-    html[data-theme="light"] .bg-secondary-container\\/40,
-    html[data-theme="light"] .bg-secondary-container\\/60 { background-color: #cde5ff !important; }
-    html[data-theme="light"] .text-on-secondary-container { color: #1e3a52 !important; }
-    html[data-theme="light"] .border-outline-variant { border-color: #c4c6cc !important; }
-    html[data-theme="light"] aside { border-right: 1px solid rgba(30,42,54,0.10) !important; }
-    html[data-theme="light"] header { border-bottom: 1px solid rgba(30,42,54,0.08) !important; }
-  `;
-  if (!document.getElementById('vaani-theme-vars')) {
-    const st = document.createElement('style');
-    st.id = 'vaani-theme-vars';
-    st.textContent = THEME_STYLE;
-    document.head.appendChild(st);
-  }
-
-  function getTheme() {
-    return localStorage.getItem('vaani_theme') || 'dark';
-  }
-  function applyTheme(t) {
-    document.documentElement.setAttribute('data-theme', t);
-    localStorage.setItem('vaani_theme', t);
-    const btn = document.getElementById('vaani-theme-toggle');
-    if (btn) {
-      btn.innerHTML = `<span class="material-symbols-outlined text-[16px]">${t === 'dark' ? 'light_mode' : 'dark_mode'}</span><span>${t === 'dark' ? 'Light' : 'Dark'}</span>`;
-    }
-    if (window.__vaaniUpdateOrbTheme) window.__vaaniUpdateOrbTheme(t);
-    if (window.__vaaniRedrawWaveform) window.__vaaniRedrawWaveform();
-  }
-  applyTheme(getTheme());
-
-  // Inject Dark/Light toggle button into top header bar
-  const topHeader = document.querySelector('header .flex.items-center.gap-space-md');
-  if (topHeader && !document.getElementById('vaani-theme-toggle')) {
-    const tBtn = document.createElement('button');
-    tBtn.id = 'vaani-theme-toggle';
-    tBtn.type = 'button';
-    tBtn.className = 'flex items-center gap-1.5 px-space-sm py-1 rounded-full bg-surface-container text-on-surface hover:bg-surface-container-high font-label-sm text-label-sm font-semibold transition-colors';
-    tBtn.onclick = () => applyTheme(getTheme() === 'dark' ? 'light' : 'dark');
-    topHeader.prepend(tBtn);
-    applyTheme(getTheme());
-  }
-
-  function fmtTime(sec) {
-    const s = Math.max(0, Math.round(sec || 0));
-    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  async function api(path, body) {
+    const opts = body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+    let r;
+    try { r = await fetch(path, opts); }
+    catch (_) { throw new Error('The Studio server isn’t answering. Check that it’s still running, then try again.'); }
+    if (r.status === 401) { location.replace('/login'); throw new Error('Signed out'); }
+    const d = r.status === 204 ? {} : await r.json().catch(() => ({}));
+    if (!r.ok || d.error) { const e = new Error(d.error || `Request failed (${r.status}). Try again.`); e.data = d; throw e; }
+    return d;
   }
 
   function toast(msg, isErr) {
-    let el = document.getElementById('vaani-toast');
+    let el = $('#v-toast');
     if (!el) {
       el = document.createElement('div');
-      el.id = 'vaani-toast';
-      el.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:9999;padding:12px 18px;border-radius:12px;font:500 13.5px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Geist,Inter,"Noto Sans Oriya",sans-serif;box-shadow:0 12px 32px rgba(9,20,32,.18);transition:opacity .2s,transform .2s;max-width:380px;';
+      el.id = 'v-toast'; el.className = 'v-toast out';
+      el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
       document.body.appendChild(el);
     }
-    el.style.background = isErr ? '#ba1a1a' : '#091420';
-    el.style.color = '#ffffff';
     el.textContent = msg;
-    el.style.opacity = '1';
-    el.style.transform = 'translateY(0)';
+    el.classList.toggle('err', !!isErr);
+    el.classList.remove('out');
     clearTimeout(el._t);
-    el._t = setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(8px)'; }, 3600);
+    el._t = setTimeout(() => el.classList.add('out'), 4000);
   }
 
-  let _audioCtx = null;
-  async function decodeWaveform(url, barCount) {
-    try {
-      _audioCtx = _audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-      const buf = await (await fetch(url)).arrayBuffer();
-      const decoded = await _audioCtx.decodeAudioData(buf);
-      const ch = decoded.getChannelData(0);
-      const step = Math.max(1, Math.floor(ch.length / barCount));
-      const peaks = [];
-      let maxP = 0.001;
-      for (let i = 0; i < barCount; i++) {
-        let sum = 0;
-        const start = i * step;
-        const end = Math.min(ch.length, start + step);
-        for (let j = start; j < end; j++) sum += ch[j] * ch[j];
-        const rms = Math.sqrt(sum / Math.max(1, end - start));
-        peaks.push(rms);
-        if (rms > maxP) maxP = rms;
-      }
-      return { peaks: peaks.map(v => Math.max(0.10, Math.min(1, v / maxP))), duration: decoded.duration };
-    } catch (_) {
-      return { peaks: Array.from({ length: barCount }, (_, i) => 0.25 + 0.55 * Math.abs(Math.sin(i * 0.45))), duration: 0 };
-    }
+  function bind(name, value) {
+    $$(`[data-bind="${name}"]`).forEach(el => { el.textContent = value; });
+    $$(`[data-bind-value="${name}"]`).forEach(el => { el.value = value; });
   }
 
-  function renderWaveformBars(container, peaks, progressRatio) {
-    if (!container) return;
-    const pct = Math.max(0, Math.min(1, progressRatio || 0));
-    const cut = Math.floor(pct * peaks.length);
-    const isLight = getTheme() === 'light';
-    const playedCol = isLight ? '#091420' : '#38bdf8';
-    const idleCol = isLight ? '#d8ceb8' : '#263248';
-    const barsHtml = peaks.map((p, i) => {
-      const h = Math.max(8, Math.round(p * 76));
-      const played = i <= cut;
-      return `<div class="wf-bar flex-1 rounded-full transition-colors duration-75" style="height:${h}px;min-width:3px;max-width:6px;background:${played ? playedCol : idleCol}"></div>`;
-    }).join('');
-    container.innerHTML = `
-      <div id="waveform-playhead" class="absolute top-1 bottom-1 w-[2px] bg-secondary z-20 pointer-events-none" style="left:${(pct * 100).toFixed(2)}%">
-        <div class="w-2.5 h-2.5 -ml-[4px] -mt-1 bg-primary rounded-full shadow"></div>
+  // One shared player for every play button in a list
+  const listAudio = new Audio();
+  let listBtn = null;
+  function setPlayIcon(btn, playing) {
+    if (!btn) return;
+    btn.firstElementChild.textContent = playing ? 'pause' : 'play_arrow';
+    if (btn.classList.contains('v-icon-btn')) btn.setAttribute('aria-label', (playing ? 'Pause ' : 'Play ') + (btn.dataset.label || ''));
+    else btn.setAttribute('aria-pressed', String(playing));
+  }
+  function togglePlay(btn, url) {
+    if (listBtn === btn && !listAudio.paused) { listAudio.pause(); return; }
+    setPlayIcon(listBtn, false);
+    listBtn = btn;
+    if (listAudio.dataset.src !== url) { listAudio.src = url; listAudio.dataset.src = url; }
+    listAudio.play().then(() => setPlayIcon(btn, true)).catch(() => toast('That recording could not be played.', true));
+  }
+  listAudio.addEventListener('pause', () => setPlayIcon(listBtn, false));
+  listAudio.addEventListener('ended', () => setPlayIcon(listBtn, false));
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-play]');
+    if (b) togglePlay(b, b.dataset.play);
+  });
+
+  const voiceUrl = id => `/enrolled/${encodeURIComponent(id)}.wav`;
+  function playBtn(url, label) {
+    return `<button class="v-icon-btn" type="button" data-play="${esc(url)}" data-label="${esc(label)}" aria-label="Play ${esc(label)}"><span class="ms" aria-hidden="true">play_arrow</span></button>`;
+  }
+  // A take is titled by what it says; takes made before text was saved fall back to the file name
+  const takeTitle = t => t.text || t.name;
+  const takeMeta = t => [t.speaker, fmtTime(t.sec), t.ago].filter(Boolean).join(' · ');
+  function takeRow(t) {
+    return `<div class="v-row" data-search="${esc([t.text, t.speaker, t.name].join(' ').toLowerCase())}">
+      ${playBtn(t.url, takeTitle(t))}
+      <div class="v-row-main"><b ${t.text ? 'lang="or"' : ''}>${esc(takeTitle(t))}</b><span class="tnum">${esc(takeMeta(t))}</span></div>
+      <div class="v-row-actions"><a class="v-icon-btn" href="${esc(t.url)}" download="${esc(t.name)}" aria-label="Download ${esc(t.name)}"><span class="ms" aria-hidden="true">download</span></a></div>
+    </div>`;
+  }
+  function voiceRow(s) {
+    return `<div class="v-row" data-search="${esc((s.name + ' ' + s.id).toLowerCase())}">
+      <span class="v-initials" aria-hidden="true">${esc(initials(s.name))}</span>
+      <div class="v-row-main"><b>${esc(s.name)}</b><span>${esc(voiceLabels(s).join(' • ') || s.ref_text || s.id)}</span></div>
+      <div class="v-row-actions">
+        ${playBtn(voiceUrl(s.id), s.name)}
+        <a class="v-btn" href="/studio?speaker=${encodeURIComponent(s.id)}">Use</a>
       </div>
-      ${barsHtml}
-    `;
+    </div>`;
+  }
+  function empty(el, text, actionHtml) {
+    el.innerHTML = `<div class="v-empty"><span>${esc(text)}</span>${actionHtml || ''}</div>`;
   }
 
-  // 1. Wire Sidebar Navigation + Cross-page CTAs
-  document.querySelectorAll('aside nav a[data-path]').forEach(a => {
-    const p = ROUTES[a.dataset.path];
-    if (p) a.href = p;
-    else a.addEventListener('click', e => { e.preventDefault(); toast(`${a.textContent.trim()} is coming in the next release.`); });
-  });
-
-  document.querySelectorAll('button, a').forEach(el => {
-    const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
-    if (txt.includes('Get Credits') && el.closest('aside')) el.onclick = () => { location.href = '/billing'; };
-    else if (txt.includes('Clone a Voice')) el.onclick = () => { location.href = '/voices'; };
-    else if (txt.includes('Create New Voiceover')) el.onclick = () => { location.href = '/studio'; };
-  });
-
-  // 2. Sync Live Credits across Sidebar + Overview + Billing + Studio
-  async function syncCredits() {
-    try {
-      const c = await (await fetch('/api/credits')).json();
-      window.__vaaniCredits = c;
-      const pctUsed = Math.min(100, Math.round((c.free_used / c.free_limit) * 100));
-
-      const aside = document.querySelector('aside');
-      if (aside) {
-        aside.querySelectorAll('span').forEach(s => {
-          if (/\/\s*5\s*used/i.test(s.textContent)) s.textContent = `${c.free_used}/${c.free_limit} used`;
-        });
-        const bar = aside.querySelector('.bg-secondary.rounded-full');
-        if (bar) bar.style.width = `${pctUsed}%`;
-        const resetP = [...aside.querySelectorAll('p')].find(p => /Resets in/i.test(p.textContent));
-        if (resetP) resetP.textContent = `Resets in ${c.days_until_reset} days`;
-      }
-
-      document.querySelectorAll('*').forEach(el => {
-        if (el.children.length === 0) {
-          const t = el.textContent.trim();
-          if (/^\d+\s*\/\s*5\s*paras remaining$/i.test(t)) el.textContent = `${c.free_remaining} / ${c.free_limit} paras remaining`;
-          else if (/^\d+\s*\/\s*5\s*remaining$/i.test(t)) el.textContent = `${c.free_remaining} / ${c.free_limit} remaining`;
-          else if (/^\d+%\s*Consumed$/i.test(t)) el.textContent = `${pctUsed}% Consumed`;
-          else if (/^\d+\s*\/\s*5\s*Used$/i.test(t)) el.textContent = `${c.free_used} / ${c.free_limit} Used`;
-          else if (/^42\s*Prepaid Paragraphs$/i.test(t)) el.textContent = `${c.paid_credits} Prepaid Paragraphs`;
-          else if (/^42\s*paras$/i.test(t)) el.textContent = `${c.paid_credits} paras`;
-          else if (/^Resets on \d+ \w+ \d{4}$/i.test(t)) el.textContent = `Resets on ${c.reset_date_iso}`;
-          else if (/^Reset Date:/i.test(t)) el.textContent = `Reset Date: ${c.reset_date_iso} (in ${c.days_until_reset}d)`;
-        }
-      });
-
-      const freeLeft = document.getElementById('vaani-free-left');
-      const paidBal = document.getElementById('vaani-paid-bal');
-      if (freeLeft) freeLeft.textContent = c.free_remaining;
-      if (paidBal) paidBal.textContent = c.paid_credits;
-
-      if (location.pathname === '/billing') {
-        const paidNum = [...document.querySelectorAll('span, div, p')].find(el => el.children.length === 0 && el.textContent.trim() === '42' && el.parentElement?.textContent.includes('Paragraphs'));
-        if (paidNum) paidNum.textContent = String(c.paid_credits);
-        const freeBig = [...document.querySelectorAll('span, div')].find(el => el.children.length === 0 && el.textContent.trim() === '1' && el.parentElement?.textContent.includes('/ 5 remaining'));
-        if (freeBig) freeBig.textContent = String(c.free_remaining);
-      }
-    } catch (_) {}
-  }
-  syncCredits();
-
-  if (window.anime && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-    anime({ targets: 'main section, main > div > div', opacity: [0.92, 1], translateY: [6, 0], delay: anime.stagger(25), duration: 320, easing: 'easeOutCubic' });
-  }
-
-  const path = location.pathname;
-  if (path === '/' || path === '/studio') initStudioPage();
-  else if (path === '/voices') initVoicesPage();
-  else if (path === '/billing') initBillingPage();
-  else if (path === '/overview') initOverviewPage();
-  else if (path === '/projects') initProjectsPage();
-  else if (path === '/library') initLibraryPage();
-  else if (path === '/developers') initDevelopersPage();
-  else if (path === '/settings') initSettingsPage();
-
-  // ==================== VOICE STUDIO WORKBENCH ====================
-  async function initStudioPage() {
-    const textarea = document.getElementById('odia-script-input');
-    const clearBtn = document.getElementById('clear-btn');
-    const sampleBtn = document.getElementById('sample-script-btn');
-    const params = new URLSearchParams(location.search);
-    let selectedSpeaker = params.get('speaker') || 'sachin';
-    let selectedLang = 'ory';
-    let speechRate = 1.0;
-    let activeVoiceTab = 'all';
-
-    function updateScriptMeta() {
-      if (!textarea) return;
-      const len = textarea.value.trim().length;
-      const secs = Math.max(1, Math.round(len / 12));
-      const toks = len ? Math.max(1, Math.ceil(len / 3.7)) : 0;
-      document.querySelectorAll('span').forEach(s => {
-        if (s.children.length === 0) {
-          if (/~\d+\s*seconds duration/i.test(s.textContent)) s.textContent = `~${secs} seconds duration`;
-          else if (/\d+\s*phonetic tokens/i.test(s.textContent)) s.textContent = `${toks} phonetic tokens`;
-          else if (/^\s*\d+\s*\/\s*1,500 chars\s*$/i.test(s.textContent)) {
-            s.textContent = `${len} / 1,500 chars`;
-            s.style.color = len > 1500 ? '#ba1a1a' : '';
-          }
-        }
-      });
-    }
-    if (textarea) { textarea.addEventListener('input', updateScriptMeta); updateScriptMeta(); }
-    if (clearBtn && textarea) clearBtn.onclick = () => { textarea.value = ''; updateScriptMeta(); };
-    if (sampleBtn && textarea) {
-      const samples = [
-        'ନମସ୍କାର, ମୁଁ Sachin। ଆଜି ଆମେ ଓଡ଼ିଆରେ କଥା ହେଉଛୁ। Vaani ଏବେ ଆପଣଙ୍କ ନିଜ ସ୍ୱରରେ ଓଡ଼ିଆ ପାରାଗ୍ରାଫ୍ ପଢ଼ିପାରିବ ଏବଂ ଆପଣଙ୍କ voice clone କରିପାରିବ। ଧନ୍ୟବାଦ।',
-        'ଆଜି ଭୁବନେଶ୍ୱରରେ ପାଗ ଖୁବ୍ ସୁନ୍ଦର ଅଛି। ସକାଳୁ ହାଲୁକା ପବନ ବହୁଛି ଆଉ ସନ୍ଧ୍ୟା ବେଳକୁ ବର୍ଷା ହେବାର ସମ୍ଭାବନା ରହିଛି।',
-        'ନମସ୍କାର ଚାଷୀ ଭାଇ, ଧାନ ଫସଲରେ ପୋକ ଲାଗିଥିଲେ ସକାଳ କିମ୍ବା ସନ୍ଧ୍ୟାରେ ନିମ୍ବ ତେଲ ସ୍ପ୍ରେ କରନ୍ତୁ।'
-      ];
-      let idx = 0;
-      sampleBtn.onclick = () => { textarea.value = samples[idx++ % samples.length]; updateScriptMeta(); };
-    }
-
-    let speakers = [], takes = [];
-    try {
-      [speakers, takes] = await Promise.all([
-        fetch('/api/speakers').then(r => r.json()),
-        fetch('/api/takes').then(r => r.json()).catch(() => []),
-      ]);
-    } catch (_) {}
-    if (speakers.length && !speakers.some(s => s.id === selectedSpeaker)) selectedSpeaker = speakers[0].id;
-
-    // Wire Voice Model Card (Tabs + Hero Card + Quick Switch List)
-    const voiceHeading = [...document.querySelectorAll('span, h3, h2')].find(el => el.children.length === 0 && el.textContent.trim() === 'Voice Model');
-    const voiceCard = voiceHeading?.closest('div.bg-surface-container');
-    if (voiceCard && speakers.length) {
-      const tabWrap = voiceCard.querySelector('.grid.grid-cols-2');
-      const tabBtns = tabWrap ? [...tabWrap.querySelectorAll('button')] : [];
-      const heroBox = voiceCard.querySelector('.bg-surface-container-lowest.rounded-xl');
-      const quickHeader = [...voiceCard.querySelectorAll('span')].find(s => s.textContent.includes('Quick Switch Voice'));
-      const quickList = quickHeader?.parentElement;
-
-      const PRESET_IDS = new Set(['elina_samantray', 'smita_mohanty_anchor', 'sam', 'som', 'soom']);
-
-      function updateTabStyles() {
-        tabBtns.forEach((b, idx) => {
-          const isActive = (idx === 0 && activeVoiceTab === 'preset') || (idx === 1 && activeVoiceTab === 'clones');
-          b.className = isActive
-            ? 'py-1.5 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md font-semibold shadow-xs flex items-center justify-center gap-1'
-            : 'py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors flex items-center justify-center gap-1';
-        });
-      }
-
-      tabBtns.forEach((b, idx) => {
-        b.onclick = () => {
-          activeVoiceTab = idx === 0 ? 'preset' : 'clones';
-          updateTabStyles();
-          renderSpeakerUI();
-        };
-      });
-
-      function renderSpeakerUI() {
-        const cur = speakers.find(s => s.id === selectedSpeaker) || speakers[0];
-        if (heroBox) {
-          const nameSpan = heroBox.querySelector('.font-headline-sm.font-semibold');
-          if (nameSpan) nameSpan.textContent = cur.name;
-          const roleSpan = heroBox.querySelector('.text-secondary.font-semibold');
-          if (roleSpan) roleSpan.textContent = PRESET_IDS.has(cur.id) ? 'Studio Preset • Enrolled Voice' : 'My Voice Clone • Enrolled';
-          const subSpan = heroBox.querySelector('.text-on-surface-variant');
-          if (subSpan) subSpan.textContent = cur.ref_text ? cur.ref_text.slice(0, 64) : `Speaker ID: ${cur.id}`;
-          const prevBtn = heroBox.querySelector('button[title="Play Voice Sample"], button.rounded-full');
-          if (prevBtn) {
-            prevBtn.onclick = () => new Audio(`/enrolled/${encodeURIComponent(cur.id)}.wav`).play().catch(() => toast('Reference preview unavailable.'));
-          }
-        }
-        if (quickList) {
-          const filtered = activeVoiceTab === 'clones'
-            ? speakers.filter(s => !PRESET_IDS.has(s.id) || s.id === 'sachin')
-            : speakers;
-          const listToShow = filtered.length ? filtered : speakers;
-          quickList.innerHTML = `<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold">Quick Switch Voice (${listToShow.length})</span>` +
-            listToShow.map(s => `
-              <button type="button" data-spk="${s.id}" class="w-full text-left flex items-center justify-between gap-2.5 p-2 rounded-xl transition-colors ${s.id === selectedSpeaker ? 'bg-primary text-on-primary shadow-xs' : 'bg-surface-container-low hover:bg-surface-container-high text-on-surface'}">
-                <span class="flex items-center gap-2.5 min-w-0">
-                  <span class="w-8 h-8 rounded-lg flex items-center justify-center font-semibold text-xs shrink-0 ${s.id === selectedSpeaker ? 'bg-on-primary/15 text-on-primary' : 'bg-surface-container-highest text-on-surface'}">${s.name.slice(0,2).toUpperCase()}</span>
-                  <span class="min-w-0">
-                    <span class="block text-sm font-medium truncate">${s.name}</span>
-                    <span class="block text-[11px] opacity-75 truncate">${s.id}</span>
-                  </span>
-                </span>
-                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 ${s.id === selectedSpeaker ? 'bg-on-primary/20 text-on-primary' : 'bg-surface-container-highest text-on-surface-variant'}">${s.id === selectedSpeaker ? 'Active' : 'Select'}</span>
-              </button>
-            `).join('');
-          quickList.querySelectorAll('[data-spk]').forEach(b => {
-            b.onclick = () => {
-              selectedSpeaker = b.dataset.spk;
-              renderSpeakerUI();
-              toast(`Selected voice: ${(speakers.find(x => x.id === selectedSpeaker) || {}).name || selectedSpeaker}`);
-            };
-          });
-        }
-      }
-      renderSpeakerUI();
-    }
-
-    // Update History (N) badge
-    const histBtn = [...document.querySelectorAll('button')].find(b => b.textContent.includes('History ('));
-    if (histBtn) {
-      const hSpan = [...histBtn.querySelectorAll('span')].find(s => s.textContent.includes('History'));
-      if (hSpan) hSpan.textContent = `History (${takes.length})`;
-      histBtn.onclick = () => {
-        if (!takes.length) return toast('No generated takes yet.');
-        loadTakeIntoPlayer(takes[0].url, takes[0].name, selectedSpeaker, takes[0].sec);
-        toast(`Loaded latest take: ${takes[0].name}`);
-      };
-    }
-
-    document.querySelectorAll('button').forEach(b => {
-      const t = b.textContent.trim();
-      if (t.startsWith('Odia')) b.addEventListener('click', () => { selectedLang = 'ory'; toast('Language: Odia'); });
-      else if (t === 'Hindi') b.addEventListener('click', () => { selectedLang = 'hi'; toast('Language: Hindi'); });
-      else if (t.startsWith('English')) b.addEventListener('click', () => { selectedLang = 'en'; toast('Language: English'); });
-      else if (t.startsWith('Mixed')) b.addEventListener('click', () => { selectedLang = 'ory'; toast('Language: Odia + English Mix'); });
+  // ---------- shell: notch nav (desktop), island + drawer (below 1280px), account menu ----------
+  const notchNav = $('#v-notch-nav'), pill = notchNav && $('.v-notch-pill', notchNav);
+  // Marks the current page in both navs, moves the pill, and names the page on the island
+  function markNav() {
+    const here = location.pathname === '/' ? '/studio' : location.pathname;
+    $$('#v-notch-nav a, .v-drawer-list a').forEach(a => {
+      if (a.getAttribute('href') === here) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-
-    document.querySelectorAll('input[type="range"]').forEach((sl, i) => {
-      if (i === 0) {
-        sl.min = '0.80'; sl.max = '1.25'; sl.step = '0.05'; sl.value = '1.00';
-        sl.addEventListener('input', () => { speechRate = parseFloat(sl.value); });
-      }
-    });
-
-    const ledgerTitle = [...document.querySelectorAll('*')].find(el => el.children.length === 0 && el.textContent.trim() === 'Synthesis Ledger');
-    const ledgerCard = ledgerTitle?.closest('div.rounded-2xl, div.bg-surface-container');
-    if (ledgerCard) {
-      ledgerCard.querySelectorAll('span, div').forEach(el => {
-        if (el.children.length === 0 && el.textContent.trim() === '1' && el.parentElement?.textContent.includes('para')) el.id = 'vaani-free-left';
-        if (el.children.length === 0 && el.textContent.trim() === '42' && el.parentElement?.textContent.includes('para')) el.id = 'vaani-paid-bal';
-      });
-      const topupBtn = [...ledgerCard.querySelectorAll('button')].find(b => b.textContent.includes('Top-up'));
-      if (topupBtn) {
-        topupBtn.onclick = async () => {
-          if (!confirm('Add 5 paragraph credits for ₹20? (Local UPI test mode)')) return;
-          const r = await (await fetch('/api/topup', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ packs: 1 }) })).json();
-          if (r.credits) { syncCredits(); toast('Added +5 paragraph credits (₹20).'); }
-        };
-      }
-      syncCredits();
-    }
-
-    // Official ElevenLabs UI Orb (ported from elevenlabs/ui/orb.tsx)
-    const genBtn = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Generate Odia Audio'));
-    const synthCard = genBtn?.closest('div.rounded-2xl, div.bg-surface-container');
-    let setOrbState = () => {};
-    if (synthCard && window.THREE) {
-      const iconWrap = synthCard.querySelector('.w-12, .rounded-xl, .bg-primary');
-      if (iconWrap) {
-        iconWrap.innerHTML = '<canvas id="vaani-orb" width="64" height="64" style="width:56px;height:56px;display:block;border-radius:9999px"></canvas>';
-        iconWrap.style.background = 'transparent'; iconWrap.style.padding = '0';
-        const canvas = document.getElementById('vaani-orb');
-        const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.setSize(56, 56, false);
-        const scene = new THREE.Scene();
-        const cam = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
-        cam.position.z = 8.6;
-
-        // Procedural fallback noise texture + ElevenLabs CDN perlin-noise.png
-        const noiseSize = 128, noiseData = new Uint8Array(noiseSize * noiseSize * 4);
-        for (let i = 0; i < noiseData.length; i += 4) {
-          const v = Math.floor(Math.random() * 255);
-          noiseData[i] = noiseData[i + 1] = noiseData[i + 2] = v; noiseData[i + 3] = 255;
-        }
-        const perlinTex = new THREE.DataTexture(noiseData, noiseSize, noiseSize, THREE.RGBAFormat);
-        perlinTex.wrapS = THREE.RepeatWrapping; perlinTex.wrapT = THREE.RepeatWrapping; perlinTex.needsUpdate = true;
-        new THREE.TextureLoader().setCrossOrigin('anonymous').load(
-          'https://storage.googleapis.com/eleven-public-cdn/images/perlin-noise.png',
-          tex => { tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; mat.uniforms.uPerlinTexture.value = tex; }
-        );
-
-        function splitmix32(a) {
-          return function () {
-            a |= 0; a = (a + 0x9e3779b9) | 0;
-            let t = a ^ (a >>> 16); t = Math.imul(t, 0x21f0aaad);
-            t = t ^ (t >>> 15); t = Math.imul(t, 0x735a2d97);
-            return ((t = t ^ (t >>> 15)) >>> 0) / 4294967296;
-          };
-        }
-        const rnd = splitmix32(424242);
-        const offsets = new Float32Array(Array.from({ length: 7 }, () => rnd() * Math.PI * 2));
-
-        const uniforms = {
-          uColor1: { value: new THREE.Color('#0ea5e9') },
-          uColor2: { value: new THREE.Color('#67e8f9') },
-          uOffsets: { value: offsets },
-          uPerlinTexture: { value: perlinTex },
-          uTime: { value: 0 },
-          uAnimation: { value: 0.1 },
-          uInverted: { value: 1 },
-          uInputVolume: { value: 0 },
-          uOutputVolume: { value: 0.3 },
-          uOpacity: { value: 0 },
-        };
-
-        const mat = new THREE.ShaderMaterial({
-          uniforms, transparent: true,
-          vertexShader: `
-            varying vec2 vUv;
-            void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
-          `,
-          fragmentShader: `
-            uniform float uTime, uAnimation, uInverted, uInputVolume, uOutputVolume, uOpacity;
-            uniform float uOffsets[7];
-            uniform vec3 uColor1, uColor2;
-            uniform sampler2D uPerlinTexture;
-            varying vec2 vUv;
-            const float PI = 3.14159265358979323846;
-
-            bool drawOval(vec2 polarUv, vec2 polarCenter, float a, float b, bool reverseGradient, float softness, out vec4 color) {
-              vec2 p = polarUv - polarCenter;
-              float oval = (p.x * p.x) / (a * a) + (p.y * p.y) / (b * b);
-              float edge = smoothstep(1.0, 1.0 - softness, oval);
-              if (edge > 0.0) {
-                float gradient = reverseGradient ? (1.0 - (p.x / a + 1.0) / 2.0) : ((p.x / a + 1.0) / 2.0);
-                gradient = mix(0.5, gradient, 0.1);
-                color = vec4(vec3(gradient), 0.85 * edge);
-                return true;
-              }
-              return false;
-            }
-            vec3 colorRamp(float g, vec3 c1, vec3 c2, vec3 c3, vec3 c4) {
-              if (g < 0.33) return mix(c1, c2, g * 3.0);
-              else if (g < 0.66) return mix(c2, c3, (g - 0.33) * 3.0);
-              return mix(c3, c4, (g - 0.66) * 3.0);
-            }
-            vec2 hash2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
-            float noise2D(vec2 p) {
-              vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
-              float n = mix(mix(dot(hash2(i), f), dot(hash2(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0)), u.x),
-                            mix(dot(hash2(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0)), dot(hash2(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0)), u.x), u.y);
-              return 0.5 + 0.5 * n;
-            }
-            float sharpRing(vec3 d, float time) {
-              float n = mix(noise2D(vec2(d.x, time) * 5.0), noise2D(vec2(d.y, time) * 5.0), d.z);
-              return 1.0 + (n - 0.5) * 2.5 * 0.3 * 1.5;
-            }
-            float smoothRing(vec3 d, float time) {
-              float n = mix(noise2D(vec2(d.x, time) * 6.0), noise2D(vec2(d.y, time) * 6.0), d.z);
-              return 0.9 + (n - 0.5) * 5.0 * 0.2;
-            }
-            float flow(vec3 d, float time) {
-              return mix(texture2D(uPerlinTexture, vec2(time, d.x / 2.0)).r, texture2D(uPerlinTexture, vec2(time, d.y / 2.0)).r, d.z);
-            }
-            void main() {
-              vec2 uv = vUv * 2.0 - 1.0;
-              float radius = length(uv);
-              float theta = atan(uv.y, uv.x);
-              if (theta < 0.0) theta += 2.0 * PI;
-              vec3 decomposed = vec3(theta / (2.0 * PI), mod(theta / (2.0 * PI) + 0.5, 1.0) + 1.0, abs(theta / PI - 1.0));
-              float noise = flow(decomposed, radius * 0.03 - uAnimation * 0.2) - 0.5;
-              theta += noise * mix(0.08, 0.25, uOutputVolume);
-              vec4 color = vec4(1.0);
-              float orig[7]; orig[0]=0.0; orig[1]=0.5*PI; orig[2]=PI; orig[3]=1.5*PI; orig[4]=2.0*PI; orig[5]=2.5*PI; orig[6]=3.0*PI;
-              for (int i = 0; i < 7; i++) {
-                float c = orig[i] + 0.5 * sin(uTime / 20.0 + uOffsets[i]);
-                float n = texture2D(uPerlinTexture, vec2(mod(c + uTime * 0.05, 1.0), 0.5)).r;
-                float a = 0.5 + n * 0.3, b = n * mix(3.5, 2.5, uInputVolume);
-                float distT = min(abs(theta - c), min(abs(theta + 2.0 * PI - c), abs(theta - 2.0 * PI - c)));
-                vec4 oc;
-                if (drawOval(vec2(distT, radius), vec2(0.0), a, b, mod(float(i), 2.0) == 1.0, 0.6, oc)) {
-                  color.rgb = mix(color.rgb, oc.rgb, oc.a); color.a = max(color.a, oc.a);
-                }
-              }
-              float r1 = sharpRing(decomposed, uTime * 0.1), r2 = smoothRing(decomposed, uTime * 0.1);
-              float a1 = (radius + uInputVolume * 0.15 >= r1) ? mix(0.2, 0.6, uInputVolume) : 0.0;
-              float a2 = smoothstep(r2 - 0.05, r2 + 0.05, radius + uInputVolume * 0.2) * mix(0.15, 0.45, uInputVolume);
-              color.rgb = 1.0 - (1.0 - color.rgb) * (1.0 - max(a1, a2));
-              float lum = mix(color.r, 1.0 - color.r, uInverted);
-              color.rgb = colorRamp(lum, vec3(0.0), uColor1, uColor2, vec3(1.0));
-              color.a *= uOpacity;
-              gl_FragColor = color;
-            }
-          `
-        });
-
-        scene.add(new THREE.Mesh(new THREE.CircleGeometry(3.5, 64), mat));
-        window.__vaaniUpdateOrbTheme = t => {
-          const light = t === 'light';
-          uniforms.uInverted.value = light ? 0 : 1;
-          uniforms.uColor1.value.set(light ? '#7895B2' : '#0ea5e9');
-          uniforms.uColor2.value.set(light ? '#A9DFFF' : '#67e8f9');
-        };
-        window.__vaaniUpdateOrbTheme(getTheme());
-        let agentState = null, curIn = 0, curOut = 0.3, animSpeed = 0.1;
-        setOrbState = st => { agentState = st; };
-        const clk = new THREE.Clock();
-        const clamp01 = n => Math.min(1, Math.max(0, n));
-        (function loop() {
-          requestAnimationFrame(loop);
-          const dt = Math.min(0.05, clk.getDelta());
-          uniforms.uTime.value += dt * 0.5;
-          if (uniforms.uOpacity.value < 1) uniforms.uOpacity.value = Math.min(1, uniforms.uOpacity.value + dt * 2);
-          const t = uniforms.uTime.value * 2;
-          let tIn = 0, tOut = 0.3;
-          if (agentState === 'talking') {
-            tIn = clamp01(0.65 + Math.sin(t * 4.8) * 0.22);
-            tOut = clamp01(0.75 + Math.sin(t * 3.6) * 0.22);
-          } else if (agentState === 'thinking') {
-            tIn = clamp01(0.38 + 0.07 * Math.sin(t * 0.7) + 0.05 * Math.sin(t * 2.1) * Math.sin(t * 0.37 + 1.2));
-            tOut = clamp01(0.48 + 0.12 * Math.sin(t * 1.05 + 0.6));
-          }
-          curIn += (tIn - curIn) * 0.2; curOut += (tOut - curOut) * 0.2;
-          animSpeed += (0.1 + (1 - Math.pow(curOut - 1, 2)) * 0.9 - animSpeed) * 0.12;
-          uniforms.uAnimation.value += dt * animSpeed;
-          uniforms.uInputVolume.value = curIn; uniforms.uOutputVolume.value = curOut;
-          renderer.render(scene, cam);
-        })();
-      }
-    }
-    const setOrbActive = on => setOrbState(on ? 'talking' : null);
-
-    // Interactive Real Audio Waveform Player
-    const playerTitle = [...document.querySelectorAll('*')].find(el => el.children.length === 0 && el.textContent.includes('Generated Audio'));
-    const playerCard = playerTitle?.closest('div.rounded-2xl, div.bg-surface-container');
-    const wfTrack = document.getElementById('waveform-track');
-    const audioEl = new Audio();
-    let currentPeaks = Array.from({ length: 56 }, (_, i) => 0.22 + 0.55 * Math.abs(Math.sin(i * 0.42)));
-    let currentDur = 0;
-
-    function updatePlayerTimeUI() {
-      const dur = audioEl.duration || currentDur || 0;
-      const cur = audioEl.currentTime || 0;
-      const ratio = dur > 0 ? cur / dur : 0;
-      renderWaveformBars(wfTrack, currentPeaks, ratio);
-      if (playerCard) {
-        const timeEl = [...playerCard.querySelectorAll('span, div')].find(el => el.children.length === 0 && /^\d+:\d{2}\s*\/\s*\d+:\d{2}$/.test(el.textContent.trim()));
-        if (timeEl) timeEl.textContent = `${fmtTime(cur)} / ${fmtTime(dur)}`;
-      }
-    }
-    window.__vaaniRedrawWaveform = updatePlayerTimeUI;
-
-    async function loadTakeIntoPlayer(url, label, speakerName, knownSec) {
-      audioEl.src = url;
-      currentDur = knownSec || 0;
-      const { peaks, duration } = await decodeWaveform(url, 56);
-      currentPeaks = peaks;
-      if (duration > 0) currentDur = duration;
-      renderWaveformBars(wfTrack, currentPeaks, 0);
-      if (playerCard) {
-        const titleSpan = [...playerCard.querySelectorAll('span')].find(s => s.textContent.includes('Generated Audio'));
-        if (titleSpan) titleSpan.textContent = `Generated Audio — ${label || 'Odia Cloned Take'}`;
-        const spkSpan = [...playerCard.querySelectorAll('span')].find(s => s.textContent.startsWith('Speaker:'));
-        if (spkSpan) spkSpan.textContent = `Speaker: ${speakerName || selectedSpeaker} • 24kHz Neural WAV`;
-        const ribbon = wfTrack?.previousElementSibling;
-        if (ribbon && currentDur > 0) {
-          const ticks = ribbon.querySelectorAll('span');
-          ticks.forEach((t, idx) => { t.textContent = fmtTime((currentDur * idx) / Math.max(1, ticks.length - 1)); });
-        }
-        const dlBtn = [...playerCard.querySelectorAll('button, a')].find(x => x.textContent.includes('Download WAV'));
-        if (dlBtn) dlBtn.onclick = () => { const a = document.createElement('a'); a.href = url; a.download = label || 'vaani_take.wav'; a.click(); };
-      }
-      updatePlayerTimeUI();
-    }
-
-    if (wfTrack) {
-      wfTrack.onclick = e => {
-        const dur = audioEl.duration || currentDur;
-        if (!audioEl.src || !dur) return;
-        const r = wfTrack.getBoundingClientRect();
-        const ratio = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-        audioEl.currentTime = ratio * dur;
-        updatePlayerTimeUI();
-      };
-    }
-
-    let rafId = null;
-    function syncPlayLoop() {
-      updatePlayerTimeUI();
-      if (!audioEl.paused && !audioEl.ended) rafId = requestAnimationFrame(syncPlayLoop);
-    }
-    audioEl.addEventListener('play', () => { setOrbActive(true); syncPlayLoop(); });
-    audioEl.addEventListener('pause', () => { setOrbActive(false); cancelAnimationFrame(rafId); updatePlayerTimeUI(); });
-    audioEl.addEventListener('ended', () => { setOrbActive(false); cancelAnimationFrame(rafId); updatePlayerTimeUI(); });
-
-    if (playerCard) {
-      const playBtn = playerCard.querySelector('button.rounded-full, button.bg-primary');
-      if (playBtn) playBtn.onclick = () => { if (!audioEl.src) return toast('Generate an audio take first.'); audioEl.paused ? audioEl.play() : audioEl.pause(); };
-      playerCard.querySelectorAll('button').forEach(b => {
-        const m = b.textContent.trim().match(/^(\d+(?:\.\d+)?)x$/);
-        if (m) b.onclick = () => { audioEl.playbackRate = parseFloat(m[1]); toast(`Playback speed ${m[1]}x`); };
-      });
-      const regenBtn = [...playerCard.querySelectorAll('button')].find(b => b.textContent.includes('Regenerate Nuance'));
-      if (regenBtn && genBtn) regenBtn.onclick = () => genBtn.click();
-    }
-
-    if (takes.length) {
-      loadTakeIntoPlayer(takes[0].url, takes[0].name, selectedSpeaker, takes[0].sec);
-    } else {
-      renderWaveformBars(wfTrack, currentPeaks, 0);
-    }
-
-    if (genBtn && textarea) {
-      const origHtml = genBtn.innerHTML;
-      genBtn.onclick = async () => {
-        const text = textarea.value.trim();
-        if (!text) return toast('Enter an Odia or mixed paragraph first.', true);
-        genBtn.disabled = true;
-        genBtn.textContent = 'Synthesizing Odia Audio…';
-        setOrbState('thinking');
-        try {
-          const r = await fetch('/api/generate', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ speaker: selectedSpeaker, text, language: selectedLang, speed: speechRate, brand_safe: true, seed: -1 })
-          });
-          const d = await r.json();
-          if (d.credits) syncCredits();
-          if (d.error) throw new Error(d.error);
-          await loadTakeIntoPlayer(d.audio_url, `vaani_${selectedSpeaker}.wav`, selectedSpeaker, d.sec);
-          audioEl.play().catch(() => {});
-          toast(`Generated ${d.sec}s Odia audio in ${d.took}s.`);
-        } catch (err) {
-          toast(err.message || 'Generation failed', true);
-        } finally {
-          genBtn.disabled = false;
-          genBtn.innerHTML = origHtml;
-          setOrbActive(false);
-        }
-      };
+    syncPill();
+    const cur = $('.v-drawer-list a[aria-current="page"]'), icon = $('#v-island-icon'), label = $('#v-island-label');
+    if (icon) {
+      icon.textContent = cur ? cur.querySelector('.ms').textContent : 'menu';
+      label.textContent = cur ? cur.textContent.replace(cur.querySelector('.ms').textContent, '').trim() : 'Menu';
     }
   }
 
-  // ==================== MY VOICES & CONSENT ====================
-  async function initVoicesPage() {
-    let speakers = [];
-    try { speakers = await (await fetch('/api/speakers')).json(); } catch (_) {}
-
-    const firstArticle = document.querySelector('article');
-    const grid = firstArticle?.parentElement;
-    if (grid && speakers.length) {
-      const totalBadge = [...document.querySelectorAll('span')].find(s => /\d+\s*Total/i.test(s.textContent));
-      if (totalBadge) totalBadge.textContent = `${speakers.length} Total`;
-      grid.innerHTML = speakers.map(s => `
-        <article class="bg-surface-container-low rounded-2xl p-space-lg shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between gap-space-md">
-          <div class="flex items-start justify-between gap-2">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-11 h-11 rounded-xl bg-primary text-on-primary flex items-center justify-center font-semibold text-sm shrink-0">${s.name.slice(0,2).toUpperCase()}</div>
-              <div class="min-w-0">
-                <h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold truncate">${s.name}</h3>
-                <p class="font-body-sm text-body-sm text-on-surface-variant truncate">ID: ${s.id}</p>
-              </div>
-            </div>
-            <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-semibold shrink-0">Verified</span>
-          </div>
-          <p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">${s.ref_text || 'Enrolled reference voice ready for Odia & multilingual cloning.'}</p>
-          <div class="flex items-center gap-2 pt-2">
-            <a href="/studio?speaker=${encodeURIComponent(s.id)}" class="flex-1 py-2 px-3 rounded-lg bg-primary text-on-primary font-label-md text-label-md text-center hover:bg-primary-container transition-colors">Test in Studio</a>
-            <button type="button" data-prev="${s.id}" class="py-2 px-3 rounded-lg bg-surface-container-highest text-on-surface font-label-md text-label-md hover:bg-surface-dim transition-colors">Preview</button>
-          </div>
-        </article>
-      `).join('');
-      grid.querySelectorAll('[data-prev]').forEach(b => {
-        b.onclick = () => new Audio(`/enrolled/${encodeURIComponent(b.dataset.prev)}.wav`).play().catch(() => toast('Preview unavailable'));
-      });
-    }
-
-    const cloneBtn = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Clone New Voice'));
-    if (cloneBtn) {
-      const formTarget = [...document.querySelectorAll('h2, span')].find(el => el.textContent.includes('Create New Verified Voice Clone'));
-      if (formTarget) cloneBtn.onclick = () => formTarget.scrollIntoView({ behavior: 'smooth' });
-    }
-
-    let recWavB64 = null, rec = null;
-    const recBtn = [...document.querySelectorAll('button')].find(b => b.querySelector('.material-symbols-outlined')?.textContent.trim() === 'mic');
-    const saveBtn = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Save Consent'));
-    const nameInput = document.querySelector('input[type="text"]');
-    const uploadBtn = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Upload Audio'));
-    const b64 = u8 => { let bin = ''; for (let i = 0; i < u8.length; i += 8192) bin += String.fromCharCode(...u8.subarray(i, i + 8192)); return btoa(bin); };
-
-    if (uploadBtn) {
-      const fileInp = document.createElement('input');
-      fileInp.type = 'file'; fileInp.accept = '.wav,.flac,.ogg,.mp3,audio/*'; fileInp.hidden = true;
-      document.body.appendChild(fileInp);
-      uploadBtn.onclick = () => fileInp.click();
-      fileInp.onchange = async e => {
-        const f = e.target.files[0]; if (!f) return;
-        recWavB64 = b64(new Uint8Array(await f.arrayBuffer()));
-        toast(`Loaded ${f.name} — ready to enroll.`);
-      };
-    }
-
-    if (recBtn) {
-      recBtn.onclick = async () => {
-        if (rec) {
-          const { ctx, stream, src, proc, chunks } = rec; rec = null;
-          proc.disconnect(); src.disconnect(); stream.getTracks().forEach(t => t.stop());
-          const rate = ctx.sampleRate; ctx.close();
-          const len = chunks.reduce((a, c) => a + c.length, 0);
-          const pcm = new Int16Array(len); let off = 0;
-          for (const c of chunks) for (let i = 0; i < c.length; i++) pcm[off++] = Math.max(-1, Math.min(1, c[i])) * 32767;
-          const wav = new ArrayBuffer(44 + pcm.byteLength), v = new DataView(wav);
-          const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
-          ws(0,'RIFF'); v.setUint32(4,36+pcm.byteLength,true); ws(8,'WAVEfmt '); v.setUint32(16,16,true);
-          v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,rate,true); v.setUint32(28,rate*2,true);
-          v.setUint16(32,2,true); v.setUint16(34,16,true); ws(36,'data'); v.setUint32(40,pcm.byteLength,true);
-          new Int16Array(wav, 44).set(pcm);
-          recWavB64 = b64(new Uint8Array(wav));
-          toast(`Recorded ${(len / rate).toFixed(1)}s sample.`);
-          return;
-        }
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          const ctx = new AudioContext(), src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1);
-          const chunks = [];
-          proc.onaudioprocess = e => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
-          src.connect(proc); proc.connect(ctx.destination);
-          rec = { ctx, stream, src, proc, chunks };
-          toast('Recording started — click mic again to stop (min 3s).');
-        } catch (err) { toast('Mic blocked: ' + err.message, true); }
-      };
-    }
-
-    if (saveBtn) {
-      saveBtn.onclick = async () => {
-        const name = (nameInput?.value || '').trim();
-        if (!name) return toast('Enter a Voice Profile Name first.', true);
-        if (!recWavB64) return toast('Record or upload an audio sample first.', true);
-        const chks = [...document.querySelectorAll('input[type="checkbox"]')];
-        if (chks.length && chks.some(c => !c.checked)) return toast('Please confirm all consent checkboxes.', true);
-        saveBtn.disabled = true;
-        try {
-          const r = await (await fetch('/api/enroll', {
-            method: 'POST', headers: {'Content-Type':'application/json'},
-            body: JSON.stringify({ name, wav_b64: recWavB64, text: '' })
-          })).json();
-          if (r.error) throw new Error(r.error);
-          toast(`Enrolled "${r.name}" (${r.duration_s}s, ${r.snr_db} dB).`);
-          setTimeout(() => location.reload(), 900);
-        } catch (err) { toast(err.message, true); }
-        finally { saveBtn.disabled = false; }
-      };
-    }
+  // The active pill sits behind the current link
+  function syncPill() {
+    const cur = notchNav && $('a[aria-current="page"]', notchNav);
+    if (!pill) return;
+    if (!cur || !cur.offsetWidth) { pill.style.opacity = '0'; return; }
+    pill.style.width = `${cur.offsetWidth}px`;
+    pill.style.transform = `translateX(${cur.offsetLeft}px)`;
+    pill.style.opacity = '1';
+  }
+  if (notchNav) {
+    document.fonts?.ready.then(syncPill); // label widths change once Inter and the icon font load
+    addEventListener('resize', syncPill);
   }
 
-  // ==================== USAGE & BILLING ====================
-  function initBillingPage() {
-    let selectedPacks = 10;
-    const payBtn = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Pay ₹'));
-    const setPack = (packs, price, label) => {
-      selectedPacks = packs;
-      if (payBtn) payBtn.textContent = `Pay ₹${price} & Activate ${label}`;
+  // Island: shows the current page, opens a drawer with every page
+  const island = $('#v-island'), drawer = $('#v-drawer'), trigger = $('#v-island-trigger'), scrim = $('#v-scrim');
+  let setDrawer = () => {};
+  if (island) {
+    drawer.inert = true;
+    setDrawer = (open, refocus) => {
+      island.classList.toggle('open', open);
+      trigger.setAttribute('aria-expanded', String(open));
+      drawer.inert = !open;
+      scrim.hidden = !open;
+      if (open) $('.v-drawer-list a', drawer).focus();
+      else if (refocus) trigger.focus();
     };
-    document.querySelectorAll('input[type="radio"]').forEach((r, idx) => {
-      r.addEventListener('change', () => {
-        if (idx === 0) setPack(1, 20, '5 Paragraphs');
-        else if (idx === 1) setPack(10, 180, '50 Paragraphs');
-        else setPack(40, 650, '200 Paragraphs');
-      });
+    trigger.addEventListener('click', () => setDrawer(!island.classList.contains('open'), false));
+    scrim.addEventListener('click', () => setDrawer(false, false));
+    document.addEventListener('pointerdown', e => { if (island.classList.contains('open') && !island.contains(e.target)) setDrawer(false, false); });
+    document.addEventListener('keydown', e => {
+      if (!island.classList.contains('open')) return;
+      if (e.key === 'Escape') { e.preventDefault(); setDrawer(false, true); return; }
+      const links = $$('.v-drawer-list a', drawer), i = links.indexOf(document.activeElement);
+      const d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (d && i > -1) { e.preventDefault(); links[(i + d + links.length) % links.length].focus(); }
     });
-    if (payBtn) {
-      payBtn.onclick = async () => {
-        payBtn.disabled = true;
-        try {
-          const r = await (await fetch('/api/topup', {
-            method: 'POST', headers: {'Content-Type':'application/json'},
-            body: JSON.stringify({ packs: selectedPacks })
-          })).json();
-          if (r.error) throw new Error(r.error);
-          syncCredits();
-          toast(`Activated +${r.added} paragraphs (₹${r.amount_inr}).`);
-        } catch (err) { toast(err.message, true); }
-        finally { payBtn.disabled = false; }
-      };
-    }
+    // Leaving the compact layout with the drawer open must not strand the scrim
+    matchMedia('(min-width: 1280px)').addEventListener('change', ev => { if (ev.matches) setDrawer(false, false); });
   }
 
-  // ==================== OVERVIEW ====================
-  async function initOverviewPage() {
+  // Account menu, opened from the avatar in the right notch or the island
+  const accMenu = $('#v-account-menu');
+  let accOpener = null;
+  function closeMenu(refocus) {
+    if (!accMenu || accMenu.hidden) return;
+    accMenu.hidden = true;
+    accOpener?.setAttribute('aria-expanded', 'false');
+    if (refocus) accOpener?.focus();
+  }
+  $$('[data-account]').forEach(b => b.addEventListener('click', e => {
+    e.stopPropagation();
+    if (!accMenu.hidden && accOpener === b) return closeMenu(false);
+    closeMenu(false);
+    accOpener = b;
+    accMenu.hidden = false;
+    b.setAttribute('aria-expanded', 'true');
+    accMenu.querySelector('[role="menuitem"]').focus();
+  }));
+  if (accMenu) {
+    document.addEventListener('click', e => { if (!accMenu.contains(e.target)) closeMenu(false); });
+    document.addEventListener('keydown', e => {
+      if (accMenu.hidden) return;
+      if (e.key === 'Escape') { closeMenu(true); return; }
+      const items = $$('[role="menuitem"]', accMenu), i = items.indexOf(document.activeElement);
+      const d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (d) { e.preventDefault(); items[(i + d + items.length) % items.length].focus(); }
+    });
+  }
+  document.addEventListener('click', async e => {
+    if (!e.target.closest('[data-action="logout"]')) return;
+    try { await api('/api/logout', {}); } catch (_) {}
+    location.replace('/login');
+  });
+
+  let me = null;
+  function applyMe() {
+    if (!me) return;
+    bind('user-name', me.name); bind('user-email', me.email);
+    bind('initials', initials(me.name)); bind('user-created', fmtDate(me.created));
+  }
+  const meReady = api('/api/me').then(d => { me = d.user; applyMe(); return me; }).catch(() => null);
+
+  function applyCredits(c) {
+      bind('free-left', `${c.free_remaining} / ${c.free_limit}`);
+      $$('[data-bind="free-meter"]').forEach(i => { i.style.width = `${Math.round(100 * c.free_remaining / c.free_limit)}%`; });
+      bind('reset-note', `Refills ${fmtDate(c.reset_date_iso)}`);
+      bind('paid', nf(c.paid_credits));
+      bind('paid-note', c.paid_credits ? `+${nf(c.paid_credits)} paid` : '');
+      bind('total-generated', nf(c.total_generated));
+      bind('free-used-of', `${c.free_used} of ${c.free_limit}`);
+      $$('[data-bind="used-meter"]').forEach(i => { i.style.width = `${Math.round(100 * c.free_used / c.free_limit)}%`; });
+      bind('reset-long', `Refills to ${c.free_limit} on ${fmtDate(c.reset_date_iso)}, in ${c.days_until_reset} ${c.days_until_reset === 1 ? 'day' : 'days'}`);
+      bind('total-available', nf(c.total_available));
+      bind('free-remaining', String(c.free_remaining));
+      bind('free-limit', String(c.free_limit));
+      bind('used-pct', `${Math.round(100 * c.free_used / c.free_limit)}% used (${c.free_used} of ${c.free_limit})`);
+      bind('left-words', `${c.free_remaining} ${c.free_remaining === 1 ? 'paragraph' : 'paragraphs'} left`);
+      bind('cycle-ends', `Cycle ends ${fmtDate(c.reset_date_iso)}`);
+      bind('plan-quota', `${c.free_limit} paragraphs every 30 days`);
+      bind('generated-long', `${nf(c.total_generated)} ${c.total_generated === 1 ? 'take' : 'takes'} generated on this computer`);
+      bind('generated-note', `· ${nf(c.total_generated)} ${c.total_generated === 1 ? 'take' : 'takes'} generated all time`);
+      bind('available-split', `${c.free_remaining} free + ${nf(c.paid_credits)} paid`);
+  }
+  async function loadCredits() {
     try {
-      const [speakers, takes] = await Promise.all([
-        fetch('/api/speakers').then(r => r.json()),
-        fetch('/api/takes').then(r => r.json()).catch(() => []),
-      ]);
-      const add20 = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Add ₹20'));
-      if (add20) add20.onclick = () => { location.href = '/billing'; };
+      const c = await api('/api/credits');
+      window.__vaaniCredits = c;
+      applyCredits(c);
+      document.dispatchEvent(new CustomEvent('vaani:credits', { detail: c }));
+      return c;
+    } catch (_) { return null; }
+  }
+  loadCredits();
 
-      // Populate real Saved Voice Profiles in right rail
-      const savedH3 = [...document.querySelectorAll('h3')].find(el => el.textContent.trim() === 'Saved Voice Profiles');
-      const savedCard = savedH3?.closest('div.rounded-2xl, div.bg-surface-container');
-      if (savedCard && speakers.length) {
-        const manageLink = savedCard.querySelector('a');
-        if (manageLink) { manageLink.href = '/voices'; manageLink.textContent = `Manage (${speakers.length})`; }
-        [...savedCard.children].forEach(ch => {
-          if (ch.classList.contains('rounded-xl')) ch.remove();
-        });
-        const footerBtn = [...savedCard.querySelectorAll('button, a')].find(b => b.textContent.includes('Register New'));
-        speakers.forEach(s => {
-          const row = document.createElement('a');
-          row.href = `/studio?speaker=${encodeURIComponent(s.id)}`;
-          row.className = 'flex items-center justify-between p-space-sm rounded-xl bg-surface-container-low hover:bg-surface-container-highest transition-colors';
-          row.innerHTML = `
-            <div class="flex items-center gap-space-sm min-w-0">
-              <div class="w-10 h-10 rounded-full bg-secondary text-on-secondary flex items-center justify-center font-headline-sm text-headline-sm flex-shrink-0">${s.name.slice(0,1).toUpperCase()}</div>
-              <div class="flex flex-col min-w-0">
-                <span class="font-label-md text-label-md font-semibold text-primary truncate">${s.name}</span>
-                <span class="font-body-sm text-body-sm text-on-surface-variant truncate">${s.id}</span>
-              </div>
-            </div>
-            <span class="font-label-sm text-label-sm text-secondary shrink-0">Use</span>
-          `;
-          if (footerBtn) savedCard.insertBefore(row, footerBtn);
-          else savedCard.appendChild(row);
-        });
-        if (footerBtn) footerBtn.onclick = () => { location.href = '/voices'; };
-      }
+  const getSpeakers = () => api('/api/speakers').then(d => (cache.speakers = d));
+  const getTakes = () => api('/api/takes').then(d => (cache.takes = d));
 
-      // Populate Recent Voiceover Proofs with real takes
-      const proofsTitle = [...document.querySelectorAll('h2, h3')].find(el => el.textContent.includes('Recent Voiceover Proofs'));
-      const proofsCol = proofsTitle?.closest('div.flex-col, div.space-y-4, section, div.lg\\:col-span-8');
-      if (proofsCol && takes.length) {
-        const countBadge = [...proofsCol.querySelectorAll('span')].find(s => /renders today/i.test(s.textContent));
-        if (countBadge) countBadge.textContent = `${takes.length} takes saved`;
-        const cards = proofsCol.querySelectorAll('.rounded-2xl');
-        takes.slice(0, cards.length).forEach((t, i) => {
-          const card = cards[i];
-          const titleEl = card.querySelector('.font-headline-sm, h4, .font-semibold');
-          if (titleEl) titleEl.textContent = t.name;
-          const agoEl = [...card.querySelectorAll('span')].find(s => /Rendered|Completed/i.test(s.textContent));
-          if (agoEl) agoEl.textContent = t.ago || 'Saved locally';
-          const durEl = [...card.querySelectorAll('span')].find(s => /\d+:\d{2}\s*\//.test(s.textContent));
-          if (durEl) durEl.textContent = `0:00 / ${fmtTime(t.sec)}`;
-          const a = new Audio(t.url);
-          const playB = card.querySelector('button.rounded-full');
-          if (playB) playB.onclick = () => { a.paused ? a.play() : a.pause(); };
-          const wavB = [...card.querySelectorAll('button, a')].find(x => x.textContent.includes('WAV'));
-          if (wavB) wavB.onclick = () => { const dl = document.createElement('a'); dl.href = t.url; dl.download = t.name; dl.click(); };
-        });
-      }
-    } catch (_) {}
+  // Loading, error (with retry) and empty states for any list the page fetches
+  // Skeletons (port of shadcn/ui Skeleton): placeholders shaped like what is coming, so the layout
+  // does not jump when data lands. Hidden from screen readers, which hear the visually hidden status instead.
+  const SK = (cls, style = '') => `<span class="v-skel ${cls}" style="${style}"></span>`;
+  function skeleton(el, what) {
+    let shape;
+    if (el.classList.contains('v-grid')) {
+      shape = Array.from({ length: 4 }, () => `<div class="v-card v-voice-card v-skel-card">
+        <div class="v-voice-head">${SK('circle', 'width:44px;height:44px')}<div class="v-skel-lines">${SK('', 'width:70%')}${SK('', 'width:45%')}</div></div>
+        <div class="v-row-actions">${SK('pill', 'width:96px')}${SK('pill', 'width:96px')}</div></div>`).join('');
+    } else if (el.id === 'voice-picker') {
+      shape = SK('', 'display:block;height:44px;border-radius:8px');
+    } else {
+      shape = Array.from({ length: 4 }, (_, i) => `<div class="v-row">${SK('circle', 'width:36px;height:36px')}
+        <div class="v-skel-lines" style="flex:1">${SK('', `width:${[62, 48, 70, 54][i]}%`)}${SK('', 'width:28%')}</div>${SK('circle', 'width:28px;height:28px')}</div>`).join('');
+    }
+    el.innerHTML = `<span class="v-sr" role="status">Loading ${esc(what)}…</span><div aria-hidden="true" style="display:contents">${shape}</div>`;
   }
 
-  // ==================== PROJECTS ====================
-  async function initProjectsPage() {
-    let takes = [];
-    try { takes = await (await fetch('/api/takes')).json(); } catch (_) {}
-    document.querySelectorAll('button, a').forEach(el => {
-      const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
-      if (t.includes('New Project') || t.includes('Open in Studio') || t.includes('Synthesize Audio') || t.includes('Adjust Tone') || t.includes('Edit Script')) {
-        el.onclick = () => { location.href = '/studio'; };
-      }
-    });
-    const cards = [...document.querySelectorAll('main .rounded-2xl')].filter(c => c.querySelector('button.rounded-full'));
-    takes.slice(0, cards.length).forEach((t, i) => {
-      const card = cards[i];
-      const title = card.querySelector('.font-headline-sm, h3, h4');
-      if (title) title.textContent = t.name;
-      const durEl = [...card.querySelectorAll('span')].find(s => /\d{2}:\d{2}\s*\/\s*\d{2}:\d{2}/.test(s.textContent));
-      if (durEl) durEl.textContent = `00:00 / ${fmtTime(t.sec).padStart(5, '0')}`;
-      const a = new Audio(t.url);
-      const playB = card.querySelector('button.rounded-full');
-      if (playB) playB.onclick = () => { a.paused ? a.play() : a.pause(); };
-      const dlBtn = [...card.querySelectorAll('button')].find(b => b.querySelector('.material-symbols-outlined')?.textContent.trim() === 'download');
-      if (dlBtn) dlBtn.onclick = () => { const dl = document.createElement('a'); dl.href = t.url; dl.download = t.name; dl.click(); };
-    });
-    const searchInp = document.querySelector('input[type="text"], input[type="search"]');
-    if (searchInp) {
-      searchInp.addEventListener('input', () => {
-        const q = searchInp.value.toLowerCase();
-        cards.forEach(c => { c.style.display = !q || c.textContent.toLowerCase().includes(q) ? '' : 'none'; });
-      });
+  // With a cache key, a list seen before renders at once from memory, then quietly updates if the
+  // server's copy differs. Only a first visit shows the skeleton.
+  async function loadList(el, opts) {
+    const { what, key, fetch: fetcher, render, emptyText, emptyAction } = opts;
+    const show = data => { if (!data.length) empty(el, emptyText, emptyAction); else render(data); };
+    const cached = key && cache[key];
+    if (cached) show(cached);
+    else { el.setAttribute('aria-busy', 'true'); skeleton(el, what); }
+    try {
+      const data = await fetcher();
+      el.removeAttribute('aria-busy');
+      if (!el.isConnected) return data; // the page changed while this was loading
+      if (!cached || JSON.stringify(cached) !== JSON.stringify(data)) show(data);
+      return data;
+    } catch (err) {
+      el.removeAttribute('aria-busy');
+      if (cached) return cached; // keep what is on screen; the next visit tries again
+      el.innerHTML = `<div class="v-empty" role="alert"><span>Couldn’t load ${esc(what)}. ${esc(err.message)}</span><button class="v-btn" type="button">Try again</button></div>`;
+      el.querySelector('button').onclick = () => loadList(el, opts);
+      return null;
     }
   }
 
-  // ==================== VOICE LIBRARY ====================
-  async function initLibraryPage() {
-    let speakers = [];
-    try { speakers = await (await fetch('/api/speakers')).json(); } catch (_) {}
-    document.querySelectorAll('button, a').forEach(el => {
-      const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
-      if (t.includes('Use in Studio Workbench') || t.includes('Audition Workspace')) {
-        el.onclick = () => { location.href = '/studio'; };
-      } else if (t.includes('Go to My Voices') || t.includes('Request Custom Brand Voice')) {
-        el.onclick = () => { location.href = '/voices'; };
-      }
-    });
-    const grid = [...document.querySelectorAll('div.grid')].find(g => g.textContent.includes('Open in Studio'));
-    if (grid && speakers.length) {
-      grid.innerHTML = speakers.map(s => `
-        <div class="bg-surface-container rounded-2xl p-space-lg flex flex-col justify-between gap-space-md shadow-sm">
-          <div class="flex items-start justify-between gap-2">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-12 h-12 rounded-xl bg-primary text-on-primary flex items-center justify-center font-semibold text-sm shrink-0">${s.name.slice(0,2).toUpperCase()}</div>
-              <div class="min-w-0">
-                <h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold truncate">${s.name}</h3>
-                <p class="font-body-sm text-body-sm text-on-surface-variant truncate">ID: ${s.id}</p>
-              </div>
-            </div>
-            <span class="px-2 py-0.5 rounded-full bg-secondary-container/60 text-on-secondary-container font-label-sm text-label-sm font-semibold shrink-0">98% MOS</span>
-          </div>
-          <p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">${s.ref_text || 'Calibrated Odia & multilingual reference voice.'}</p>
-          <div class="flex items-center gap-2 pt-1">
-            <a href="/studio?speaker=${encodeURIComponent(s.id)}" class="flex-1 py-2 px-3 rounded-xl bg-primary text-on-primary font-label-md text-label-md text-center hover:bg-primary-container transition-colors">Open in Studio -></a>
-            <button type="button" data-lib-prev="${s.id}" class="py-2 px-3 rounded-xl bg-surface-container-highest text-on-surface font-label-md text-label-md hover:bg-surface-dim transition-colors">Preview</button>
-          </div>
-        </div>
-      `).join('');
-      grid.querySelectorAll('[data-lib-prev]').forEach(b => {
-        b.onclick = () => new Audio(`/enrolled/${encodeURIComponent(b.dataset.libPrev)}.wav`).play().catch(() => toast('Preview unavailable'));
+  // ---------- pages ----------
+  const pages = {
+    async overview() {
+      meReady.then(u => {
+        if (!u) return;
+        const h = new Date().getHours();
+        $('#greeting').textContent = `${h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}, ${u.name.split(' ')[0]}`;
       });
+      const quota = c => {
+        $('#quota-line').textContent = `${c.free_remaining} of ${c.free_limit} free paragraphs left, refills ${fmtDate(c.reset_date_iso)}` +
+          (c.paid_credits ? `. ${nf(c.paid_credits)} paid paragraphs in reserve.` : '.');
+      };
+      if (window.__vaaniCredits) quota(window.__vaaniCredits);
+      on(document, 'vaani:credits', e => quota(e.detail));
+
+      const takesP = getTakes();
+      const seenTakes = cache.takes;
+      const resume = $('#resume');
+      const draft = (store.get('vaani.draft') || '').trim();
+      const showResume = takes => {
+        resume.removeAttribute('aria-busy');
+        if (draft) {
+          resume.innerHTML = `<div class="v-resume-body">
+            <h2 class="v-h2" id="resume-h">Your draft</h2>
+            <p class="v-resume-text" lang="or">${esc(draft)}</p>
+            <span class="faint tnum">${nf(draft.length)} characters, about ${Math.max(1, Math.round(draft.length / 12))}s of speech</span>
+          </div>
+          <a class="v-btn primary" href="/studio">Continue in Text to Speech</a>`;
+        } else if (takes && takes[0]) {
+          const t = takes[0];
+          resume.innerHTML = `<div class="v-resume-body">
+            <h2 class="v-h2" id="resume-h">Latest take</h2>
+            <div class="v-resume-take">${playBtn(t.url, t.name).replace('v-icon-btn', 'v-icon-btn filled')}
+              <span class="v-row-main"><b ${t.text ? 'lang="or"' : ''}>${esc(takeTitle(t))}</b><span class="tnum">${esc(takeMeta(t))}</span></span></div>
+          </div>
+          <div class="v-row-actions"><a class="v-btn" href="${esc(t.url)}" download="${esc(t.name)}">Download WAV</a></div>`;
+        } else {
+          resume.innerHTML = `<div class="v-resume-body">
+            <h2 class="v-h2" id="resume-h">Start with one paragraph</h2>
+            <p class="muted">Write or paste Odia text, pick a voice, and Vaani reads it aloud as a WAV you can download.</p>
+          </div>
+          <a class="v-btn primary" href="/studio">Write your first paragraph</a>`;
+        }
+      };
+      if (seenTakes) showResume(seenTakes);
+      takesP.then(t => { if (resume.isConnected && JSON.stringify(t) !== JSON.stringify(seenTakes)) showResume(t); }, () => { if (!seenTakes) showResume(null); });
+
+      loadList($('#recent-takes'), {
+        what: 'your takes', key: 'takes', fetch: () => takesP, render: d => { $('#recent-takes').innerHTML = d.slice(0, 5).map(takeRow).join(''); },
+        emptyText: 'No takes yet. Each paragraph you generate is saved here.', emptyAction: '<a class="v-btn" href="/studio">Open Text to Speech</a>',
+      });
+      loadList($('#voice-list'), {
+        what: 'your voices', key: 'speakers', fetch: getSpeakers, render: d => { $('#voice-list').innerHTML = d.slice(0, 5).map(voiceRow).join(''); },
+        emptyText: 'No voices yet. Record 10 to 30 seconds of speech to add one.', emptyAction: '<a class="v-btn" href="/voices#add">Add a voice</a>',
+      });
+    },
+
+    async history() {
+      const list = $('#take-list');
+      await loadList(list, {
+        what: 'your takes', key: 'takes', fetch: getTakes,
+        render: d => { list.innerHTML = d.map(takeRow).join(''); wireSearch($('#search'), list, '.v-row', 'No takes match that search.'); },
+        emptyText: 'No takes yet. Each paragraph you generate in Text to Speech is saved here.',
+        emptyAction: '<a class="v-btn primary" href="/studio">Open Text to Speech</a>',
+      });
+    },
+
+    async library() {
+      const grid = $('#voice-grid');
+      await loadList(grid, {
+        what: 'voices', key: 'speakers', fetch: getSpeakers,
+        emptyText: 'No voices yet. Record 10 to 30 seconds of speech to add the first one.',
+        emptyAction: '<a class="v-btn primary" href="/voices#add">Add a voice</a>',
+        render: d => {
+          grid.innerHTML = d.map(s => `
+            <article class="v-card v-voice-card" data-search="${esc([s.name, s.id, ...voiceLabels(s)].join(' ').toLowerCase())}">
+              <div class="v-voice-head">
+                <span class="v-orb v-orb-lg" data-seed="${esc(s.id)}" aria-hidden="true"></span>
+                <div class="v-row-main"><b>${esc(s.name)}</b><span>${esc(voiceLabels(s).join(' • ') || s.id)}</span></div>
+              </div>
+              ${s.ref_text ? `<p class="v-voice-quote" lang="or">${esc(s.ref_text)}</p>` : ''}
+              <div class="v-row-actions">
+                <button class="v-btn" type="button" data-play="${esc(voiceUrl(s.id))}" data-label="${esc(s.name)}"><span class="ms sm" aria-hidden="true">play_arrow</span>Preview</button>
+                <a class="v-btn primary" href="/studio?speaker=${encodeURIComponent(s.id)}">Use voice</a>
+              </div>
+            </article>`).join('');
+          $$('.v-orb[data-seed]', grid).forEach(h => createOrb(h, { seed: h.dataset.seed }));
+          wireSearch($('#search'), grid, 'article', 'No voices match that search.');
+        },
+      });
+    },
+
+    async voices() {
+      const list = $('#voice-list');
+      initEnrollForm();
+      const d = await loadList(list, {
+        what: 'your voices', key: 'speakers', fetch: getSpeakers, render: v => { list.innerHTML = v.map(voiceRow).join(''); },
+        emptyText: 'No voices yet. Add your first one below.',
+      });
+      if (d) $('#voice-count').textContent = `(${d.length})`;
+    },
+
+    async billing() {
+      const buy = $('#buy-btn'), radios = $$('#packs [role="radio"]');
+      let sel = radios.find(r => r.getAttribute('aria-checked') === 'true') || radios[0];
+      const summary = () => {
+        const n = +sel.dataset.n, c = window.__vaaniCredits;
+        $('#order-chip').textContent = `${nf(n)} paragraphs`;
+        $('#order-amount').textContent = `₹${nf(+sel.dataset.price)}`;
+        $('#order-after').textContent = c ? `You’ll have ${nf(c.total_available + n)} paragraphs available` : ' ';
+        buy.lastElementChild.textContent = `Add ${nf(n)} paragraphs`;
+      };
+      const pick = b => {
+        sel = b;
+        radios.forEach(x => { x.setAttribute('aria-checked', String(x === b)); x.tabIndex = x === b ? 0 : -1; });
+        summary();
+      };
+      radios.forEach((b, i) => {
+        b.onclick = () => pick(b);
+        b.onkeydown = e => {
+          const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+          if (d) { e.preventDefault(); const n = radios[(i + d + radios.length) % radios.length]; pick(n); n.focus(); }
+        };
+      });
+      pick(sel);
+      on(document, 'vaani:credits', summary);
+      buy.onclick = async () => {
+        buy.disabled = true;
+        buy.lastElementChild.textContent = 'Adding…';
+        try {
+          const r = await api('/api/topup', { pack: sel.dataset.pack });
+          await loadCredits();
+          toast(`Added ${nf(r.added)} paragraphs. You now have ${nf(r.credits.total_available)} available.`);
+        } catch (err) { toast(err.message, true); }
+        finally { buy.disabled = false; summary(); }
+      };
+
+      const list = $('#usage-list');
+      loadList(list, {
+        what: 'recent usage', key: 'takes', fetch: getTakes,
+        emptyText: 'No paragraphs used yet.', emptyAction: '<a class="v-btn primary" href="/studio">Write a paragraph</a>',
+        render: takes => { list.innerHTML = takes.slice(0, 8).map(t => `<div class="v-row">
+        <span class="v-initials" aria-hidden="true"><span class="ms sm">graphic_eq</span></span>
+        <div class="v-row-main"><b ${t.text ? 'lang="or"' : ''}>${esc(takeTitle(t))}</b><span class="tnum">${esc(takeMeta(t))}</span></div>
+        <span class="faint tnum">1 paragraph</span>
+      </div>`).join(''); },
+      });
+    },
+
+    async developers() {
+      getSpeakers().then(s => { if (s[0]) bind('first-voice', s[0].id); }, () => {});
+      on(document, 'click', async e => {
+        const copy = e.target.closest('[data-copy]');
+        if (copy) {
+          try { await navigator.clipboard.writeText(copy.parentElement.querySelector('pre').textContent); toast('Copied.'); }
+          catch (_) { toast('Copy failed. Select the code and copy it by hand.', true); }
+        }
+        const tryB = e.target.closest('[data-try]');
+        if (tryB) {
+          const out = $('#try-out');
+          out.hidden = false;
+          out.querySelector('pre').textContent = 'Loading…';
+          try { out.querySelector('pre').textContent = JSON.stringify(await api(tryB.dataset.try), null, 2); }
+          catch (err) { out.querySelector('pre').textContent = err.message; }
+        }
+      });
+    },
+
+    async settings() {
+      const voiceSel = $('#default-voice'), langSel = $('#default-lang'), saved = $('#defaults-saved');
+      let speakers = cache.speakers;
+      if (!speakers) {
+        voiceSel.innerHTML = '<option value="">Loading voices…</option>';
+        voiceSel.disabled = true;
+        try { speakers = await getSpeakers(); }
+        catch (e) { voiceSel.innerHTML = '<option value="">Couldn’t load voices. Reload the page to try again.</option>'; }
+      }
+      if (speakers) {
+        voiceSel.innerHTML = speakers.length
+          ? speakers.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')
+          : '<option value="">No voices enrolled yet</option>';
+        voiceSel.disabled = !speakers.length;
+      }
+      if (store.get('vaani.voice')) voiceSel.value = store.get('vaani.voice');
+      langSel.value = store.get('vaani.lang') || 'ory';
+      const save = () => { store.set('vaani.voice', voiceSel.value); store.set('vaani.lang', langSel.value); saved.textContent = 'Saved.'; };
+      voiceSel.onchange = save; langSel.onchange = save;
+
+      const form = $('#pw-form'), err = $('#pw-error'), btn = $('#pw-btn');
+      form.onsubmit = async e => {
+        e.preventDefault();
+        err.hidden = true;
+        const cur = $('#pw-current'), nw = $('#pw-new');
+        if (!cur.value) { err.textContent = 'Enter your current password.'; err.hidden = false; return cur.focus(); }
+        if (nw.value.length < 8) { err.textContent = 'Use a new password of at least 8 characters.'; err.hidden = false; return nw.focus(); }
+        btn.disabled = true; btn.textContent = 'Updating…';
+        try {
+          await api('/api/password', { current: cur.value, new: nw.value });
+          form.reset(); toast('Password updated.');
+        } catch (ex) { err.textContent = ex.message; err.hidden = false; }
+        finally { btn.disabled = false; btn.textContent = 'Update password'; }
+      };
+    },
+
+    studio: initStudio,
+  };
+
+  function wireSearch(input, container, itemSel, emptyText) {
+    if (!input) return;
+    let note = null;
+    input.addEventListener('input', () => {
+      const q = input.value.trim().toLowerCase();
+      let shown = 0;
+      $$(itemSel, container).forEach(el => { const ok = !q || el.dataset.search.includes(q); el.hidden = !ok; shown += ok; });
+      if (!note) { note = document.createElement('div'); note.className = 'v-empty'; note.textContent = emptyText; container.appendChild(note); }
+      note.hidden = shown > 0;
+    });
+  }
+
+  // ---------- My Voices: record or upload, then enroll ----------
+  function initEnrollForm() {
+    const form = $('#enroll-form');
+    const recBtn = $('#rec-btn'), upBtn = $('#upload-btn'), fileInp = $('#file-input');
+    const status = $('#rec-status'), preview = $('#rec-preview'), saveBtn = $('#save-btn');
+    const nameInp = $('#voice-name'), textInp = $('#voice-text'), consent = $('#consent');
+    let wavB64 = null, rec = null, tick = null;
+    onLeave(() => { // leaving mid-recording releases the microphone
+      clearInterval(tick);
+      if (rec) { rec.proc.disconnect(); rec.src.disconnect(); rec.stream.getTracks().forEach(t => t.stop()); rec.ctx.close(); rec = null; }
+    });
+
+    const b64 = u8 => { let bin = ''; for (let i = 0; i < u8.length; i += 8192) bin += String.fromCharCode(...u8.subarray(i, i + 8192)); return btoa(bin); };
+    const fieldErr = (id, msg) => { const el = $('#' + id); el.textContent = msg || ''; el.hidden = !msg; };
+    const setAudio = (blob, label) => {
+      preview.src = URL.createObjectURL(blob); preview.hidden = false;
+      status.textContent = label; fieldErr('audio-error');
+    };
+
+    upBtn.onclick = () => fileInp.click();
+    fileInp.onchange = async () => {
+      const f = fileInp.files[0]; if (!f) return;
+      wavB64 = b64(new Uint8Array(await f.arrayBuffer()));
+      setAudio(f, f.name);
+    };
+
+    recBtn.onclick = async () => {
+      if (rec) {
+        const { ctx, stream, src, proc, chunks, started } = rec; rec = null; clearInterval(tick);
+        proc.disconnect(); src.disconnect(); stream.getTracks().forEach(t => t.stop());
+        const rate = ctx.sampleRate; ctx.close();
+        const len = chunks.reduce((a, c) => a + c.length, 0);
+        const pcm = new Int16Array(len); let off = 0;
+        for (const c of chunks) for (let i = 0; i < c.length; i++) pcm[off++] = Math.max(-1, Math.min(1, c[i])) * 32767;
+        const wav = new ArrayBuffer(44 + pcm.byteLength), v = new DataView(wav);
+        const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+        ws(0, 'RIFF'); v.setUint32(4, 36 + pcm.byteLength, true); ws(8, 'WAVEfmt '); v.setUint32(16, 16, true);
+        v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
+        v.setUint16(32, 2, true); v.setUint16(34, 16, true); ws(36, 'data'); v.setUint32(40, pcm.byteLength, true);
+        new Int16Array(wav, 44).set(pcm);
+        wavB64 = b64(new Uint8Array(wav));
+        recBtn.lastElementChild.textContent = 'Record again';
+        recBtn.firstElementChild.textContent = 'mic';
+        setAudio(new Blob([wav], { type: 'audio/wav' }), `Recorded ${fmtTime((Date.now() - started) / 1000)}`);
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const ctx = new AudioContext(), src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1);
+        const chunks = [];
+        proc.onaudioprocess = e => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+        src.connect(proc); proc.connect(ctx.destination);
+        rec = { ctx, stream, src, proc, chunks, started: Date.now() };
+        recBtn.lastElementChild.textContent = 'Stop';
+        recBtn.firstElementChild.textContent = 'stop_circle';
+        tick = setInterval(() => { status.textContent = `Recording ${fmtTime((Date.now() - rec.started) / 1000)}`; }, 250);
+      } catch (err) {
+        fieldErr('audio-error', 'The microphone is blocked. Allow it in the browser’s address bar, or upload a file instead.');
+      }
+    };
+
+    form.onsubmit = async e => {
+      e.preventDefault();
+      fieldErr('name-error'); fieldErr('audio-error'); fieldErr('consent-error');
+      if (!nameInp.value.trim()) { fieldErr('name-error', 'Give the voice a name.'); return nameInp.focus(); }
+      if (!wavB64) { fieldErr('audio-error', 'Record or upload a sample first.'); return recBtn.focus(); }
+      if (!consent.checked) { fieldErr('consent-error', 'Confirm you have the right to clone this voice.'); return consent.focus(); }
+      saveBtn.disabled = true; saveBtn.textContent = 'Enrolling… this can take a minute';
+      try {
+        const r = await api('/api/enroll', { name: nameInp.value.trim(), wav_b64: wavB64, text: textInp.value.trim() });
+        toast(`Enrolled ${r.name}: ${r.duration_s}s of audio, ${r.snr_db} dB signal-to-noise.`);
+        setTimeout(() => location.assign('/voices'), 1200);
+      } catch (err) {
+        fieldErr('audio-error', err.message);
+        saveBtn.disabled = false; saveBtn.textContent = 'Enroll voice';
+      }
+    };
+  }
+
+  // ---------- Text to Speech ----------
+  async function initStudio() {
+    const ta = $('#script'), meta = $('#script-meta'), genBtn = $('#generate-btn');
+    const MAX = 1500;
+    const params = new URLSearchParams(location.search);
+    let lang = store.get('vaani.lang') || 'ory';
+    let speakers = [], voice = null;
+    const meter = createMeter($('#level'));
+
+    const draft = store.get('vaani.draft');
+    if (draft) ta.value = draft;
+    function updateMeta() {
+      const n = ta.value.trim().length;
+      meta.textContent = `${nf(n)} / ${nf(MAX)} characters${n ? ` · about ${Math.max(1, Math.round(n / 12))}s of speech` : ''}`;
+      meta.style.color = n > MAX ? 'var(--danger)' : '';
+      store.set('vaani.draft', ta.value);
     }
+    ta.addEventListener('input', updateMeta);
+    updateMeta();
+
+    const samples = [
+      'ନମସ୍କାର, ମୁଁ Vaani। ଆଜି ଆମେ ଓଡ଼ିଆରେ କଥା ହେଉଛୁ। ଆପଣଙ୍କ ନିଜ ସ୍ୱରରେ ଯେକୌଣସି ପାରାଗ୍ରାଫ୍ ପଢ଼ିବା ଏବେ ସହଜ।',
+      'ଆଜି ଭୁବନେଶ୍ୱରରେ ପାଗ ଖୁବ୍ ସୁନ୍ଦର ଅଛି। ସକାଳୁ ହାଲୁକା ପବନ ବହୁଛି ଆଉ ସନ୍ଧ୍ୟା ବେଳକୁ ବର୍ଷା ହେବାର ସମ୍ଭାବନା ରହିଛି।',
+      'ପ୍ରାଚୀନ ଉତ୍କଳର ଏକ ଗ୍ରାମରେ ଜଣେ ବୁଦ୍ଧିମାନ କୁମ୍ଭାର ବାସ କରୁଥିଲେ। ତାଙ୍କ ଗଢ଼ା ମାଟି କଳସୀ ଦେଖିବାକୁ ଦୂର ଦିଗନ୍ତରୁ ଲୋକେ ଆସୁଥିଲେ।',
+    ];
+    let si = 0;
+    $('#sample-btn').onclick = () => { ta.value = samples[si++ % samples.length]; updateMeta(); ta.focus(); };
+    $('#clear-btn').onclick = () => { ta.value = ''; updateMeta(); ta.focus(); };
+    $$('[data-insert]').forEach(b => b.onclick = () => {
+      const s = ta.selectionStart, e = ta.selectionEnd;
+      ta.setRangeText(b.dataset.insert, s, e, 'end'); ta.focus(); updateMeta();
+    });
+
+    // Settings
+    const seg = (sel, attr, value, onPick) => {
+      const btns = $$(sel + ' button');
+      const pick = v => btns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attr] === String(v))));
+      btns.forEach(b => b.onclick = () => { pick(b.dataset[attr]); onPick(b.dataset[attr]); });
+      pick(value);
+    };
+    seg('#lang-seg', 'lang', lang, v => { lang = v; });
+    const range = (id, fmt) => { const r = $('#' + id), o = $('#' + id + '-out'); const up = () => { o.textContent = fmt(+r.value); }; r.oninput = up; up(); return r; };
+    const speed = range('speed', v => v.toFixed(2) + '×');
+    const sim = range('similarity', v => v.toFixed(1));
+    const steps = range('steps', v => `${v} steps`);
+    const seedRandom = $('#seed-random'), seedInp = $('#seed');
+    seedRandom.onchange = () => { seedInp.hidden = seedRandom.checked; };
+
+    // Player
+    const player = $('#player'), wave = $('#wave'), pBtn = $('#play-btn'), pTime = $('#play-time');
+    const audio = new Audio();
+    onLeave(() => audio.pause());
+    const BARS = 96;
+    let bars = [], dur = 0, generating = false;
+    async function peaksOf(url) {
+      try {
+        const r = await decodePeaks(url, BARS);
+        return { peaks: r.peaks.map(v => Math.max(0.08, v)), duration: r.duration };
+      } catch (_) {
+        return { peaks: Array(BARS).fill(0.08), duration: 0 }; // unreadable file: a flat line, not invented bars
+      }
+    }
+    function paint() {
+      const d = audio.duration || dur, t = audio.currentTime || 0, ratio = d ? t / d : 0, cut = Math.floor(ratio * BARS);
+      bars.forEach((b, i) => b.classList.toggle('on', i < cut));
+      pTime.textContent = `${fmtTime(t)} / ${fmtTime(d)}`;
+      wave.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+      wave.setAttribute('aria-valuetext', `${fmtTime(t)} of ${fmtTime(d)}`);
+    }
+    async function loadTake(t, autoplay) {
+      player.hidden = false;
+      audio.src = t.url; dur = t.sec || 0;
+      $('#take-title').textContent = takeTitle(t);
+      $('#take-meta').textContent = t.meta || takeMeta(t);
+      const dl = $('#take-download'); dl.href = t.url; dl.download = t.name;
+      const { peaks, duration } = await peaksOf(t.url);
+      if (duration) dur = duration;
+      wave.innerHTML = peaks.map(p => `<i style="height:${Math.round(8 + p * 52)}px"></i>`).join('');
+      bars = [...wave.children];
+      paint();
+      if (autoplay) audio.play().catch(() => {});
+    }
+    let raf = 0;
+    const loop = () => { paint(); if (!audio.paused) raf = requestAnimationFrame(loop); };
+    // Route the player through an analyser so the meter follows the real voice
+    let analyser = null;
+    audio.addEventListener('play', () => {
+      try {
+        const ctx = audioCtx();
+        if (!analyser) {
+          analyser = ctx.createAnalyser(); analyser.fftSize = 1024; analyser.smoothingTimeConstant = 0.7;
+          ctx.createMediaElementSource(audio).connect(analyser); analyser.connect(ctx.destination);
+        }
+        ctx.resume();
+      } catch (_) { analyser = null; }
+      pBtn.firstElementChild.textContent = 'pause'; pBtn.setAttribute('aria-label', 'Pause'); meter.set('talking', analyser); loop();
+    });
+    const stopped = () => { pBtn.firstElementChild.textContent = 'play_arrow'; pBtn.setAttribute('aria-label', 'Play'); meter.set(null); cancelAnimationFrame(raf); paint(); };
+    audio.addEventListener('pause', stopped);
+    audio.addEventListener('ended', stopped);
+    pBtn.onclick = () => (audio.paused ? audio.play() : audio.pause());
+    const seekTo = ratio => { const d = audio.duration || dur; if (d) { audio.currentTime = Math.max(0, Math.min(1, ratio)) * d; paint(); } };
+    wave.addEventListener('pointerdown', e => {
+      const r = wave.getBoundingClientRect();
+      seekTo((e.clientX - r.left) / r.width);
+    });
+    wave.addEventListener('keydown', e => {
+      const d = audio.duration || dur; if (!d) return;
+      const step = { ArrowRight: 5, ArrowLeft: -5 }[e.key];
+      if (step) { e.preventDefault(); seekTo((audio.currentTime + step) / d); }
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); pBtn.click(); }
+    });
+    $$('#rate-seg button').forEach(b => b.onclick = () => {
+      audio.playbackRate = +b.dataset.rate;
+      $$('#rate-seg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    });
+
+    const takeList = $('#take-list');
+    function renderTakes(takes) {
+      if (!takes.length) return empty(takeList, 'Your takes will appear here.');
+      takeList.innerHTML = takes.slice(0, 6).map((t, i) => `<div class="v-row">
+        <button class="v-icon-btn" type="button" data-load="${i}" aria-label="Open ${esc(takeTitle(t))} in the player"><span class="ms" aria-hidden="true">play_arrow</span></button>
+        <div class="v-row-main"><b ${t.text ? 'lang="or"' : ''}>${esc(takeTitle(t))}</b><span class="tnum">${esc(takeMeta(t))}</span></div>
+        <div class="v-row-actions"><a class="v-icon-btn" href="${esc(t.url)}" download="${esc(t.name)}" aria-label="Download ${esc(t.name)}"><span class="ms" aria-hidden="true">download</span></a></div>
+      </div>`).join('');
+      takeList.querySelectorAll('[data-load]').forEach(b => b.onclick = () => { loadTake(takes[+b.dataset.load], true); player.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }); });
+    }
+
+    // Generate
+    genBtn.onclick = async () => {
+      const text = ta.value.trim();
+      if (!text) { toast('Write or paste a paragraph first.', true); return ta.focus(); }
+      if (text.length > MAX) { toast(`Shorten the paragraph to ${nf(MAX)} characters. It has ${nf(text.length)}.`, true); return ta.focus(); }
+      if (!voice) { toast('Add a voice first, in My Voices.', true); return; }
+      const label = genBtn.innerHTML;
+      generating = true; clearTimeout(listenT); genBtn.disabled = true; genBtn.textContent = 'Generating…';
+      setOrb('thinking');
+      try {
+        const d = await api('/api/generate', {
+          text, speaker: voice, language: lang, speed: +speed.value, brand_safe: true,
+          num_step: +steps.value, guidance_scale: +sim.value,
+          seed: seedRandom.checked ? -1 : Math.max(0, +seedInp.value || 0),
+        });
+        loadCredits();
+        const name = d.audio_url.split('/').pop();
+        const vName = (speakers.find(s => s.id === voice) || {}).name || voice;
+        await loadTake({ url: d.audio_url, name, sec: d.sec, text: d.spoken_text, meta: `${vName} · ${fmtTime(d.sec)} · made in ${d.took}s · seed ${d.seed}` }, true);
+        getTakes().then(renderTakes, () => {});
+      } catch (err) {
+        if (err.data?.credits) loadCredits();
+        toast(err.message, true);
+        setOrb(null);
+      } finally {
+        generating = false; genBtn.disabled = false; genBtn.innerHTML = label;
+      }
+    };
+
+    const want = params.get('speaker') || store.get('vaani.voice');
+    const vp = await loadList($('#voice-picker'), {
+      what: 'voices', key: 'speakers', fetch: getSpeakers,
+      emptyText: 'No voices yet. Add one to start generating.', emptyAction: '<a class="v-btn" href="/voices#add">Add a voice</a>',
+      render: sp => {
+        speakers = sp;
+        voice = (sp.find(s => s.id === want) || sp[0]).id;
+        voicePicker($('#voice-picker'), { voices: sp, value: voice, onChange: id => { voice = id; } });
+      },
+    });
+    if (!vp) speakers = [];
+    const takes = await loadList(takeList, {
+      what: 'recent takes', key: 'takes', fetch: getTakes, render: renderTakes,
+      emptyText: 'Your takes will appear here after you generate one.',
+    });
+    if (takes && takes[0]) loadTake(takes[0], false);
   }
 
-  // ==================== API & DEVELOPERS ====================
-  function initDevelopersPage() {
-    document.querySelectorAll('button').forEach(b => {
-      const t = (b.textContent || '').replace(/\s+/g, ' ').trim();
-      const icon = b.querySelector('.material-symbols-outlined')?.textContent.trim();
-      if (t.includes('Open Sandbox')) {
-        b.onclick = () => { location.href = '/studio'; };
-      } else if (t.includes('Generate New API Key')) {
-        b.onclick = () => toast('Sandbox key generated: vn_test_' + Math.random().toString(36).slice(2, 10));
-      } else if (t.includes('Copy Code') || icon === 'content_copy') {
-        b.onclick = () => {
-          const codeBox = b.closest('div.rounded-2xl, div.rounded-xl')?.querySelector('pre, code') || b.parentElement;
-          navigator.clipboard?.writeText(codeBox?.textContent?.trim() || '').catch(() => {});
-          toast('Copied to clipboard.');
-        };
-      }
-    });
+  // ---------- Voiceprints and the level meter ----------
+  // Everything drawn here comes from real audio: a voice's print is the loudness shape of its own
+  // reference recording, and the meter follows the spectrum of the take that is playing.
+  let actx = null;
+  const audioCtx = () => actx || (actx = new (window.AudioContext || window.webkitAudioContext)());
+  // RMS loudness of n equal slices of a recording, scaled so the loudest slice is 1
+  async function decodePeaks(url, n) {
+    const buf = await audioCtx().decodeAudioData(await (await fetch(url)).arrayBuffer());
+    const ch = buf.getChannelData(0), step = Math.max(1, Math.floor(ch.length / n)), out = [];
+    for (let i = 0; i < n; i++) {
+      let sum = 0; const a = i * step, b = Math.min(ch.length, a + step);
+      for (let j = a; j < b; j++) sum += ch[j] * ch[j];
+      out.push(Math.sqrt(sum / Math.max(1, b - a)));
+    }
+    const max = Math.max(...out, 1e-4);
+    return { peaks: out.map(v => v / max), duration: buf.duration };
   }
 
-  // ==================== SETTINGS ====================
-  function initSettingsPage() {
-    document.querySelectorAll('button').forEach(b => {
-      const t = (b.textContent || '').replace(/\s+/g, ' ').trim();
-      if (t.includes('Save Changes')) {
-        b.onclick = () => toast('Studio profile & dialect defaults saved.');
-      } else if (t.includes('Manage Invoices & Plan')) {
-        b.onclick = () => { location.href = '/billing'; };
-      } else if (t.includes('Copy Hash')) {
-        b.onclick = () => {
-          navigator.clipboard?.writeText('b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9').catch(() => {});
-          toast('Voiceprint SHA-256 hash copied.');
-        };
-      }
+  const PRINT_BARS = 14;
+  const prints = new Map();
+  // Decoded once per recording, then kept in the browser. The key includes the sample length, so
+  // re-recording a voice under the same name draws a fresh print.
+  function voicePeaks(id, ver) {
+    const key = `vaani.print.${id}.${ver}`;
+    if (!prints.has(key)) {
+      let saved = null;
+      try { saved = JSON.parse(store.get(key)); } catch (_) {}
+      prints.set(key, saved ? Promise.resolve(saved) : decodePeaks(voiceUrl(id), PRINT_BARS).then(r => {
+        const p = r.peaks.map(v => Math.round(v * 100) / 100);
+        store.set(key, JSON.stringify(p));
+        return p;
+      }));
+    }
+    return prints.get(key);
+  }
+  const printHtml = (v, size = '') =>
+    `<span class="v-print ${size}" data-voice="${esc(v.id)}" data-ver="${esc(v.duration_s || '')}" aria-hidden="true">${'<i></i>'.repeat(PRINT_BARS)}</span>`;
+  function fillPrints(root) {
+    $$('.v-print[data-voice]:not(.ready)', root).forEach(el => {
+      const want = el.dataset.voice + el.dataset.ver;
+      voicePeaks(el.dataset.voice, el.dataset.ver).then(p => {
+        if (el.dataset.voice + el.dataset.ver !== want) return; // the element was reused for another voice
+        [...el.children].forEach((b, i) => { b.style.height = `${Math.round(16 + (p[i] || 0) * 84)}%`; });
+        el.classList.add('ready');
+      }, () => {}); // no recording to read: the print stays as quiet dots
     });
   }
+  // Colours a print's bars up to ratio (0..1), so a playing preview shows its progress
+  const paintPrint = (el, ratio) => [...el.children].forEach((b, i) => b.classList.toggle('on', ratio > 0 && i < Math.ceil(ratio * PRINT_BARS)));
+
+  // Seven bars beside Generate: still at rest, a sweep while a take is being made,
+  // and the real spectrum (speech bands, about 100 Hz to 3 kHz) while a take plays
+  function createMeter(host) {
+    if (!host) return { set() {} };
+    host.innerHTML = Array.from({ length: 7 }, (_, i) => `<i style="--i:${i}"></i>`).join('');
+    const bars = [...host.children], edges = [2, 4, 7, 11, 17, 26, 40, 64];
+    let raf = 0, analyser = null, data = null;
+    function frame() {
+      analyser.getByteFrequencyData(data);
+      bars.forEach((b, i) => {
+        let s = 0; for (let j = edges[i]; j < edges[i + 1]; j++) s += data[j];
+        const v = s / (edges[i + 1] - edges[i]) / 255;
+        b.style.transform = `scaleY(${(0.18 + Math.min(1, v * 1.4) * 0.82).toFixed(3)})`;
+      });
+      raf = requestAnimationFrame(frame);
+    }
+    const ctl = {
+      set(state, an) {
+        cancelAnimationFrame(raf);
+        host.dataset.state = state || '';
+        bars.forEach(b => { b.style.transform = ''; });
+        if (state === 'talking' && an && !reduceMotion) { analyser = an; data = new Uint8Array(an.frequencyBinCount); frame(); }
+      },
+    };
+    onLeave(() => cancelAnimationFrame(raf));
+    return ctl;
+  }
+
+  // ---------- Voice picker (vanilla port of elevenlabs/ui voice-picker.tsx) ----------
+  const voiceLabels = v => [
+    v.gender && v.gender[0].toUpperCase() + v.gender.slice(1),
+    v.duration_s && `${(+v.duration_s).toFixed(1)}s sample`,
+    v.snr_db && `${Math.round(v.snr_db)} dB clean`,
+  ].filter(Boolean);
+  let vpCount = 0;
+
+  function voicePicker(mount, { voices, value, onChange, placeholder = 'Select a voice…' }) {
+    const uid = 'vp' + (++vpCount);
+    const preview = new Audio();
+    onLeave(() => preview.pause());
+    let open = false, active = -1, playingId = null, rowsBuilt = false;
+    const rowOrbs = new Map();
+    mount.innerHTML = `<div class="v-vp">
+      <button type="button" class="v-vp-trigger" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="${uid}-pop">
+        <span class="v-orb v-orb-sm" aria-hidden="true"></span><span class="v-vp-name"></span><span class="ms sm faint" aria-hidden="true">unfold_more</span>
+      </button>
+      <div class="v-vp-pop" id="${uid}-pop" hidden>
+        <div class="v-vp-search"><span class="ms sm faint" aria-hidden="true">search</span>
+          <input type="text" role="combobox" aria-expanded="true" aria-controls="${uid}-list" aria-autocomplete="list" aria-label="Search voices" placeholder="Search voices…" autocomplete="off" spellcheck="false"></div>
+        <div class="v-vp-list" role="listbox" id="${uid}-list" aria-label="Voices"></div>
+        <div class="v-vp-empty" hidden>No voice found.</div>
+      </div>
+    </div>`;
+    const trig = $('.v-vp-trigger', mount), pop = $('.v-vp-pop', mount), input = $('input', pop), list = $('.v-vp-list', pop), emptyEl = $('.v-vp-empty', pop);
+    const trigOrb = createOrb($('.v-orb', trig), { seed: value || 'vaani' });
+
+    function paintTrigger() {
+      const v = voices.find(x => x.id === value);
+      const name = $('.v-vp-name', trig);
+      name.textContent = v ? v.name : placeholder;
+      name.classList.toggle('faint', !v);
+    }
+    function buildRows() {
+      list.innerHTML = voices.map((v, i) => `<div class="v-vp-item" role="option" id="${uid}-o${i}" data-i="${i}" aria-selected="${v.id === value}"
+          data-search="${esc([v.name, v.id, ...voiceLabels(v)].join(' ').toLowerCase())}">
+        <button type="button" class="v-vp-orb" tabindex="-1" data-preview="${i}" aria-label="Preview ${esc(v.name)}">
+          <span class="v-orb v-orb-md" aria-hidden="true"></span><span class="v-vp-play ms sm" aria-hidden="true">play_arrow</span></button>
+        <span class="v-vp-text"><b>${esc(v.name)}</b><span>${esc(voiceLabels(v).join(' • ') || v.id)}</span></span>
+        <span class="ms sm v-vp-check" aria-hidden="true">check</span>
+      </div>`).join('');
+      $$('.v-vp-item', list).forEach((row, i) => rowOrbs.set(voices[i].id, createOrb($('.v-orb', row), { seed: voices[i].id })));
+      rowsBuilt = true;
+    }
+    const visibleRows = () => $$('.v-vp-item', list).filter(r => !r.hidden);
+    function setActive(row) {
+      $$('.v-vp-item.active', list).forEach(r => r.classList.remove('active'));
+      active = row ? +row.dataset.i : -1;
+      if (row) { row.classList.add('active'); row.scrollIntoView({ block: 'nearest' }); input.setAttribute('aria-activedescendant', row.id); }
+      else input.removeAttribute('aria-activedescendant');
+    }
+    function filter() {
+      const q = input.value.trim().toLowerCase();
+      $$('.v-vp-item', list).forEach(r => { r.hidden = !!q && !r.dataset.search.includes(q); });
+      const vis = visibleRows();
+      emptyEl.hidden = vis.length > 0;
+      setActive(vis.find(r => voices[+r.dataset.i].id === value) || vis[0]);
+    }
+    function show(on) {
+      if (on === open) return;
+      open = on;
+      trig.setAttribute('aria-expanded', String(on));
+      pop.hidden = !on;
+      if (on) { if (!rowsBuilt) buildRows(); input.value = ''; filter(); input.focus(); }
+      else preview.pause();
+    }
+    function choose(i) {
+      const v = voices[i]; if (!v) return;
+      value = v.id;
+      $$('.v-vp-item', list).forEach((r, j) => r.setAttribute('aria-selected', String(j === i)));
+      trigOrb.reseed(v.id);
+      paintTrigger();
+      show(false); trig.focus();
+      onChange?.(v.id);
+    }
+    function setPlaying(id) {
+      if (playingId) rowOrbs.get(playingId)?.set(null);
+      $$('.v-vp-orb.playing', list).forEach(b => { b.classList.remove('playing'); b.lastElementChild.textContent = 'play_arrow'; });
+      playingId = id;
+      if (!id) return;
+      rowOrbs.get(id)?.set('talking');
+      const b = $(`[data-preview="${voices.findIndex(v => v.id === id)}"]`, list);
+      if (b) { b.classList.add('playing'); b.lastElementChild.textContent = 'pause'; }
+    }
+    preview.addEventListener('play', () => setPlaying(preview.dataset.id));
+    preview.addEventListener('pause', () => setPlaying(null));
+    preview.addEventListener('ended', () => setPlaying(null));
+
+    trig.addEventListener('click', () => show(!open));
+    trig.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); show(true); } });
+    input.addEventListener('input', filter);
+    input.addEventListener('keydown', e => {
+      const vis = visibleRows(), pos = vis.findIndex(r => +r.dataset.i === active);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (vis.length) setActive(vis[(pos + (e.key === 'ArrowDown' ? 1 : -1) + vis.length) % vis.length]);
+      } else if (e.key === 'Enter') { e.preventDefault(); if (active > -1) choose(active); }
+      else if (e.key === 'Escape') { e.preventDefault(); show(false); trig.focus(); }
+      else if (e.key === 'Tab') show(false);
+    });
+    list.addEventListener('pointermove', e => { const r = e.target.closest('.v-vp-item'); if (r && +r.dataset.i !== active) setActive(r); });
+    list.addEventListener('click', e => {
+      const pb = e.target.closest('[data-preview]');
+      if (pb) {
+        const v = voices[+pb.dataset.preview];
+        if (playingId === v.id && !preview.paused) preview.pause();
+        else { preview.dataset.id = v.id; preview.src = voiceUrl(v.id); preview.play().catch(() => toast('That preview could not be played.', true)); }
+        input.focus();
+        return;
+      }
+      const row = e.target.closest('.v-vp-item');
+      if (row) choose(+row.dataset.i);
+    });
+    on(document, 'pointerdown', e => { if (open && !mount.contains(e.target)) show(false); });
+    paintTrigger();
+    return { get value() { return value; } };
+  }
+
+  // ---------- In-app navigation ----------
+  // As in the ElevenLabs app: the frame never reloads, only the page inside it swaps. A page's HTML is
+  // fetched once (when the pointer reaches its link) and kept, and lists render from the cache at once.
+  // Anything unexpected (a redirect to sign-in, an error) falls back to an ordinary page load.
+  const main = $('main.v-main');
+  const ROUTES = new Set(['/', '/overview', '/studio', '/projects', '/voices', '/library', '/billing', '/developers', '/settings']);
+  const pageDocs = new Map();
+  const routable = a => !!a && a.origin === location.origin && ROUTES.has(a.pathname) && !a.hasAttribute('download') && (!a.target || a.target === '_self');
+  function fetchPage(path) {
+    if (!pageDocs.has(path)) {
+      pageDocs.set(path, fetch(path).then(r => {
+        if (!r.ok || r.redirected || !(r.headers.get('content-type') || '').includes('text/html')) throw new Error('not a Studio page');
+        return r.text();
+      }).then(t => new DOMParser().parseFromString(t, 'text/html')).catch(e => { pageDocs.delete(path); throw e; }));
+    }
+    return pageDocs.get(path);
+  }
+  function runPage() { pages[main.dataset.page]?.(); }
+
+  let navToken = 0;
+  async function go(href, push) {
+    const u = new URL(href, location.href), token = ++navToken;
+    let doc;
+    try { doc = await fetchPage(u.pathname); } catch (_) { location.href = u.href; return; }
+    if (token !== navToken) return; // a later click already won
+    const nextMain = doc.querySelector('main.v-main'), nextPage = nextMain?.querySelector('.v-page');
+    if (!nextPage) { location.href = u.href; return; }
+    const swap = () => {
+      endPage();
+      if (push) history.pushState(null, '', u.href);
+      main.dataset.page = nextMain.dataset.page;
+      main.querySelector('.v-page').replaceWith(document.importNode(nextPage, true));
+      document.title = doc.title;
+      main.scrollTop = 0;
+      setDrawer(false, false);
+      closeMenu(false);
+      markNav();
+      applyMe();
+      if (window.__vaaniCredits) applyCredits(window.__vaaniCredits);
+      runPage();
+      if (u.hash) document.getElementById(decodeURIComponent(u.hash.slice(1)))?.scrollIntoView();
+    };
+    if (document.startViewTransition && !reduceMotion) await document.startViewTransition(swap).updateCallbackDone.catch(() => {});
+    else swap();
+    // Keyboard and screen-reader users land on the new page's heading, as after a real page load
+    const h1 = main.querySelector('h1');
+    if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); }
+    loadCredits();
+  }
+  document.addEventListener('click', e => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest('a[href]');
+    if (!routable(a)) return;
+    if (a.pathname === location.pathname && a.search === location.search && a.hash) return; // a link within this page
+    e.preventDefault();
+    go(a.href, true);
+  });
+  const warm = e => { const a = e.target.closest?.('a[href]'); if (routable(a)) fetchPage(a.pathname).catch(() => {}); };
+  document.addEventListener('pointerover', warm, { passive: true });
+  document.addEventListener('focusin', warm);
+  addEventListener('popstate', () => go(location.href, false));
+
+  markNav();
+  runPage();
 })();
