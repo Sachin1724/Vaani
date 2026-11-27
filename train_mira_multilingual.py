@@ -83,6 +83,15 @@ def load_examples(tok, max_len: int = 224) -> list:
                 else:
                     rows.append((MIRA_SYSTEM.format(style="smart_clean"), f"Raw speech: {raw_in}", target))
 
+    sbp_p = ROOT / "data" / "mira_sambalpuri_train.jsonl"
+    if sbp_p.exists():
+        sbp_rows = [json.loads(l) for l in open(sbp_p, encoding="utf-8") if l.strip()]
+        for _ in range(6):
+            for obj in sbp_rows:
+                msgs = obj.get("messages", [])
+                if len(msgs) >= 3:
+                    rows.append((msgs[0]["content"], msgs[1]["content"], msgs[2]["content"]))
+
     for _ in range(40):
         for raw_in, target in HINDI_HINGLISH_PAIRS:
             rows.append((POLISH_SYSTEM, polish_prompt(raw_in), target))
@@ -167,6 +176,26 @@ def main():
 
     t0 = time.perf_counter()
     step = 0
+    status_p = ROOT / "data" / "indian_asr" / "training_status.json"
+    history = []
+
+    def _write_status(state: str, cur_loss: float = 0.0, ep_idx: int = 1):
+        try:
+            data = json.loads(status_p.read_text(encoding="utf-8")) if status_p.exists() else {}
+        except Exception:
+            data = {}
+        elapsed = round(time.perf_counter() - t0, 1)
+        eta = round((elapsed / max(1, step)) * max(0, total_steps - step), 1) if step > 0 else 0
+        data["active_stage"] = "done" if state == "done" else "mira"
+        data["mira"] = {
+            "state": state, "step": step, "total_steps": total_steps,
+            "epoch": ep_idx, "epochs": epochs, "loss": round(cur_loss, 4),
+            "elapsed_s": elapsed, "eta_s": eta, "history": history[-60:],
+        }
+        status_p.parent.mkdir(parents=True, exist_ok=True)
+        status_p.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+    _write_status("running", 0.0, 1)
     model.train()
     for ep in range(epochs):
         for bi, batch in enumerate(dl):
@@ -180,7 +209,10 @@ def main():
                 opt.zero_grad()
                 step += 1
                 if step % 25 == 0 or step == total_steps:
-                    print(f"  step {step}/{total_steps}  loss={loss.item() * grad_accum:.4f}  ({time.perf_counter() - t0:.1f}s)")
+                    lv = loss.item() * grad_accum
+                    history.append({"step": step, "loss": round(lv, 4)})
+                    _write_status("running", lv, ep + 1)
+                    print(f"  step {step}/{total_steps}  loss={lv:.4f}  ({time.perf_counter() - t0:.1f}s)", flush=True)
 
     MERGED_DIR.mkdir(parents=True, exist_ok=True)
     merged = model.merge_and_unload()
@@ -194,6 +226,12 @@ def main():
         "--quantization", "int8", "--force",
     ]
     subprocess.run(cmd, check=True)
+    _write_status("done", history[-1]["loss"] if history else 0.0, epochs)
+    import shutil
+    for tf in ("tokenizer.json", "tokenizer_config.json", "vocab.json", "merges.txt"):
+        src_tf = MERGED_DIR / tf
+        if src_tf.exists():
+            shutil.copy2(src_tf, CT2_DIR / tf)
     print(f"[MIRA V2] Exported int8 CT2 model to {CT2_DIR}")
 
 
