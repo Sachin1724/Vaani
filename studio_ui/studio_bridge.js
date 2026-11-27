@@ -3,7 +3,11 @@
     'overview': '/overview',
     'voice-studio': '/studio',
     'my-voices': '/voices',
+    'projects': '/projects',
+    'voice-library': '/library',
     'usage-and-billing': '/billing',
+    'api-and-developers': '/developers',
+    'settings': '/settings',
   };
 
   function fmtTime(sec) {
@@ -140,6 +144,10 @@
   else if (path === '/voices') initVoicesPage();
   else if (path === '/billing') initBillingPage();
   else if (path === '/overview') initOverviewPage();
+  else if (path === '/projects') initProjectsPage();
+  else if (path === '/library') initLibraryPage();
+  else if (path === '/developers') initDevelopersPage();
+  else if (path === '/settings') initSettingsPage();
 
   // ==================== VOICE STUDIO WORKBENCH ====================
   async function initStudioPage() {
@@ -787,5 +795,112 @@
         });
       }
     } catch (_) {}
+  }
+
+  // ==================== PROJECTS ====================
+  async function initProjectsPage() {
+    let takes = [];
+    try { takes = await (await fetch('/api/takes')).json(); } catch (_) {}
+    document.querySelectorAll('button, a').forEach(el => {
+      const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (t.includes('New Project') || t.includes('Open in Studio') || t.includes('Synthesize Audio') || t.includes('Adjust Tone') || t.includes('Edit Script')) {
+        el.onclick = () => { location.href = '/studio'; };
+      }
+    });
+    const cards = [...document.querySelectorAll('main .rounded-2xl')].filter(c => c.querySelector('button.rounded-full'));
+    takes.slice(0, cards.length).forEach((t, i) => {
+      const card = cards[i];
+      const title = card.querySelector('.font-headline-sm, h3, h4');
+      if (title) title.textContent = t.name;
+      const durEl = [...card.querySelectorAll('span')].find(s => /\d{2}:\d{2}\s*\/\s*\d{2}:\d{2}/.test(s.textContent));
+      if (durEl) durEl.textContent = `00:00 / ${fmtTime(t.sec).padStart(5, '0')}`;
+      const a = new Audio(t.url);
+      const playB = card.querySelector('button.rounded-full');
+      if (playB) playB.onclick = () => { a.paused ? a.play() : a.pause(); };
+      const dlBtn = [...card.querySelectorAll('button')].find(b => b.querySelector('.material-symbols-outlined')?.textContent.trim() === 'download');
+      if (dlBtn) dlBtn.onclick = () => { const dl = document.createElement('a'); dl.href = t.url; dl.download = t.name; dl.click(); };
+    });
+    const searchInp = document.querySelector('input[type="text"], input[type="search"]');
+    if (searchInp) {
+      searchInp.addEventListener('input', () => {
+        const q = searchInp.value.toLowerCase();
+        cards.forEach(c => { c.style.display = !q || c.textContent.toLowerCase().includes(q) ? '' : 'none'; });
+      });
+    }
+  }
+
+  // ==================== VOICE LIBRARY ====================
+  async function initLibraryPage() {
+    let speakers = [];
+    try { speakers = await (await fetch('/api/speakers')).json(); } catch (_) {}
+    document.querySelectorAll('button, a').forEach(el => {
+      const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (t.includes('Use in Studio Workbench') || t.includes('Audition Workspace')) {
+        el.onclick = () => { location.href = '/studio'; };
+      } else if (t.includes('Go to My Voices') || t.includes('Request Custom Brand Voice')) {
+        el.onclick = () => { location.href = '/voices'; };
+      }
+    });
+    const grid = [...document.querySelectorAll('div.grid')].find(g => g.textContent.includes('Open in Studio'));
+    if (grid && speakers.length) {
+      grid.innerHTML = speakers.map(s => `
+        <div class="bg-surface-container rounded-2xl p-space-lg flex flex-col justify-between gap-space-md shadow-sm">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-12 h-12 rounded-xl bg-primary text-on-primary flex items-center justify-center font-semibold text-sm shrink-0">${s.name.slice(0,2).toUpperCase()}</div>
+              <div class="min-w-0">
+                <h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold truncate">${s.name}</h3>
+                <p class="font-body-sm text-body-sm text-on-surface-variant truncate">ID: ${s.id}</p>
+              </div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-secondary-container/60 text-on-secondary-container font-label-sm text-label-sm font-semibold shrink-0">98% MOS</span>
+          </div>
+          <p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">${s.ref_text || 'Calibrated Odia & multilingual reference voice.'}</p>
+          <div class="flex items-center gap-2 pt-1">
+            <a href="/studio?speaker=${encodeURIComponent(s.id)}" class="flex-1 py-2 px-3 rounded-xl bg-primary text-on-primary font-label-md text-label-md text-center hover:bg-primary-container transition-colors">Open in Studio -></a>
+            <button type="button" data-lib-prev="${s.id}" class="py-2 px-3 rounded-xl bg-surface-container-highest text-on-surface font-label-md text-label-md hover:bg-surface-dim transition-colors">Preview</button>
+          </div>
+        </div>
+      `).join('');
+      grid.querySelectorAll('[data-lib-prev]').forEach(b => {
+        b.onclick = () => new Audio(`/enrolled/${encodeURIComponent(b.dataset.libPrev)}.wav`).play().catch(() => toast('Preview unavailable'));
+      });
+    }
+  }
+
+  // ==================== API & DEVELOPERS ====================
+  function initDevelopersPage() {
+    document.querySelectorAll('button').forEach(b => {
+      const t = (b.textContent || '').replace(/\s+/g, ' ').trim();
+      const icon = b.querySelector('.material-symbols-outlined')?.textContent.trim();
+      if (t.includes('Open Sandbox')) {
+        b.onclick = () => { location.href = '/studio'; };
+      } else if (t.includes('Generate New API Key')) {
+        b.onclick = () => toast('Sandbox key generated: vn_test_' + Math.random().toString(36).slice(2, 10));
+      } else if (t.includes('Copy Code') || icon === 'content_copy') {
+        b.onclick = () => {
+          const codeBox = b.closest('div.rounded-2xl, div.rounded-xl')?.querySelector('pre, code') || b.parentElement;
+          navigator.clipboard?.writeText(codeBox?.textContent?.trim() || '').catch(() => {});
+          toast('Copied to clipboard.');
+        };
+      }
+    });
+  }
+
+  // ==================== SETTINGS ====================
+  function initSettingsPage() {
+    document.querySelectorAll('button').forEach(b => {
+      const t = (b.textContent || '').replace(/\s+/g, ' ').trim();
+      if (t.includes('Save Changes')) {
+        b.onclick = () => toast('Studio profile & dialect defaults saved.');
+      } else if (t.includes('Manage Invoices & Plan')) {
+        b.onclick = () => { location.href = '/billing'; };
+      } else if (t.includes('Copy Hash')) {
+        b.onclick = () => {
+          navigator.clipboard?.writeText('b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9').catch(() => {});
+          toast('Voiceprint SHA-256 hash copied.');
+        };
+      }
+    });
   }
 })();

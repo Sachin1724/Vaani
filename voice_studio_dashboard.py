@@ -922,7 +922,11 @@ _UI_ROUTES = {
     "/studio": "studio.html",
     "/overview": "overview.html",
     "/voices": "voices.html",
+    "/projects": "projects.html",
+    "/library": "library.html",
     "/billing": "billing.html",
+    "/developers": "developers.html",
+    "/settings": "settings.html",
 }
 
 
