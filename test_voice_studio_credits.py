@@ -1,0 +1,50 @@
+import pytest
+
+from vaani import voice_studio_dashboard as vsd
+
+
+def test_credit_lifecycle_and_monthly_refill(tmp_path):
+    store = tmp_path / "credits.json"
+    t0 = 1_700_000_000.0
+
+    s = vsd.get_credit_status(now=t0, path=store)
+    assert s["free_remaining"] == 5
+    assert s["paid_credits"] == 0
+    assert s["total_available"] == 5
+
+    # Consume all 5 free paragraphs
+    for i in range(5):
+        ok, code, _, _ = vsd.validate_generation_request("ନମସ୍କାର Vaani", now=t0, path=store)
+        assert ok and code == 200
+        s = vsd.consume_credit(now=t0, path=store)
+        assert s["free_remaining"] == 4 - i
+
+    ok, code, msg, _ = vsd.validate_generation_request("ନମସ୍କାର", now=t0, path=store)
+    assert not ok and code == 402
+    assert "₹20" in msg
+
+    # Top up ₹20 for +5 paid credits
+    s = vsd.add_topup_credits(packs=1, now=t0, path=store)
+    assert s["paid_credits"] == 5
+    assert s["total_available"] == 5
+
+    # Consume 2 paid credits
+    vsd.consume_credit(now=t0, path=store)
+    s = vsd.consume_credit(now=t0, path=store)
+    assert s["paid_credits"] == 3
+
+    # Advance 31 days -> free quota refills to 5 while paid credits (3) are preserved
+    t1 = t0 + 31 * 86400
+    s = vsd.get_credit_status(now=t1, path=store)
+    assert s["free_remaining"] == 5
+    assert s["paid_credits"] == 3
+    assert s["total_available"] == 8
+
+
+def test_paragraph_char_limit_enforced(tmp_path):
+    store = tmp_path / "credits.json"
+    t0 = 1_700_000_000.0
+    too_long = "a" * (vsd.MAX_PARAGRAPH_CHARS + 1)
+    ok, code, msg, _ = vsd.validate_generation_request(too_long, now=t0, path=store)
+    assert not ok and code == 400
+    assert str(vsd.MAX_PARAGRAPH_CHARS) in msg

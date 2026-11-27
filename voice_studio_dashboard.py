@@ -17,8 +17,13 @@ import subprocess
 import threading
 import time
 import uuid
+import warnings
 import webbrowser
+from datetime import datetime, timezone
 from pathlib import Path
+
+warnings.filterwarnings("ignore", category=FutureWarning)
+warnings.filterwarnings("ignore", category=UserWarning, module="transformers")
 
 import numpy as np
 import soundfile as sf
@@ -29,12 +34,147 @@ ENROLLED_DIR = ROOT / "data" / "enrolled_speakers"
 OUT_DIR = ROOT / "data" / "studio_takes"
 PORT = int(os.environ.get("VAANI_STUDIO_PORT", "8788"))
 
+FREE_MONTHLY_LIMIT = 5
+TOPUP_PACK_CREDITS = 5
+TOPUP_PACK_PRICE_INR = 20
+MAX_PARAGRAPH_CHARS = 1500
+REFILL_SECONDS = 30 * 86400
+
 _MODEL = None
 _MODEL_LOCK = threading.Lock()
 _GEN_LOCK = threading.Lock()
 _ENROLL_LOCK = threading.Lock()  # one enrollment at a time, so a voice's audio, profile and text stay together
+_CREDITS_LOCK = threading.Lock()
 MAX_BODY = 60 * 1024 * 1024  # ~90 s of WAV, base64-encoded, with room to spare  # one take at a time: the GPU is shared and the seed is process-wide
 _TAKES = []
+
+
+def _credits_path(path: Path | None = None) -> Path:
+    if path is not None:
+        return Path(path)
+    env = os.environ.get("VAANI_CREDITS_PATH")
+    if env:
+        return Path(env)
+    return Path.home() / ".vaani" / "studio_credits.json"
+
+
+def _load_credits_unlocked(path: Path, now: float) -> dict:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = {}
+    if path.exists():
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            data = {}
+    free_used = int(data.get("free_used", 0))
+    paid_credits = max(0, int(data.get("paid_credits", 0)))
+    total_generated = max(0, int(data.get("total_generated", 0)))
+    reset_at = float(data.get("free_reset_at") or (now + REFILL_SECONDS))
+    changed = not path.exists()
+    if now >= reset_at:
+        # Advance in 30-day increments so the reset schedule stays anchored like Claude's monthly quota
+        cycles = int((now - reset_at) // REFILL_SECONDS) + 1
+        reset_at += cycles * REFILL_SECONDS
+        free_used = 0
+        changed = True
+    state = {
+        "free_used": max(0, min(FREE_MONTHLY_LIMIT, free_used)),
+        "free_reset_at": reset_at,
+        "paid_credits": paid_credits,
+        "total_generated": total_generated,
+    }
+    if changed:
+        _save_credits_unlocked(path, state)
+    return state
+
+
+def _save_credits_unlocked(path: Path, state: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state, indent=2), encoding="utf-8")
+    tmp.replace(path)
+
+
+def _format_credit_status(state: dict, now: float) -> dict:
+    free_rem = max(0, FREE_MONTHLY_LIMIT - state["free_used"])
+    paid = state["paid_credits"]
+    secs_left = max(0.0, state["free_reset_at"] - now)
+    return {
+        "free_remaining": free_rem,
+        "free_limit": FREE_MONTHLY_LIMIT,
+        "free_used": state["free_used"],
+        "paid_credits": paid,
+        "total_available": free_rem + paid,
+        "max_chars": MAX_PARAGRAPH_CHARS,
+        "topup_price_inr": TOPUP_PACK_PRICE_INR,
+        "topup_credits": TOPUP_PACK_CREDITS,
+        "days_until_reset": max(1, int((secs_left + 86399) // 86400)),
+        "reset_date_iso": datetime.fromtimestamp(state["free_reset_at"], tz=timezone.utc).strftime("%Y-%m-%d"),
+        "total_generated": state["total_generated"],
+    }
+
+
+def get_credit_status(now: float | None = None, path: Path | None = None) -> dict:
+    """Return current free/paid paragraph quota, auto-refilling if the 30-day cycle elapsed."""
+    ts = time.time() if now is None else float(now)
+    p = _credits_path(path)
+    with _CREDITS_LOCK:
+        return _format_credit_status(_load_credits_unlocked(p, ts), ts)
+
+
+def validate_generation_request(text: str, now: float | None = None, path: Path | None = None) -> tuple[bool, int, str, dict]:
+    """Validate paragraph character/token cap and available credits before synthesis."""
+    ts = time.time() if now is None else float(now)
+    p = _credits_path(path)
+    if len(text) > MAX_PARAGRAPH_CHARS:
+        status = get_credit_status(now=ts, path=p)
+        return (
+            False,
+            400,
+            f"Paragraph exceeds the {MAX_PARAGRAPH_CHARS}-character limit ({len(text)} chars). Split it into smaller paragraphs.",
+            status,
+        )
+    with _CREDITS_LOCK:
+        state = _load_credits_unlocked(p, ts)
+        status = _format_credit_status(state, ts)
+    if status["total_available"] <= 0:
+        return (
+            False,
+            402,
+            f"All {FREE_MONTHLY_LIMIT} free monthly paragraphs used (refills in {status['days_until_reset']}d). Top up ₹{TOPUP_PACK_PRICE_INR} for {TOPUP_PACK_CREDITS} more paragraphs.",
+            status,
+        )
+    return True, 200, "", status
+
+
+def consume_credit(now: float | None = None, path: Path | None = None) -> dict:
+    """Consume 1 free monthly credit first, falling back to paid credits after synthesis succeeds."""
+    ts = time.time() if now is None else float(now)
+    p = _credits_path(path)
+    with _CREDITS_LOCK:
+        state = _load_credits_unlocked(p, ts)
+        if state["free_used"] < FREE_MONTHLY_LIMIT:
+            state["free_used"] += 1
+        elif state["paid_credits"] > 0:
+            state["paid_credits"] -= 1
+        else:
+            raise ValueError("No credits remaining")
+        state["total_generated"] += 1
+        _save_credits_unlocked(p, state)
+        return _format_credit_status(state, ts)
+
+
+def add_topup_credits(packs: int = 1, now: float | None = None, path: Path | None = None) -> dict:
+    """Add paid paragraph packs (₹20 for 5 paragraphs each) that never expire on monthly reset."""
+    if packs < 1:
+        raise ValueError("packs must be >= 1")
+    ts = time.time() if now is None else float(now)
+    p = _credits_path(path)
+    with _CREDITS_LOCK:
+        state = _load_credits_unlocked(p, ts)
+        state["paid_credits"] += packs * TOPUP_PACK_CREDITS
+        _save_credits_unlocked(p, state)
+        return _format_credit_status(state, ts)
 
 BRAND_SAFE_MAP = [
     ("ବାଣୀ", "Vaani"),
@@ -203,6 +343,10 @@ HTML = r"""<!doctype html>
   .meter.hot span { background: #B42318; }
   .enroll-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
   .enroll-row input { width: 100%; border-radius: 12px; border: 1px solid var(--edge); background: var(--surface); color: var(--ink); font: inherit; padding: 10px 12px; }
+  .pill-credit { padding: 7px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--edge); font-size: 13px; font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .pill-credit.low { border-color: #B42318; color: #B42318; }
+  .meter-txt { font-size: 12.5px; color: var(--soft); font-variant-numeric: tabular-nums; margin-left: auto; }
+  .meter-txt.over { color: #B42318; font-weight: 600; }
   @media (prefers-reduced-motion: reduce) { .rec-box.live .dot { animation: none; } .meter span { transition: none; } }
   @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
 </style>
@@ -218,6 +362,8 @@ HTML = r"""<!doctype html>
       </div>
     </div>
     <div class="head-r">
+      <span class="pill-credit" id="creditBadge">Loading credits…</span>
+      <button class="btn quiet" type="button" id="topupBtn">+ ₹20 (5 Paras)</button>
       <button class="btn quiet" type="button" id="themeBtn">Theme</button>
     </div>
   </header>
@@ -306,6 +452,7 @@ HTML = r"""<!doctype html>
         <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
           <button class="btn" type="button" id="genBtn">Generate Cloned Speech</button>
           <span class="sub" id="genStatus">Ready on local GPU/CPU</span>
+          <span class="meter-txt" id="charMeter">0 / 1,500 chars</span>
         </div>
 
         <div class="player-box" id="playerBox" style="display:none">
@@ -337,6 +484,46 @@ const PRESETS = {
 };
 const $ = id => document.getElementById(id);
 let customRefB64 = null, customRefText = '';
+let maxCharsLimit = 1500;
+
+function renderCredits(c) {
+  if (!c) return;
+  maxCharsLimit = c.max_chars || 1500;
+  const el = $('creditBadge');
+  el.textContent = `${c.free_remaining}/${c.free_limit} Free · ${c.paid_credits} Paid · Refills ${c.days_until_reset}d`;
+  el.classList.toggle('low', c.total_available <= 0);
+  updateCharMeter();
+}
+
+function updateCharMeter() {
+  const n = ($('paraTxt').value || '').trim().length;
+  const tok = n ? Math.max(1, Math.ceil(n / 4)) : 0;
+  const el = $('charMeter');
+  el.textContent = `${n} / ${maxCharsLimit.toLocaleString()} chars (~${tok} tokens)`;
+  el.classList.toggle('over', n > maxCharsLimit);
+}
+
+async function loadCredits() {
+  try { renderCredits(await (await fetch('/api/credits')).json()); } catch (_) {}
+}
+loadCredits();
+$('paraTxt').addEventListener('input', updateCharMeter);
+
+$('topupBtn').onclick = async () => {
+  if (!confirm('Add 5 paragraph credits for ₹20? (Local UPI / Razorpay test mode)')) return;
+  $('topupBtn').disabled = true;
+  try {
+    const r = await fetch('/api/topup', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ packs: 1 }) });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    renderCredits(d.credits);
+    $('genStatus').textContent = `Added +${d.added} paid paragraph credits (₹${d.amount_inr}).`;
+  } catch (e) {
+    $('genStatus').textContent = 'Top-up error: ' + e.message;
+  } finally {
+    $('topupBtn').disabled = false;
+  }
+};
 
 $('themeBtn').onclick = () => {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -350,7 +537,7 @@ for (const [sl, lbl, fmt] of [
   ['stSlider','stVal', v => v],
 ]) $(sl).oninput = () => $(lbl).textContent = fmt($(sl).value);
 
-document.querySelectorAll('.pbtn').forEach(b => b.onclick = () => { $('paraTxt').value = PRESETS[b.dataset.p]; });
+document.querySelectorAll('.pbtn').forEach(b => b.onclick = () => { $('paraTxt').value = PRESETS[b.dataset.p]; updateCharMeter(); });
 
 async function loadSpeakers(pick) {
   const list = await (await fetch('/api/speakers')).json();
@@ -478,6 +665,7 @@ $('genBtn').onclick = async () => {
     };
     const r = await fetch('/api/generate', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
     const d = await r.json();
+    if (d.credits) renderCredits(d.credits);
     if (d.error) throw new Error(d.error);
     $('playerBox').style.display = 'grid';
     $('audioEl').src = d.audio_url;
@@ -515,38 +703,49 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
 
+    def _safe_write(self, data: bytes):
+        try:
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
     def _json(self, obj, code=200):
         data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
-        self.wfile.write(data)
+        self._safe_write(data)
 
     def do_GET(self):
-        if self.path == "/" or self.path.startswith("/?"):
-            raw = HTML.encode("utf-8")
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(raw)))
-            self.end_headers()
-            self.wfile.write(raw)
-        elif self.path == "/api/speakers":
-            self._json(list_speakers())
-        elif self.path.startswith("/takes/"):
-            fname = os.path.basename(self.path.split("?", 1)[0])
-            fpath = OUT_DIR / fname
-            if not fpath.exists():
+        try:
+            if self.path == "/" or self.path.startswith("/?"):
+                raw = HTML.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self._safe_write(raw)
+            elif self.path == "/api/speakers":
+                self._json(list_speakers())
+            elif self.path == "/api/credits":
+                self._json(get_credit_status())
+            elif self.path.startswith("/takes/"):
+                fname = os.path.basename(self.path.split("?", 1)[0])
+                fpath = OUT_DIR / fname
+                if not fpath.exists():
+                    self.send_error(404)
+                    return
+                data = fpath.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "audio/wav")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self._safe_write(data)
+            else:
                 self.send_error(404)
-                return
-            data = fpath.read_bytes()
-            self.send_response(200)
-            self.send_header("Content-Type", "audio/wav")
-            self.send_header("Content-Length", str(len(data)))
-            self.end_headers()
-            self.wfile.write(data)
-        else:
-            self.send_error(404)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
     def _read_json(self):
         """The request body as JSON, or None after answering: a caller that isn't this page, or too big."""
@@ -572,6 +771,24 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
             except Exception as e:
                 self._json({"error": f"Enrollment failed: {e}"}, 500)
             return
+        if self.path == "/api/topup":
+            try:
+                req = self._read_json()
+                if req is None:
+                    return
+                packs = int(req.get("packs", 1))
+                credits = add_topup_credits(packs=packs)
+                self._json({
+                    "credits": credits,
+                    "added": packs * TOPUP_PACK_CREDITS,
+                    "amount_inr": packs * TOPUP_PACK_PRICE_INR,
+                    "mode": "local_upi_stub",
+                })
+            except ValueError as e:
+                self._json({"error": str(e)}, 400)
+            except Exception as e:
+                self._json({"error": f"Top-up failed: {e}"}, 500)
+            return
         if self.path != "/api/generate":
             self.send_error(404)
             return
@@ -583,6 +800,10 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
             text = normalize_brand_names((req.get("text") or "").strip(), req.get("brand_safe", True))
             if not text:
                 self._json({"error": "Enter a paragraph first."}, 400)
+                return
+            ok, code, err_msg, credit_state = validate_generation_request(text)
+            if not ok:
+                self._json({"error": err_msg, "credits": credit_state}, code)
                 return
 
             OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -630,6 +851,7 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
             sf.write(str(OUT_DIR / out_name), w, sr)
             took = round(time.perf_counter() - t0, 2)
             sec = round(len(w) / sr, 2)
+            updated_credits = consume_credit()
             self._json({
                 "audio_url": f"/takes/{out_name}",
                 "sec": sec,
@@ -637,6 +859,7 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
                 "rtf": round(took / max(0.01, sec), 2),
                 "spoken_text": text,
                 "seed": seed,
+                "credits": updated_credits,
             })
         except Exception as e:
             self._json({"error": str(e)}, 500)
@@ -645,13 +868,23 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
                 tmp_ref.unlink(missing_ok=True)
 
 
+class StudioServer(http.server.ThreadingHTTPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+
 def main():
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), StudioHandler)
+    srv = StudioServer(("127.0.0.1", PORT), StudioHandler)
     url = f"http://127.0.0.1:{PORT}/"
     print(f"Vaani Voice Studio listening on {url}", flush=True)
     if os.environ.get("VAANI_STUDIO_NO_OPEN") != "1":
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()
-    srv.serve_forever()
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()
 
 
 if __name__ == "__main__":
