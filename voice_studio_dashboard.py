@@ -278,6 +278,9 @@ HTML = r"""<!doctype html>
 <title>Vaani Voice Studio — Live Odia Cloning &amp; Paragraph Workbench</title>
 <link rel="preconnect" href="https://api.fontshare.com">
 <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"></script>
 <style>
   :root {
     --bg: #F5EFE6; --surface: #EFE8DA; --surface-2: #E8DFCA; --ink: #1E2A36;
@@ -344,12 +347,37 @@ HTML = r"""<!doctype html>
   .meter.hot span { background: #B42318; }
   .enroll-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
   .enroll-row input { width: 100%; border-radius: 12px; border: 1px solid var(--edge); background: var(--surface); color: var(--ink); font: inherit; padding: 10px 12px; }
-  .pill-credit { padding: 7px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--edge); font-size: 13px; font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .pill-credit { padding: 7px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--edge); font-size: 13px; font-weight: 500; color: var(--ink); font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
   .pill-credit.low { border-color: #B42318; color: #B42318; }
-  .meter-txt { font-size: 12.5px; color: var(--soft); font-variant-numeric: tabular-nums; margin-left: auto; }
+  .meter-txt { font-size: 12.5px; color: var(--soft); font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; margin-left: auto; }
   .meter-txt.over { color: #B42318; font-weight: 600; }
+  .card { box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 18px 40px -22px rgba(30,42,54,.14); }
+  [data-theme="dark"] .card { box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 18px 40px -22px rgba(0,0,0,.45); }
+  .orb-stage {
+    display: grid; grid-template-columns: 156px minmax(0, 1fr); gap: 18px; align-items: center;
+    padding: 16px 20px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--edge);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.32), 0 20px 44px -24px rgba(30,42,54,.16);
+    transform-style: preserve-3d; transition: border-color .25s ease;
+  }
+  .orb-stage.synthesizing { border-color: var(--accent); }
+  .orb-wrap { position: relative; width: 156px; height: 156px; border-radius: 999px; overflow: hidden; background: radial-gradient(circle at 35% 30%, rgba(120,149,178,.18), transparent 70%); cursor: grab; }
+  .orb-wrap:active { cursor: grabbing; }
+  .orb-wrap canvas { width: 100%; height: 100%; display: block; }
+  .orb-meta { display: grid; gap: 10px; min-width: 0; }
+  .orb-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .live-chip { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-family: 'JetBrains Mono', monospace; padding: 4px 10px; border-radius: 999px; background: var(--bg); border: 1px solid var(--edge); color: var(--ink); }
+  .live-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); display: block; }
+  .orb-stage.synthesizing .live-chip i { background: var(--deep); }
+  .loader-track { display: none; gap: 8px; align-items: center; }
+  .loader-track.active { display: grid; }
+  .shimmer-bar { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; position: relative; }
+  .shimmer-bar span { display: block; width: 42%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, transparent, var(--accent), var(--deep), transparent); }
+  .eq-bars { display: flex; align-items: center; gap: 4px; height: 18px; }
+  .eq-bars i { width: 3px; height: 6px; border-radius: 2px; background: var(--deep); display: block; }
+  .btn { position: relative; overflow: hidden; }
+  .ripple { position: absolute; border-radius: 50%; background: rgba(255,255,255,.32); pointer-events: none; transform: scale(0); }
   @media (prefers-reduced-motion: reduce) { .rec-box.live .dot { animation: none; } .meter span { transition: none; } }
-  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } .orb-stage { grid-template-columns: 1fr; justify-items: start; } }
 </style>
 </head>
 <body>
@@ -370,7 +398,7 @@ HTML = r"""<!doctype html>
   </header>
 
   <div class="grid">
-    <aside class="card">
+    <aside class="card stagger-in">
       <h2>1. Voice &amp; Acoustic Controls</h2>
       <label class="fld">
         Enrolled Speaker
@@ -438,8 +466,28 @@ HTML = r"""<!doctype html>
       </label>
     </aside>
 
-    <main style="display:grid;gap:18px">
-      <section class="card">
+    <main style="display:grid;gap:18px;min-width:0">
+      <section class="orb-stage stagger-in" id="orbStage">
+        <div class="orb-wrap" id="orbWrap" title="Drag or move pointer to interact with 3D acoustic shader">
+          <canvas id="orbCanvas"></canvas>
+        </div>
+        <div class="orb-meta">
+          <div class="orb-head">
+            <span class="live-chip"><i id="orbDot"></i><span id="orbState">ACOUSTIC SHADER READY</span></span>
+            <span class="sub">Interactive 3D GLSL Voice Field · Move pointer or play a take</span>
+          </div>
+          <div class="sub" id="orbSub">OmniVoice zero-shot Odia &amp; multilingual cloning engine standing by on GPU/CPU.</div>
+          <div class="loader-track" id="synthLoader" aria-live="polite">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+              <div class="eq-bars" id="eqBars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <span class="sub" style="font-family:'JetBrains Mono',monospace;font-size:12px" id="loaderPhase">Encoding voice timbre &amp; Odia prosody…</span>
+            </div>
+            <div class="shimmer-bar"><span id="shimmerBeam"></span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card stagger-in">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
           <h2>2. Paragraph Retest Workbench</h2>
           <div class="presets">
@@ -468,7 +516,7 @@ HTML = r"""<!doctype html>
         </div>
       </section>
 
-      <section class="card">
+      <section class="card stagger-in">
         <h2>3. Real-Time Retest Takes (Compare Parameters)</h2>
         <div id="takesList" style="display:grid;gap:10px">
           <div class="sub">No takes generated yet — tweak Temperature or Speed above and click Generate.</div>
@@ -651,6 +699,7 @@ $('enrollBtn').onclick = async () => {
 $('genBtn').onclick = async () => {
   $('genBtn').disabled = true;
   $('genStatus').textContent = 'Synthesizing in your cloned voice...';
+  if (window.__vaaniSetSynth) window.__vaaniSetSynth(true);
   try {
     const body = {
       speaker: $('speakerSel').value,
@@ -690,12 +739,177 @@ $('genBtn').onclick = async () => {
     card.append(top, said, audio);
     if ($('takesList').querySelector('.sub')) $('takesList').innerHTML = '';
     $('takesList').prepend(card);
+    if (window.anime) {
+      anime({ targets: card, opacity: [0, 1], translateY: [14, 0], scale: [0.98, 1], duration: 520, easing: 'spring(1, 90, 15, 0)' });
+    }
   } catch (e) {
     $('genStatus').textContent = 'Error: ' + e.message;
   } finally {
+    if (window.__vaaniSetSynth) window.__vaaniSetSynth(false);
     $('genBtn').disabled = false;
   }
 };
+
+// --- 3D Interactive GLSL Acoustic Shader Orb + Anime.js Micro-Interactions ---
+(function initStudioMotion() {
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let targetEnergy = 0.14, currentEnergy = 0.14, isSynth = false;
+  let pointerX = 0, pointerY = 0;
+
+  if (window.anime && !reduced) {
+    anime({
+      targets: '.stagger-in',
+      opacity: [0, 1],
+      translateY: [16, 0],
+      delay: anime.stagger(65),
+      duration: 620,
+      easing: 'spring(1, 95, 16, 0)'
+    });
+    anime({
+      targets: '#orbDot',
+      scale: [1, 1.45, 1],
+      opacity: [0.7, 1, 0.7],
+      duration: 2200,
+      loop: true,
+      easing: 'easeInOutSine'
+    });
+  }
+
+  // Click ripple + spring micro-press on all buttons
+  document.addEventListener('pointerdown', e => {
+    const btn = e.target.closest('.btn, .pbtn');
+    if (!btn || reduced) return;
+    if (btn.classList.contains('btn')) {
+      const r = document.createElement('span');
+      const rect = btn.getBoundingClientRect();
+      const sz = Math.max(rect.width, rect.height);
+      r.className = 'ripple';
+      r.style.cssText = `width:${sz}px;height:${sz}px;left:${e.clientX - rect.left - sz/2}px;top:${e.clientY - rect.top - sz/2}px`;
+      btn.appendChild(r);
+      if (window.anime) anime({ targets: r, scale: [0, 2.2], opacity: [0.55, 0], duration: 480, easing: 'easeOutQuad', complete: () => r.remove() });
+      else setTimeout(() => r.remove(), 480);
+    }
+    if (window.anime) anime({ targets: btn, scale: [1, 0.96, 1], duration: 280, easing: 'spring(1, 110, 14, 0)' });
+  });
+
+  // Shimmer & EQ animation during synthesis
+  let eqAnim = null, beamAnim = null;
+  window.__vaaniSetSynth = active => {
+    isSynth = active;
+    targetEnergy = active ? 1.0 : 0.14;
+    $('orbStage').classList.toggle('synthesizing', active);
+    $('synthLoader').classList.toggle('active', active);
+    $('orbState').textContent = active ? 'SYNTHESIZING ODIA VOICE' : 'ACOUSTIC SHADER READY';
+    $('orbSub').textContent = active ? 'Generating cloned neural speech tokens and waveform harmonics...' : 'OmniVoice zero-shot Odia & multilingual cloning engine standing by on GPU/CPU.';
+    if (window.anime && !reduced) {
+      if (active) {
+        beamAnim = anime({ targets: '#shimmerBeam', translateX: ['-110%', '260%'], duration: 1250, loop: true, easing: 'easeInOutSine' });
+        eqAnim = anime({ targets: '#eqBars i', height: [4, 18], direction: 'alternate', loop: true, delay: anime.stagger(85), duration: 360, easing: 'easeInOutQuad' });
+      } else {
+        if (beamAnim) beamAnim.pause();
+        if (eqAnim) eqAnim.pause();
+      }
+    }
+  };
+
+  // Three.js GLSL Vertex + Fragment Shader Orb
+  const canvas = $('orbCanvas'), wrap = $('orbWrap');
+  if (!window.THREE || !canvas) return;
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(156, 156, false);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+  camera.position.z = 3.1;
+
+  const uniforms = {
+    uTime: { value: 0 },
+    uEnergy: { value: 0.14 },
+    uMouse: { value: new THREE.Vector2(0, 0) },
+    uColorA: { value: new THREE.Color('#2E4560') },
+    uColorB: { value: new THREE.Color('#7895B2') },
+    uColorC: { value: new THREE.Color('#F5EFE6') },
+  };
+
+  const mat = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: `
+      uniform float uTime;
+      uniform float uEnergy;
+      uniform vec2 uMouse;
+      varying vec3 vNormal;
+      varying vec3 vPos;
+      varying float vDisp;
+      void main() {
+        vec3 p = position;
+        float wave = sin(p.x * 3.4 + uTime * (1.2 + uEnergy * 2.6)) * cos(p.y * 3.2 - uTime * 1.4)
+                   + 0.45 * sin(p.z * 5.0 + uTime * 2.2);
+        float pull = dot(normalize(p.xy + 0.001), uMouse) * 0.14;
+        float disp = (wave * (0.045 + uEnergy * 0.13)) + pull * (0.35 + uEnergy * 0.5);
+        p += normal * disp;
+        vNormal = normalize(normalMatrix * normal);
+        vPos = (modelViewMatrix * vec4(p, 1.0)).xyz;
+        vDisp = disp;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColorA;
+      uniform vec3 uColorB;
+      uniform vec3 uColorC;
+      uniform float uEnergy;
+      uniform float uTime;
+      varying vec3 vNormal;
+      varying vec3 vPos;
+      varying float vDisp;
+      void main() {
+        vec3 viewDir = normalize(-vPos);
+        float fresnel = pow(1.0 - max(dot(viewDir, normalize(vNormal)), 0.0), 2.4);
+        float band = 0.5 + 0.5 * sin(vDisp * 18.0 + uTime * 1.5);
+        vec3 base = mix(uColorA, uColorB, band);
+        vec3 col = mix(base, uColorC, fresnel * (0.55 + uEnergy * 0.35));
+        gl_FragColor = vec4(col, 0.96);
+      }
+    `,
+    transparent: true
+  });
+
+  const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(1.0, 5), mat);
+  scene.add(mesh);
+
+  wrap.addEventListener('pointermove', e => {
+    const r = wrap.getBoundingClientRect();
+    pointerX = ((e.clientX - r.left) / r.width) * 2 - 1;
+    pointerY = -(((e.clientY - r.top) / r.height) * 2 - 1);
+  });
+  wrap.addEventListener('pointerleave', () => { pointerX = 0; pointerY = 0; });
+  wrap.addEventListener('click', () => {
+    currentEnergy = 0.95;
+    if (window.anime && !reduced) anime({ targets: mesh.scale, x: [1.14, 1], y: [1.14, 1], z: [1.14, 1], duration: 500, easing: 'spring(1, 90, 12, 0)' });
+  });
+
+  // React to audio playback
+  $('audioEl').addEventListener('play', () => { if (!isSynth) targetEnergy = 0.65; });
+  $('audioEl').addEventListener('pause', () => { if (!isSynth) targetEnergy = 0.14; });
+  $('audioEl').addEventListener('ended', () => { if (!isSynth) targetEnergy = 0.14; });
+
+  const clock = new THREE.Clock();
+  function tick() {
+    requestAnimationFrame(tick);
+    const dt = clock.getDelta();
+    uniforms.uTime.value += dt;
+    currentEnergy += (targetEnergy - currentEnergy) * 0.08;
+    uniforms.uEnergy.value = currentEnergy;
+    uniforms.uMouse.value.x += (pointerX - uniforms.uMouse.value.x) * 0.1;
+    uniforms.uMouse.value.y += (pointerY - uniforms.uMouse.value.y) * 0.1;
+    if (!reduced) {
+      mesh.rotation.y += dt * (0.35 + currentEnergy * 1.4) + pointerX * 0.02;
+      mesh.rotation.x += dt * 0.18 + pointerY * 0.02;
+    }
+    renderer.render(scene, camera);
+  }
+  tick();
+})();
 </script>
 </body>
 </html>
