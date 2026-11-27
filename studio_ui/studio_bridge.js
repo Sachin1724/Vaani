@@ -6,12 +6,17 @@
     'usage-and-billing': '/billing',
   };
 
+  function fmtTime(sec) {
+    const s = Math.max(0, Math.round(sec || 0));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  }
+
   function toast(msg, isErr) {
     let el = document.getElementById('vaani-toast');
     if (!el) {
       el = document.createElement('div');
       el.id = 'vaani-toast';
-      el.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:9999;padding:12px 18px;border-radius:12px;font:500 13.5px/1.4 Geist,sans-serif;box-shadow:0 12px 32px rgba(9,20,32,.18);transition:opacity .2s,transform .2s;max-width:380px;';
+      el.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:9999;padding:12px 18px;border-radius:12px;font:500 13.5px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Noto Sans Oriya",sans-serif;box-shadow:0 12px 32px rgba(9,20,32,.18);transition:opacity .2s,transform .2s;max-width:380px;';
       document.body.appendChild(el);
     }
     el.style.background = isErr ? '#ba1a1a' : '#091420';
@@ -23,28 +28,60 @@
     el._t = setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(8px)'; }, 3600);
   }
 
+  let _audioCtx = null;
+  async function decodeWaveform(url, barCount) {
+    try {
+      _audioCtx = _audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const buf = await (await fetch(url)).arrayBuffer();
+      const decoded = await _audioCtx.decodeAudioData(buf);
+      const ch = decoded.getChannelData(0);
+      const step = Math.max(1, Math.floor(ch.length / barCount));
+      const peaks = [];
+      let maxP = 0.001;
+      for (let i = 0; i < barCount; i++) {
+        let sum = 0;
+        const start = i * step;
+        const end = Math.min(ch.length, start + step);
+        for (let j = start; j < end; j++) sum += ch[j] * ch[j];
+        const rms = Math.sqrt(sum / Math.max(1, end - start));
+        peaks.push(rms);
+        if (rms > maxP) maxP = rms;
+      }
+      return { peaks: peaks.map(v => Math.max(0.10, Math.min(1, v / maxP))), duration: decoded.duration };
+    } catch (_) {
+      return { peaks: Array.from({ length: barCount }, (_, i) => 0.25 + 0.55 * Math.abs(Math.sin(i * 0.45))), duration: 0 };
+    }
+  }
+
+  function renderWaveformBars(container, peaks, progressRatio) {
+    if (!container) return;
+    const pct = Math.max(0, Math.min(1, progressRatio || 0));
+    const cut = Math.floor(pct * peaks.length);
+    const barsHtml = peaks.map((p, i) => {
+      const h = Math.max(8, Math.round(p * 76));
+      const played = i <= cut;
+      return `<div class="wf-bar flex-1 rounded-full transition-colors duration-75" style="height:${h}px;min-width:3px;max-width:6px;background:${played ? '#091420' : '#d8ceb8'}"></div>`;
+    }).join('');
+    container.innerHTML = `
+      <div id="waveform-playhead" class="absolute top-1 bottom-1 w-[2px] bg-secondary z-20 pointer-events-none" style="left:${(pct * 100).toFixed(2)}%">
+        <div class="w-2.5 h-2.5 -ml-[4px] -mt-1 bg-primary rounded-full shadow"></div>
+      </div>
+      ${barsHtml}
+    `;
+  }
+
   // 1. Wire Sidebar Navigation + Cross-page CTAs
   document.querySelectorAll('aside nav a[data-path]').forEach(a => {
     const p = ROUTES[a.dataset.path];
-    if (p) {
-      a.href = p;
-    } else {
-      a.addEventListener('click', e => {
-        e.preventDefault();
-        toast(`${a.textContent.trim()} is coming in the next release.`);
-      });
-    }
+    if (p) a.href = p;
+    else a.addEventListener('click', e => { e.preventDefault(); toast(`${a.textContent.trim()} is coming in the next release.`); });
   });
 
   document.querySelectorAll('button, a').forEach(el => {
     const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
-    if (txt.includes('Get Credits') && el.closest('aside')) {
-      el.addEventListener('click', () => { location.href = '/billing'; });
-    } else if (txt.includes('Clone a Voice')) {
-      el.addEventListener('click', () => { location.href = '/voices'; });
-    } else if (txt.includes('Create New Voiceover')) {
-      el.addEventListener('click', () => { location.href = '/studio'; });
-    }
+    if (txt.includes('Get Credits') && el.closest('aside')) el.addEventListener('click', () => { location.href = '/billing'; });
+    else if (txt.includes('Clone a Voice')) el.addEventListener('click', () => { location.href = '/voices'; });
+    else if (txt.includes('Create New Voiceover')) el.addEventListener('click', () => { location.href = '/studio'; });
   });
 
   // 2. Sync Live Credits across Sidebar + Overview + Billing + Studio
@@ -52,42 +89,38 @@
     try {
       const c = await (await fetch('/api/credits')).json();
       window.__vaaniCredits = c;
+      const pctUsed = Math.min(100, Math.round((c.free_used / c.free_limit) * 100));
 
-      // Sidebar Free Quota card
       const aside = document.querySelector('aside');
       if (aside) {
-        const spans = aside.querySelectorAll('span');
-        spans.forEach(s => {
+        aside.querySelectorAll('span').forEach(s => {
           if (/\/\s*5\s*used/i.test(s.textContent)) s.textContent = `${c.free_used}/${c.free_limit} used`;
         });
         const bar = aside.querySelector('.bg-secondary.rounded-full');
-        if (bar) bar.style.width = `${Math.min(100, Math.round((c.free_used / c.free_limit) * 100))}%`;
+        if (bar) bar.style.width = `${pctUsed}%`;
         const resetP = [...aside.querySelectorAll('p')].find(p => /Resets in/i.test(p.textContent));
         if (resetP) resetP.textContent = `Resets in ${c.days_until_reset} days`;
       }
 
-      // Overview / Billing KPI cards
       document.querySelectorAll('*').forEach(el => {
         if (el.children.length === 0) {
-          if (/^\s*\d+\s*\/\s*5\s*paras remaining\s*$/i.test(el.textContent)) {
-            el.textContent = `${c.free_remaining} / ${c.free_limit} paras remaining`;
-          } else if (/^\s*\d+\s*\/\s*5\s*remaining\s*$/i.test(el.textContent)) {
-            el.textContent = `${c.free_remaining} / ${c.free_limit} remaining`;
-          } else if (/^\s*42\s*Prepaid Paragraphs\s*$/i.test(el.textContent)) {
-            el.textContent = `${c.paid_credits} Prepaid Paragraphs`;
-          } else if (/^\s*42\s*paras\s*$/i.test(el.textContent)) {
-            el.textContent = `${c.paid_credits} paras`;
-          }
+          const t = el.textContent.trim();
+          if (/^\d+\s*\/\s*5\s*paras remaining$/i.test(t)) el.textContent = `${c.free_remaining} / ${c.free_limit} paras remaining`;
+          else if (/^\d+\s*\/\s*5\s*remaining$/i.test(t)) el.textContent = `${c.free_remaining} / ${c.free_limit} remaining`;
+          else if (/^\d+%\s*Consumed$/i.test(t)) el.textContent = `${pctUsed}% Consumed`;
+          else if (/^\d+\s*\/\s*5\s*Used$/i.test(t)) el.textContent = `${c.free_used} / ${c.free_limit} Used`;
+          else if (/^42\s*Prepaid Paragraphs$/i.test(t)) el.textContent = `${c.paid_credits} Prepaid Paragraphs`;
+          else if (/^42\s*paras$/i.test(t)) el.textContent = `${c.paid_credits} paras`;
+          else if (/^Resets on \d+ \w+ \d{4}$/i.test(t)) el.textContent = `Resets on ${c.reset_date_iso}`;
+          else if (/^Reset Date:/i.test(t)) el.textContent = `Reset Date: ${c.reset_date_iso} (in ${c.days_until_reset}d)`;
         }
       });
 
-      // Studio right-rail Synthesis Ledger
       const freeLeft = document.getElementById('vaani-free-left');
       const paidBal = document.getElementById('vaani-paid-bal');
       if (freeLeft) freeLeft.textContent = c.free_remaining;
       if (paidBal) paidBal.textContent = c.paid_credits;
 
-      // Billing specific counters
       if (location.pathname === '/billing') {
         const paidNum = [...document.querySelectorAll('span, div, p')].find(el => el.children.length === 0 && el.textContent.trim() === '42' && el.parentElement?.textContent.includes('Paragraphs'));
         if (paidNum) paidNum.textContent = String(c.paid_credits);
@@ -98,19 +131,10 @@
   }
   syncCredits();
 
-  // Subtle Anime.js entrance on cards
   if (window.anime && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-    anime({
-      targets: 'main section, main > div > div',
-      opacity: [0.85, 1],
-      translateY: [8, 0],
-      delay: anime.stagger(35),
-      duration: 420,
-      easing: 'easeOutCubic'
-    });
+    anime({ targets: 'main section, main > div > div', opacity: [0.9, 1], translateY: [6, 0], delay: anime.stagger(30), duration: 360, easing: 'easeOutCubic' });
   }
 
-  // 3. Page-Specific Wiring
   const path = location.pathname;
   if (path === '/' || path === '/studio') initStudioPage();
   else if (path === '/voices') initVoicesPage();
@@ -127,7 +151,6 @@
     let selectedLang = 'ory';
     let speechRate = 1.0;
 
-    // Update char / duration / token counter live
     function updateScriptMeta() {
       if (!textarea) return;
       const len = textarea.value.trim().length;
@@ -144,13 +167,8 @@
         }
       });
     }
-    if (textarea) {
-      textarea.addEventListener('input', updateScriptMeta);
-      updateScriptMeta();
-    }
-    if (clearBtn && textarea) {
-      clearBtn.addEventListener('click', () => { textarea.value = ''; updateScriptMeta(); });
-    }
+    if (textarea) { textarea.addEventListener('input', updateScriptMeta); updateScriptMeta(); }
+    if (clearBtn && textarea) clearBtn.addEventListener('click', () => { textarea.value = ''; updateScriptMeta(); });
     if (sampleBtn && textarea) {
       const samples = [
         'ନମସ୍କାର, ମୁଁ Sachin। ଆଜି ଆମେ ଓଡ଼ିଆରେ କଥା ହେଉଛୁ। Vaani ଏବେ ଆପଣଙ୍କ ନିଜ ସ୍ୱରରେ ଓଡ଼ିଆ ପାରାଗ୍ରାଫ୍ ପଢ଼ିପାରିବ ଏବଂ ଆପଣଙ୍କ voice clone କରିପାରିବ। ଧନ୍ୟବାଦ।',
@@ -158,20 +176,31 @@
         'ନମସ୍କାର ଚାଷୀ ଭାଇ, ଧାନ ଫସଲରେ ପୋକ ଲାଗିଥିଲେ ସକାଳ କିମ୍ବା ସନ୍ଧ୍ୟାରେ ନିମ୍ବ ତେଲ ସ୍ପ୍ରେ କରନ୍ତୁ।'
       ];
       let idx = 0;
-      sampleBtn.addEventListener('click', () => {
-        textarea.value = samples[idx++ % samples.length];
-        updateScriptMeta();
-      });
+      sampleBtn.addEventListener('click', () => { textarea.value = samples[idx++ % samples.length]; updateScriptMeta(); });
     }
 
-    // Load real enrolled speakers
-    let speakers = [];
-    try { speakers = await (await fetch('/api/speakers')).json(); } catch (_) {}
-    if (speakers.length && !speakers.some(s => s.id === selectedSpeaker)) {
-      selectedSpeaker = speakers[0].id;
+    let speakers = [], takes = [];
+    try {
+      [speakers, takes] = await Promise.all([
+        fetch('/api/speakers').then(r => r.json()),
+        fetch('/api/takes').then(r => r.json()).catch(() => []),
+      ]);
+    } catch (_) {}
+    if (speakers.length && !speakers.some(s => s.id === selectedSpeaker)) selectedSpeaker = speakers[0].id;
+
+    // Update History (N) badge
+    const histBtn = [...document.querySelectorAll('button')].find(b => b.textContent.includes('History ('));
+    if (histBtn) {
+      const hSpan = [...histBtn.querySelectorAll('span')].find(s => s.textContent.includes('History'));
+      if (hSpan) hSpan.textContent = `History (${takes.length})`;
+      histBtn.onclick = () => {
+        if (!takes.length) return toast('No generated takes yet.');
+        loadTakeIntoPlayer(takes[0].url, takes[0].name, selectedSpeaker, takes[0].sec);
+        toast(`Loaded latest take: ${takes[0].name}`);
+      };
     }
 
-    // Wire right-rail Voice Model card with real enrolled speakers
+    // Wire right-rail Voice Model card
     const voiceHeading = [...document.querySelectorAll('h3, h2, span, div')].find(el => el.children.length === 0 && el.textContent.trim() === 'Voice Model');
     const voiceCard = voiceHeading?.closest('div.rounded-2xl, div.bg-surface-container');
     if (voiceCard && speakers.length) {
@@ -185,12 +214,7 @@
           const descEl = activeBox.querySelector('p, .text-on-surface-variant');
           if (descEl) descEl.textContent = `Enrolled Voice ID: ${cur.id}`;
           const prevBtn = activeBox.querySelector('button');
-          if (prevBtn) {
-            prevBtn.onclick = () => {
-              const a = new Audio(`/enrolled/${encodeURIComponent(cur.id)}.wav`);
-              a.play().catch(() => toast('Reference preview unavailable.'));
-            };
-          }
+          if (prevBtn) prevBtn.onclick = () => new Audio(`/enrolled/${encodeURIComponent(cur.id)}.wav`).play().catch(() => toast('Preview unavailable.'));
         }
         if (quickList) {
           quickList.innerHTML = speakers.map(s => `
@@ -199,15 +223,12 @@
               <span class="min-w-0 flex-1"><span class="block text-sm font-medium truncate">${s.name}</span><span class="block text-xs opacity-75 truncate">${s.id}</span></span>
             </button>
           `).join('');
-          quickList.querySelectorAll('[data-spk]').forEach(b => {
-            b.onclick = () => { selectedSpeaker = b.dataset.spk; renderSpeakerUI(); };
-          });
+          quickList.querySelectorAll('[data-spk]').forEach(b => { b.onclick = () => { selectedSpeaker = b.dataset.spk; renderSpeakerUI(); }; });
         }
       };
       renderSpeakerUI();
     }
 
-    // Wire Language Mode pills
     document.querySelectorAll('button').forEach(b => {
       const t = b.textContent.trim();
       if (t.startsWith('Odia')) b.addEventListener('click', () => { selectedLang = 'ory'; toast('Language: Odia'); });
@@ -216,7 +237,6 @@
       else if (t.startsWith('Mixed')) b.addEventListener('click', () => { selectedLang = 'ory'; toast('Language: Odia + English Mix'); });
     });
 
-    // Wire Speech Rate range slider
     document.querySelectorAll('input[type="range"]').forEach((sl, i) => {
       if (i === 0) {
         sl.min = '0.80'; sl.max = '1.25'; sl.step = '0.05'; sl.value = '1.00';
@@ -224,7 +244,6 @@
       }
     });
 
-    // Tag Synthesis Ledger numbers so syncCredits updates them cleanly
     const ledgerTitle = [...document.querySelectorAll('*')].find(el => el.children.length === 0 && el.textContent.trim() === 'Synthesis Ledger');
     const ledgerCard = ledgerTitle?.closest('div.rounded-2xl, div.bg-surface-container');
     if (ledgerCard) {
@@ -243,7 +262,7 @@
       syncCredits();
     }
 
-    // Wire Generate Odia Audio + Inject 3D GLSL Shader Orb into Neural Voice Synthesis card
+    // 3D GLSL Shader Orb in Neural Voice Synthesis card
     const genBtn = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Generate Odia Audio'));
     const synthCard = genBtn?.closest('div.rounded-2xl, div.bg-surface-container');
     let setOrbActive = () => {};
@@ -251,18 +270,13 @@
       const iconWrap = synthCard.querySelector('.w-12, .rounded-xl, .bg-primary');
       if (iconWrap) {
         iconWrap.innerHTML = '<canvas id="vaani-orb" width="56" height="56" style="width:52px;height:52px;display:block"></canvas>';
-        iconWrap.style.background = 'transparent';
-        iconWrap.style.padding = '0';
+        iconWrap.style.background = 'transparent'; iconWrap.style.padding = '0';
         const canvas = document.getElementById('vaani-orb');
         const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
         renderer.setSize(56, 56, false);
-        const scene = new THREE.Scene();
-        const cam = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+        const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
         cam.position.z = 3.0;
-        const uniforms = {
-          uTime: { value: 0 }, uEnergy: { value: 0.18 },
-          uA: { value: new THREE.Color('#1e2935') }, uB: { value: new THREE.Color('#7895b2') }, uC: { value: new THREE.Color('#a9dfff') }
-        };
+        const uniforms = { uTime: { value: 0 }, uEnergy: { value: 0.18 }, uA: { value: new THREE.Color('#1e2935') }, uB: { value: new THREE.Color('#7895b2') }, uC: { value: new THREE.Color('#a9dfff') } };
         const mat = new THREE.ShaderMaterial({
           uniforms, transparent: true,
           vertexShader: `uniform float uTime, uEnergy; varying vec3 vN, vP; varying float vD;
@@ -291,26 +305,84 @@
       }
     }
 
-    // Wire Generated Audio Player Card
+    // Interactive Real Audio Waveform Player
     const playerTitle = [...document.querySelectorAll('*')].find(el => el.children.length === 0 && el.textContent.includes('Generated Audio'));
     const playerCard = playerTitle?.closest('div.rounded-2xl, div.bg-surface-container');
+    const wfTrack = document.getElementById('waveform-track');
     const audioEl = new Audio();
-    audioEl.addEventListener('play', () => setOrbActive(true));
-    audioEl.addEventListener('pause', () => setOrbActive(false));
-    audioEl.addEventListener('ended', () => setOrbActive(false));
+    let currentPeaks = Array.from({ length: 56 }, (_, i) => 0.22 + 0.55 * Math.abs(Math.sin(i * 0.42)));
+    let currentDur = 0;
+
+    function updatePlayerTimeUI() {
+      const dur = audioEl.duration || currentDur || 0;
+      const cur = audioEl.currentTime || 0;
+      const ratio = dur > 0 ? cur / dur : 0;
+      renderWaveformBars(wfTrack, currentPeaks, ratio);
+      if (playerCard) {
+        const timeEl = [...playerCard.querySelectorAll('span, div')].find(el => el.children.length === 0 && /^\d+:\d{2}\s*\/\s*\d+:\d{2}$/.test(el.textContent.trim()));
+        if (timeEl) timeEl.textContent = `${fmtTime(cur)} / ${fmtTime(dur)}`;
+      }
+    }
+
+    async function loadTakeIntoPlayer(url, label, speakerName, knownSec) {
+      audioEl.src = url;
+      currentDur = knownSec || 0;
+      const { peaks, duration } = await decodeWaveform(url, 56);
+      currentPeaks = peaks;
+      if (duration > 0) currentDur = duration;
+      renderWaveformBars(wfTrack, currentPeaks, 0);
+      if (playerCard) {
+        const titleSpan = [...playerCard.querySelectorAll('span')].find(s => s.textContent.includes('Generated Audio'));
+        if (titleSpan) titleSpan.textContent = `Generated Audio — ${label || 'Odia Cloned Take'}`;
+        const spkSpan = [...playerCard.querySelectorAll('span')].find(s => s.textContent.startsWith('Speaker:'));
+        if (spkSpan) spkSpan.textContent = `Speaker: ${speakerName || selectedSpeaker} • 24kHz Neural WAV`;
+        const ribbon = wfTrack?.previousElementSibling;
+        if (ribbon && currentDur > 0) {
+          const ticks = ribbon.querySelectorAll('span');
+          ticks.forEach((t, idx) => { t.textContent = fmtTime((currentDur * idx) / Math.max(1, ticks.length - 1)); });
+        }
+        const dlBtn = [...playerCard.querySelectorAll('button, a')].find(x => x.textContent.includes('Download WAV'));
+        if (dlBtn) dlBtn.onclick = () => { const a = document.createElement('a'); a.href = url; a.download = label || 'vaani_take.wav'; a.click(); };
+      }
+      updatePlayerTimeUI();
+    }
+
+    if (wfTrack) {
+      wfTrack.addEventListener('click', e => {
+        const dur = audioEl.duration || currentDur;
+        if (!audioEl.src || !dur) return;
+        const r = wfTrack.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+        audioEl.currentTime = ratio * dur;
+        updatePlayerTimeUI();
+      });
+    }
+
+    let rafId = null;
+    function syncPlayLoop() {
+      updatePlayerTimeUI();
+      if (!audioEl.paused && !audioEl.ended) rafId = requestAnimationFrame(syncPlayLoop);
+    }
+    audioEl.addEventListener('play', () => { setOrbActive(true); syncPlayLoop(); });
+    audioEl.addEventListener('pause', () => { setOrbActive(false); cancelAnimationFrame(rafId); updatePlayerTimeUI(); });
+    audioEl.addEventListener('ended', () => { setOrbActive(false); cancelAnimationFrame(rafId); updatePlayerTimeUI(); });
 
     if (playerCard) {
       const playBtn = playerCard.querySelector('button.rounded-full, button.bg-primary');
-      if (playBtn) {
-        playBtn.onclick = () => {
-          if (!audioEl.src) return toast('Generate an audio take first.');
-          audioEl.paused ? audioEl.play() : audioEl.pause();
-        };
-      }
+      if (playBtn) playBtn.onclick = () => { if (!audioEl.src) return toast('Generate an audio take first.'); audioEl.paused ? audioEl.play() : audioEl.pause(); };
       playerCard.querySelectorAll('button').forEach(b => {
         const m = b.textContent.trim().match(/^(\d+(?:\.\d+)?)x$/);
         if (m) b.onclick = () => { audioEl.playbackRate = parseFloat(m[1]); toast(`Playback speed ${m[1]}x`); };
       });
+      const regenBtn = [...playerCard.querySelectorAll('button')].find(b => b.textContent.includes('Regenerate Nuance'));
+      if (regenBtn && genBtn) regenBtn.onclick = () => genBtn.click();
+    }
+
+    // Auto-load the latest real generated take on startup
+    if (takes.length) {
+      loadTakeIntoPlayer(takes[0].url, takes[0].name, selectedSpeaker, takes[0].sec);
+    } else {
+      renderWaveformBars(wfTrack, currentPeaks, 0);
     }
 
     if (genBtn && textarea) {
@@ -323,30 +395,14 @@
         setOrbActive(true);
         try {
           const r = await fetch('/api/generate', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              speaker: selectedSpeaker,
-              text,
-              language: selectedLang,
-              speed: speechRate,
-              brand_safe: true,
-            })
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ speaker: selectedSpeaker, text, language: selectedLang, speed: speechRate, brand_safe: true, seed: -1 })
           });
           const d = await r.json();
           if (d.credits) syncCredits();
           if (d.error) throw new Error(d.error);
-          audioEl.src = d.audio_url;
+          await loadTakeIntoPlayer(d.audio_url, `vaani_${selectedSpeaker}.wav`, selectedSpeaker, d.sec);
           audioEl.play().catch(() => {});
-          if (playerCard) {
-            const dlBtn = [...playerCard.querySelectorAll('button, a')].find(x => x.textContent.includes('Download WAV'));
-            if (dlBtn) {
-              dlBtn.onclick = () => {
-                const a = document.createElement('a');
-                a.href = d.audio_url; a.download = `vaani_${selectedSpeaker}.wav`; a.click();
-              };
-            }
-          }
           toast(`Generated ${d.sec}s Odia audio in ${d.took}s.`);
         } catch (err) {
           toast(err.message || 'Generation failed', true);
@@ -364,7 +420,6 @@
     let speakers = [];
     try { speakers = await (await fetch('/api/speakers')).json(); } catch (_) {}
 
-    // Wire Test in Studio + preview on existing cards or render enrolled speakers
     const grid = [...document.querySelectorAll('div')].find(d => d.className.includes('grid') && d.textContent.includes('Jogesh') && d.textContent.includes('Debashis'));
     if (grid && speakers.length) {
       grid.innerHTML = speakers.map(s => `
@@ -388,13 +443,11 @@
       });
     }
 
-    // Wire Mic Recording + Upload + Consent + Enroll
     let recWavB64 = null, rec = null;
     const recBtn = [...document.querySelectorAll('button')].find(b => b.querySelector('.material-symbols-outlined')?.textContent.trim() === 'mic');
     const saveBtn = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Save Consent'));
     const nameInput = document.querySelector('input[type="text"]');
     const uploadBtn = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Upload Audio'));
-
     const b64 = u8 => { let bin = ''; for (let i = 0; i < u8.length; i += 8192) bin += String.fromCharCode(...u8.subarray(i, i + 8192)); return btoa(bin); };
 
     if (uploadBtn) {
@@ -503,19 +556,49 @@
       ]);
       const add20 = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Add ₹20'));
       if (add20) add20.onclick = () => { location.href = '/billing'; };
-      if (takes.length) {
-        const listWrap = [...document.querySelectorAll('*')].find(el => el.children.length === 0 && el.textContent.includes('Recent Voiceover Proofs'))?.closest('div.flex-col, div.space-y-4');
-        if (listWrap) {
-          const rows = listWrap.querySelectorAll('.rounded-2xl');
-          takes.slice(0, rows.length).forEach((t, i) => {
-            const titleEl = rows[i].querySelector('h4, .font-semibold');
-            if (titleEl) titleEl.textContent = t.name;
-            const playB = rows[i].querySelector('button.rounded-full');
-            if (playB) playB.onclick = () => new Audio(t.url).play();
-            const wavB = [...rows[i].querySelectorAll('button, a')].find(x => x.textContent.includes('WAV'));
-            if (wavB) wavB.onclick = () => { const a = document.createElement('a'); a.href = t.url; a.download = t.name; a.click(); };
-          });
+
+      // Populate real Saved Voice Profiles in right rail
+      const savedTitle = [...document.querySelectorAll('*')].find(el => el.children.length === 0 && el.textContent.trim() === 'Saved Voice Profiles');
+      const savedCard = savedTitle?.closest('div.rounded-2xl, div.bg-surface-container');
+      if (savedCard && speakers.length) {
+        const rowsWrap = savedCard.querySelector('.flex.flex-col.gap-2, .space-y-2, .flex.flex-col.gap-space-sm');
+        if (rowsWrap) {
+          rowsWrap.innerHTML = speakers.map(s => `
+            <a href="/studio?speaker=${encodeURIComponent(s.id)}" class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container-high transition-colors">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center text-xs font-semibold shrink-0">${s.name.slice(0,2).toUpperCase()}</span>
+                <div class="min-w-0">
+                  <div class="text-sm font-medium text-on-surface truncate">${s.name}</div>
+                  <div class="text-xs text-on-surface-variant truncate">${s.id}</div>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-secondary-container/60 text-on-secondary-container text-[11px] font-semibold shrink-0">Ready</span>
+            </a>
+          `).join('');
         }
+      }
+
+      // Populate Recent Voiceover Proofs with real takes & real waveforms
+      const proofsTitle = [...document.querySelectorAll('*')].find(el => el.children.length === 0 && el.textContent.includes('Recent Voiceover Proofs'));
+      const proofsCol = proofsTitle?.closest('div.flex-col, div.space-y-4, section');
+      if (proofsCol && takes.length) {
+        const countBadge = [...proofsCol.querySelectorAll('span')].find(s => /renders today/i.test(s.textContent));
+        if (countBadge) countBadge.textContent = `${takes.length} takes saved`;
+        const cards = proofsCol.querySelectorAll('.rounded-2xl');
+        takes.slice(0, cards.length).forEach(async (t, i) => {
+          const card = cards[i];
+          const titleEl = card.querySelector('.font-headline-sm, h4, .font-semibold');
+          if (titleEl) titleEl.textContent = t.name;
+          const agoEl = [...card.querySelectorAll('span')].find(s => /Rendered|Completed/i.test(s.textContent));
+          if (agoEl) agoEl.textContent = t.ago || 'Saved locally';
+          const durEl = [...card.querySelectorAll('span')].find(s => /\d+:\d{2}\s*\//.test(s.textContent));
+          if (durEl) durEl.textContent = `0:00 / ${fmtTime(t.sec)}`;
+          const a = new Audio(t.url);
+          const playB = card.querySelector('button.rounded-full');
+          if (playB) playB.onclick = () => { a.paused ? a.play() : a.pause(); };
+          const wavB = [...card.querySelectorAll('button, a')].find(x => x.textContent.includes('WAV'));
+          if (wavB) wavB.onclick = () => { const dl = document.createElement('a'); dl.href = t.url; dl.download = t.name; dl.click(); };
+        });
       }
     } catch (_) {}
   }

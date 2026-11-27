@@ -929,7 +929,19 @@ _UI_ROUTES = {
 def _list_takes() -> list[dict]:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     files = sorted(OUT_DIR.glob("take_*.wav"), key=lambda p: p.stat().st_mtime, reverse=True)[:12]
-    return [{"name": f.name, "url": f"/takes/{f.name}"} for f in files]
+    now = time.time()
+    out = []
+    for f in files:
+        sec = 0.0
+        try:
+            info = sf.info(str(f))
+            sec = round(info.duration, 2)
+        except Exception:
+            pass
+        age_m = max(0, int((now - f.stat().st_mtime) // 60))
+        ago = f"{age_m}m ago" if age_m < 60 else f"{age_m // 60}h ago"
+        out.append({"name": f.name, "url": f"/takes/{f.name}", "sec": sec, "ago": ago})
+    return out
 
 
 class StudioHandler(http.server.BaseHTTPRequestHandler):
