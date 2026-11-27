@@ -53,6 +53,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
@@ -393,8 +394,36 @@ fun DictationPlayground(s: AppState) {
 }
 
 @Composable
+fun AccessibilityDisclosureDialog(onAccept: () -> Unit, onDismiss: () -> Unit) {
+    Dialog(onDismissRequest = onDismiss) {
+        Group(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                T("Accessibility Permission Disclosure", 18, FontWeight.SemiBold)
+                T(
+                    "Vaani uses Android's AccessibilityService API solely to detect when a text field is focused, display the floating dictation button, and insert your dictated speech into that field.",
+                    14, c = C.text2, line = 20
+                )
+                T(
+                    "• Only checks whether the active field is editable (passwords are always ignored).\n• Speech recognition runs locally on your phone.\n• No screen content or audio is collected, stored off-device, or shared.",
+                    13, c = C.text2, line = 19
+                )
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
+                    PillButton("Decline", primary = false, small = true, onClick = onDismiss)
+                    PillButton("Accept & Open", small = true, onClick = onAccept)
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun HistoryScreen(s: AppState) {
     val ctx = LocalContext.current
+    var showDisclosure by remember { mutableStateOf(false) }
+    if (showDisclosure) AccessibilityDisclosureDialog(
+        onAccept = { showDisclosure = false; ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+        onDismiss = { showDisclosure = false }
+    )
     val shown = s.history.filter { s.query.isBlank() || it.text.contains(s.query, ignoreCase = true) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
         item { Title("History", "Everything you dictated. Tap one to copy it.") }
@@ -404,7 +433,7 @@ fun HistoryScreen(s: AppState) {
                 Column(Modifier.padding(16.dp)) {
                     T("Turn on the Vaani button", 17, FontWeight.SemiBold)
                     T("It shows a small button next to any text box. Android asks you to allow it once.", 14, c = C.text2, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
-                    PillButton("Open accessibility settings", small = true) { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                    PillButton("Open accessibility settings", small = true) { showDisclosure = true }
                 }
             }
         }
@@ -558,7 +587,12 @@ fun SettingsScreen(s: AppState) {
         item {
             Group(Modifier.padding(horizontal = 16.dp)) {
                 SettingRow("Vaani button", if (s.serviceOn) "On" else "Off", s.serviceOn) {
-                    if (!s.serviceOn) PillButton("Turn on", small = true) { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                    var showSettingsDisclosure by remember { mutableStateOf(false) }
+                    if (showSettingsDisclosure) AccessibilityDisclosureDialog(
+                        onAccept = { showSettingsDisclosure = false; ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+                        onDismiss = { showSettingsDisclosure = false }
+                    )
+                    if (!s.serviceOn) PillButton("Turn on", small = true) { showSettingsDisclosure = true }
                 }
                 Sep()
                 SettingRow("Microphone", if (s.micOk) "Allowed" else "Not allowed yet", s.micOk) {
@@ -567,14 +601,7 @@ fun SettingsScreen(s: AppState) {
                 Sep()
                 SettingRow("Background battery", if (s.batteryOk) "Unrestricted" else "Optimized (may sleep)", s.batteryOk) {
                     if (!s.batteryOk) PillButton("Keep alive", small = true) {
-                        runCatching {
-                            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                                data = Uri.parse("package:${ctx.packageName}")
-                            }
-                            ctx.startActivity(intent)
-                        }.onFailure {
-                            ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-                        }
+                        ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                     }
                 }
             }
@@ -610,9 +637,14 @@ fun SettingsScreen(s: AppState) {
         item { SectionLabel("Privacy") }
         item {
             Group(Modifier.padding(horizontal = 16.dp)) {
-                T("Speech is recognised on this phone. The only time Vaani uses the internet is when you tap Download on a model. " +
-                    "The accessibility permission is used to notice a focused text box and to type your words; nothing on your screen is stored or sent.",
-                    14, c = C.text2, modifier = Modifier.padding(16.dp), line = 21)
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    T("Speech is recognised on this phone. The only time Vaani uses the internet is when you tap Download on a model. " +
+                        "The accessibility permission is used to notice a focused text box and to type your words; nothing on your screen is stored or sent.",
+                        14, c = C.text2, line = 21)
+                    PillButton("Privacy Policy", primary = false, small = true) {
+                        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://sachin1724.github.io/Vaani/android.html")))
+                    }
+                }
             }
         }
     }

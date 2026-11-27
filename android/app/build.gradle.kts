@@ -13,11 +13,11 @@ val signing = Properties().apply {
 
 android {
     namespace = "app.vaani"
-    compileSdk = 34
+    compileSdk = 35
     defaultConfig {
         applicationId = "app.vaani"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 35
         versionCode = 5
         versionName = "0.3.0-beta"
         ndk { abiFilters += "arm64-v8a" }   // the speech runtime ships for 64-bit ARM phones only
