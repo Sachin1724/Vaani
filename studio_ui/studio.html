@@ -1,7 +1,10 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/>
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
 <style>@layer base { html, body { margin: 0; padding: 0; } body { overscroll-behavior: none; } main > :first-child { margin-top: 0 !important; } main > :last-child { margin-bottom: 0 !important; } } ::-webkit-scrollbar { display: none; }</style><link rel="stylesheet" href="/ui/studio.css"/>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Oriya:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style id="vaani-local-fonts">
   @font-face {
     font-family: "Material Symbols Outlined";
@@ -10,25 +13,6 @@
     font-display: swap;
     src: url(/ui/material-symbols.woff2) format("woff2");
   }
-  .material-symbols-outlined {
-    font-family: "Material Symbols Outlined" !important;
-    font-weight: normal;
-    font-style: normal;
-    font-size: 22px;
-    line-height: 1;
-    letter-spacing: normal;
-    text-transform: none;
-    display: inline-block;
-    white-space: nowrap;
-    word-wrap: normal;
-    direction: ltr;
-    -webkit-font-smoothing: antialiased;
-    font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
-  }
-</style><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"></script><link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Oriya:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style id="vaani-font-fix">
   html, body, button, input, select, textarea {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Geist", "Inter", "Noto Sans Oriya", system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -36,12 +20,17 @@
   }
   .material-symbols-outlined {
     font-family: "Material Symbols Outlined" !important;
+    font-weight: normal; font-style: normal; font-size: 22px; line-height: 1;
+    letter-spacing: normal; text-transform: none; display: inline-block;
+    white-space: nowrap; word-wrap: normal; direction: ltr;
+    -webkit-font-smoothing: antialiased;
+    font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
   }
-  code, pre, .font-mono {
-    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace !important;
-  }
+  code, pre, .font-mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace !important; }
 </style>
-</head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-low z-50 flex flex-col justify-between py-space-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col gap-space-md"><div class="px-space-lg flex items-center gap-space-sm"><span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Vocal Navigation</span></div><nav class="flex flex-col gap-space-xs px-space-md" data-active-classes="bg-primary text-on-primary font-medium shadow-sm"><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="overview" href="#"><span class="material-symbols-outlined text-[20px]">dashboard</span><span>Overview</span></a><a aria-current="page" class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg transition-colors bg-primary text-on-primary font-medium shadow-sm" data-path="voice-studio" href="#"><span class="material-symbols-outlined text-[20px]">graphic_eq</span><span>Voice Studio</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="my-voices" href="#"><span class="material-symbols-outlined text-[20px]">record_voice_over</span><span>My Voices</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="projects" href="#"><span class="material-symbols-outlined text-[20px]">folder</span><span>Projects</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="voice-library" href="#"><span class="material-symbols-outlined text-[20px]">grid_view</span><span>Voice Library</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="usage-and-billing" href="#"><span class="material-symbols-outlined text-[20px]">credit_card</span><span>Usage &amp; Billing</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="api-and-developers" href="#"><span class="material-symbols-outlined text-[20px]">code</span><span>API &amp; Developers</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="settings" href="#"><span class="material-symbols-outlined text-[20px]">tune</span><span>Settings</span></a></nav></div><div class="px-space-md mt-auto"><div class="bg-surface-container rounded-xl p-space-md flex flex-col gap-space-sm"><div class="flex items-center justify-between"><span class="font-label-sm text-label-sm font-semibold text-on-surface">Free Quota</span><span class="font-label-sm text-label-sm text-on-surface-variant">4/5 used</span></div><div class="w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden"><div class="h-full bg-secondary w-4/5 rounded-full"></div></div><p class="font-body-sm text-body-sm text-on-surface-variant">Resets in 12 days</p><button class="w-full mt-space-xs py-space-sm px-space-md bg-primary text-on-primary font-label-md text-label-md font-medium rounded-lg hover:bg-primary-container hover:text-on-primary-container transition-colors flex items-center justify-center gap-space-xs"><span class="material-symbols-outlined text-[16px]">bolt</span>Get Credits</button></div></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-surface/85 backdrop-blur-xl z-40 px-space-lg flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm"><img alt="Vaani Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrAzNlnCjMm3iIPVQGbfkE0q38lk2rjNbJhX2pXLFryatRGG1Ilasmnene6MfkUwpfhifLqrQXvXrYPjgTjz7EXZ4_enAlzrXNIMyKNPmQU4dZ51D4mfk04WkfVyILnXveFYhQlg7deu2Pbom3me2qn0nhPk2dYACWh2PnfuD3U-QU4DFeSWlLK3jjsr-pW8px5Zne7Kkw6qYEMnMbSIZV130exIwXKtlDXs9lLQJPr8"/><span class="font-headline-sm text-headline-sm font-semibold tracking-tight text-primary">Vaani</span></div><div class="flex items-center gap-space-xs bg-surface-container-low px-space-md py-space-xs rounded-lg cursor-pointer hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[18px] text-secondary">business_center</span><span class="font-label-md text-label-md text-on-surface font-medium">Bhubaneswar Creative Studio</span><span class="material-symbols-outlined text-[18px] text-on-surface-variant">unfold_more</span></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs px-space-sm py-1 rounded-full bg-secondary-container/40 text-on-secondary-container"><span class="material-symbols-outlined text-[16px] text-secondary">auto_awesome</span><span class="font-label-sm text-label-sm font-semibold">MIRA AI Active</span></div><button aria-label="Notifications" class="p-space-xs rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors relative"><span class="material-symbols-outlined">notifications</span><span class="absolute top-1 right-1 w-2 h-2 bg-error rounded-full"></span></button><button class="flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors font-label-md text-label-md"><span class="material-symbols-outlined text-[18px]">help_outline</span><span>Docs &amp; Help</span></button><div class="flex items-center gap-space-sm pl-space-sm ml-space-xs"><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBwU52DQLcgUGdExcNfRkFpQdw8lJaeu6wpQy8m0aHX90Y7Fd2RFbwlKut9XNAlGA6WpICKr-Vjn_JrPaeTltvgHTuX22SaRGutkM7PUdl9sU09p7tlHqLw04Icc_fpwt9BKZjyyWHV2ZNLliOLFq5kMGYFq8j93Ji04HINdDtVD6KS4wUrpRjkNXDoXyjyIHSfu4lj4JhgzyIAEZJdQrCl0cMfylqd5cE8NrcSDcQ"/><div class="flex flex-col text-left"><span class="font-label-md text-label-md font-semibold text-on-surface leading-tight">Debashis Dash</span><span class="font-label-sm text-label-sm text-secondary font-medium leading-tight">Creator Pro</span></div></div></div></header><main class="w-full pt-16 bg-surface min-h-screen"><div class="flex flex-col w-full">
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"></script>
+</head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased selection:bg-primary/30 selection:text-primary"><aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-low border-r border-outline-variant/60 z-50 flex flex-col justify-between py-space-md shadow-2xl"><div class="flex flex-col gap-space-md"><div class="px-space-lg flex items-center gap-space-sm"><span class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold">Vocal Navigation</span></div><nav class="flex flex-col gap-space-xs px-space-md" data-active-classes="bg-primary text-on-primary font-medium shadow-sm"><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="overview" href="#"><span class="material-symbols-outlined text-[20px]">dashboard</span><span>Overview</span></a><a aria-current="page" class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg transition-colors bg-primary text-on-primary font-medium shadow-lg shadow-primary/20" data-path="voice-studio" href="#"><span class="material-symbols-outlined text-[20px]">graphic_eq</span><span>Voice Studio</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="my-voices" href="#"><span class="material-symbols-outlined text-[20px]">record_voice_over</span><span>My Voices</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="projects" href="#"><span class="material-symbols-outlined text-[20px]">folder</span><span>Projects</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="voice-library" href="#"><span class="material-symbols-outlined text-[20px]">grid_view</span><span>Voice Library</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="usage-and-billing" href="#"><span class="material-symbols-outlined text-[20px]">credit_card</span><span>Usage &amp; Billing</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="api-and-developers" href="#"><span class="material-symbols-outlined text-[20px]">code</span><span>API &amp; Developers</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="settings" href="#"><span class="material-symbols-outlined text-[20px]">tune</span><span>Settings</span></a></nav></div><div class="px-space-md mt-auto"><div class="bg-surface-container border border-outline-variant/60 rounded-xl p-space-md flex flex-col gap-space-sm shadow-md"><div class="flex items-center justify-between"><span class="font-label-sm text-label-sm font-semibold text-on-surface">Free Quota</span><span class="font-label-sm text-label-sm text-on-surface-variant">4/5 used</span></div><div class="w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden"><div class="h-full bg-secondary w-4/5 rounded-full shadow-[0_0_8px_rgba(255,185,95,0.6)]"></div></div><p class="font-body-sm text-body-sm text-outline">Resets in 12 days</p><button class="w-full mt-space-xs py-space-sm px-space-md bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md font-semibold rounded-lg shadow-md hover:shadow-cyan-500/20 transition-all flex items-center justify-center gap-space-xs"><span class="material-symbols-outlined text-[16px]">bolt</span>Get Credits</button></div></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-surface-container-low/80 backdrop-blur-xl border-b border-outline-variant/50 z-40 px-space-lg flex items-center justify-between"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm"><img alt="Vaani Logo" class="h-8 w-auto object-contain drop-shadow-[0_0_12px_rgba(6,182,212,0.4)]" src="https://lh3.googleusercontent.com/aida/ALJJyrAzNlnCjMm3iIPVQGbfkE0q38lk2rjNbJhX2pXLFryatRGG1Ilasmnene6MfkUwpfhifLqrQXvXrYPjgTjz7EXZ4_enAlzrXNIMyKNPmQU4dZ51D4mfk04WkfVyILnXveFYhQlg7deu2Pbom3me2qn0nhPk2dYACWh2PnfuD3U-QU4DFeSWlLK3jjsr-pW8px5Zne7Kkw6qYEMnMbSIZV130exIwXKtlDXs9lLQJPr8"/><span class="font-headline-sm text-headline-sm font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-primary to-tertiary">Vaani</span></div><div class="flex items-center gap-space-xs bg-surface-container px-space-md py-space-xs rounded-lg border border-outline-variant/60 cursor-pointer hover:bg-surface-container-high transition-colors"><span class="material-symbols-outlined text-[18px] text-secondary">business_center</span><span class="font-label-md text-label-md text-on-surface font-medium">Bhubaneswar Creative Studio</span><span class="material-symbols-outlined text-[18px] text-outline">unfold_more</span></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs px-space-sm py-1 rounded-full bg-secondary-container/20 border border-secondary/30 text-secondary"><span class="material-symbols-outlined text-[16px] text-secondary">auto_awesome</span><span class="font-label-sm text-label-sm font-semibold">MIRA AI Active</span></div><button aria-label="Notifications" class="p-space-xs rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors relative"><span class="material-symbols-outlined">notifications</span><span class="absolute top-1 right-1 w-2 h-2 bg-error rounded-full ring-2 ring-surface-container-low"></span></button><button class="flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors font-label-md text-label-md"><span class="material-symbols-outlined text-[18px]">help_outline</span><span>Docs &amp; Help</span></button><div class="flex items-center gap-space-sm pl-space-sm ml-space-xs border-l border-outline-variant/60"><img alt="Profile" class="w-8 h-8 rounded-full object-cover ring-2 ring-primary/40" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBwU52DQLcgUGdExcNfRkFpQdw8lJaeu6wpQy8m0aHX90Y7Fd2RFbwlKut9XNAlGA6WpICKr-Vjn_JrPaeTltvgHTuX22SaRGutkM7PUdl9sU09p7tlHqLw04Icc_fpwt9BKZjyyWHV2ZNLliOLFq5kMGYFq8j93Ji04HINdDtVD6KS4wUrpRjkNXDoXyjyIHSfu4lj4JhgzyIAEZJdQrCl0cMfylqd5cE8NrcSDcQ"/><div class="flex flex-col text-left"><span class="font-label-md text-label-md font-semibold text-on-surface leading-tight">Debashis Dash</span><span class="font-label-sm text-label-sm text-secondary font-medium leading-tight">Creator Pro</span></div></div></div></header><main class="w-full pt-16 bg-surface min-h-screen"><div class="flex flex-col w-full">
 <div class="p-space-lg max-w-[1720px] mx-auto w-full flex flex-col gap-space-lg">
 <!-- Top Breadcrumb & Status Deck -->
 <header class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md pb-space-xs">
@@ -49,10 +38,10 @@
 <div class="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm">
 <span>Studio</span>
 <span class="material-symbols-outlined text-[14px]">chevron_right</span>
-<span class="text-secondary font-medium">Synthesizer Workspace</span>
+<span class="text-primary font-medium">Synthesizer Workspace</span>
 </div>
 <div class="flex items-center gap-space-sm">
-<input aria-label="Project Title" class="font-headline-md text-headline-md text-on-surface bg-transparent hover:bg-surface-container/60 focus:bg-surface-container px-space-xs py-0.5 rounded-lg focus:outline-none transition-colors w-full max-w-md tracking-tight" id="project-name-input" type="text" value="Untitled Odia Project #104"/>
+<input aria-label="Project Title" class="font-headline-md text-headline-md text-on-surface bg-transparent hover:bg-surface-container/60 focus:bg-surface-container px-space-xs py-0.5 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary/50 transition-colors w-full max-w-md tracking-tight font-semibold" id="project-name-input" type="text" value="Untitled Odia Project #104"/>
 <button class="p-1 rounded text-on-surface-variant hover:text-on-surface" title="Rename Project">
 <span class="material-symbols-outlined text-[18px]">edit</span>
 </button>
@@ -60,26 +49,26 @@
 </div>
 <!-- Right System Health & Session Controls -->
 <div class="flex flex-wrap items-center gap-space-sm">
-<div class="flex items-center gap-space-xs bg-surface-container px-space-md py-1.5 rounded-full shadow-sm">
-<span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
+<div class="flex items-center gap-space-xs bg-surface-container border border-outline-variant/60 px-space-md py-1.5 rounded-full shadow-sm">
+<span class="w-2 h-2 rounded-full bg-secondary shadow-[0_0_8px_rgba(255,185,95,0.8)] animate-pulse"></span>
 <span class="font-label-sm text-label-sm text-on-surface font-semibold tracking-wide">RTX-Alpha Connected</span>
 <span class="text-outline-variant">|</span>
 <span class="font-label-sm text-label-sm text-on-surface-variant">WebSocket Sync</span>
 </div>
-<div class="hidden xl:flex items-center gap-1.5 bg-surface-container-low px-space-md py-1.5 rounded-full text-secondary">
+<div class="hidden xl:flex items-center gap-1.5 bg-surface-container-low border border-secondary/30 px-space-md py-1.5 rounded-full text-secondary">
 <span class="material-symbols-outlined text-[16px]">verified_user</span>
 <span class="font-label-sm text-label-sm font-medium">Zero-deduction guarantee</span>
 </div>
 <div class="flex items-center gap-1">
-<button class="px-space-md py-2 rounded-lg bg-surface-container text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors flex items-center gap-1 shadow-sm">
+<button class="px-space-md py-2 rounded-lg bg-surface-container border border-outline-variant/60 text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors flex items-center gap-1 shadow-sm">
 <span class="material-symbols-outlined text-[18px]">history</span>
 <span>History (3)</span>
 </button>
-<button class="px-space-md py-2 rounded-lg bg-surface-container text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors flex items-center gap-1 shadow-sm" id="clear-btn">
+<button class="px-space-md py-2 rounded-lg bg-surface-container border border-outline-variant/60 text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors flex items-center gap-1 shadow-sm" id="clear-btn">
 <span class="material-symbols-outlined text-[18px]">ink_eraser</span>
 <span>Clear</span>
 </button>
-<button class="px-space-md py-2 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container transition-colors flex items-center gap-1.5 shadow-sm">
+<button class="px-space-md py-2 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-semibold hover:bg-primary-container transition-all flex items-center gap-1.5 shadow-md shadow-primary/20">
 <span class="material-symbols-outlined text-[18px]">bookmark</span>
 <span>Save Project</span>
 </button>
@@ -91,16 +80,16 @@
 <!-- ================= LEFT COLUMN: Script & Waveform Engine (8 Cols) ================= -->
 <section class="lg:col-span-8 flex flex-col gap-space-lg min-w-0">
 <!-- Script Editor Card -->
-<div class="bg-surface-container rounded-2xl p-space-lg shadow-sm flex flex-col gap-space-md relative overflow-hidden">
+<div class="bg-surface-container border border-outline-variant/70 rounded-2xl p-space-lg shadow-xl flex flex-col gap-space-md relative overflow-hidden">
 <!-- Ambient subtle watermark badge -->
-<div class="absolute right-4 -top-8 text-on-surface-variant/5 text-[140px] font-headline-lg select-none pointer-events-none font-bold">
+<div class="absolute right-4 -top-8 text-on-surface-variant/[0.04] text-[140px] font-headline-lg select-none pointer-events-none font-bold">
             ଓଡ଼ି
           </div>
 <!-- Header Toolbar Tabs -->
 <div class="flex flex-wrap items-center justify-between gap-space-sm pb-space-xs">
-<div class="flex items-center gap-1 bg-surface-container-low p-1 rounded-xl">
-<button class="px-space-md py-1.5 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md font-semibold shadow-xs flex items-center gap-1.5">
-<span class="material-symbols-outlined text-[16px]">edit_note</span>
+<div class="flex items-center gap-1 bg-surface-container-low p-1 rounded-xl border border-outline-variant/50">
+<button class="px-space-md py-1.5 rounded-lg bg-surface-container-high border border-outline-variant/60 text-on-surface font-label-md text-label-md font-semibold shadow-xs flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-primary">edit_note</span>
 <span>Editor</span>
 </button>
 <button class="px-space-md py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors flex items-center gap-1.5">
@@ -113,46 +102,46 @@
 </button>
 </div>
 <div class="flex items-center gap-2">
-<button class="px-space-md py-1.5 rounded-lg bg-secondary-container/40 text-on-secondary-container hover:bg-secondary-container/70 font-label-md text-label-md font-semibold transition-all flex items-center gap-1.5 shadow-xs" id="mira-polish-btn">
+<button class="px-space-md py-1.5 rounded-lg bg-surface-container-high border border-primary/40 text-primary hover:bg-primary/10 font-label-md text-label-md font-semibold transition-all flex items-center gap-1.5 shadow-sm" id="mira-polish-btn">
 <span class="material-symbols-outlined text-[16px] text-secondary">auto_awesome</span>
 <span>MIRA Polish Script</span>
 </button>
 </div>
 </div>
 <!-- Rich Textarea Canvas -->
-<div class="relative bg-surface-container-lowest rounded-xl p-space-md shadow-inner">
-<textarea class="w-full bg-transparent resize-none text-on-surface font-body-lg text-body-lg leading-relaxed focus:outline-none placeholder:text-outline-variant" id="odia-script-input" placeholder="Type, paste, or load authentic Odia script or multi-dialect phrases here..." rows="6">ଓଡ଼ିଶାର ସମୃଦ୍ଧ ସଂସ୍କୃତି ଓ ପରମ୍ପରା ଆମ ସମସ୍ତଙ୍କ ପାଇଁ ଗର୍ବର ବିଷୟ। ଆଜିର ଡିଜିଟାଲ ଯୁଗରେ ଆମ ମାତୃଭାଷାକୁ ନୂତନ ପ୍ରଯୁକ୍ତିବିଦ୍ୟା ସହିତ ଯୋଡ଼ିବା ଆମର ମୁଖ୍ୟ ଉଦ୍ଦେଶ୍ୟ।</textarea>
+<div class="relative bg-surface-container-lowest border border-outline-variant/70 rounded-xl p-space-md shadow-inner">
+<textarea class="w-full bg-transparent resize-none text-on-surface font-body-lg text-body-lg leading-relaxed focus:outline-none placeholder:text-outline/60" id="odia-script-input" placeholder="Type, paste, or load authentic Odia script or multi-dialect phrases here..." rows="6">ଓଡ଼ିଶାର ସମୃଦ୍ଧ ସଂସ୍କୃତି ଓ ପରମ୍ପରା ଆମ ସମସ୍ତଙ୍କ ପାଇଁ ଗର୍ବର ବିଷୟ। ଆଜିର ଡିଜିଟାଲ ଯୁଗରେ ଆମ ମାତୃଭାଷାକୁ ନୂତନ ପ୍ରଯୁକ୍ତିବିଦ୍ୟା ସହିତ ଯୋଡ଼ିବା ଆମର ମୁଖ୍ୟ ଉଦ୍ଦେଶ୍ୟ।</textarea>
 <!-- Quick Floating Linguistic Shortcuts -->
-<div class="flex items-center gap-1 pt-space-xs text-on-surface-variant font-label-sm text-label-sm">
+<div class="flex items-center gap-1 pt-space-xs text-on-surface-variant font-label-sm text-label-sm flex-wrap">
 <span class="uppercase tracking-wider font-semibold text-outline">Quick Symbols:</span>
-<button class="px-2 py-0.5 rounded bg-surface-container-high hover:bg-secondary hover:text-on-secondary transition-colors" onclick="insertSymbol('।')">। (Purna Chheda)</button>
-<button class="px-2 py-0.5 rounded bg-surface-container-high hover:bg-secondary hover:text-on-secondary transition-colors" onclick="insertSymbol('଼')">଼ (Nukta)</button>
-<button class="px-2 py-0.5 rounded bg-surface-container-high hover:bg-secondary hover:text-on-secondary transition-colors" onclick="insertSymbol('ଁ')">ଁ (Candrabindu)</button>
-<button class="px-2 py-0.5 rounded bg-surface-container-high hover:bg-secondary hover:text-on-secondary transition-colors" onclick="insertSymbol('ଂ')">ଂ (Anusvara)</button>
+<button class="px-2 py-0.5 rounded bg-surface-container-high border border-outline-variant/60 hover:bg-primary/20 hover:text-primary hover:border-primary/50 text-on-surface transition-colors" onclick="insertSymbol('।')">। (Purna Chheda)</button>
+<button class="px-2 py-0.5 rounded bg-surface-container-high border border-outline-variant/60 hover:bg-primary/20 hover:text-primary hover:border-primary/50 text-on-surface transition-colors" onclick="insertSymbol('଼')">଼ (Nukta)</button>
+<button class="px-2 py-0.5 rounded bg-surface-container-high border border-outline-variant/60 hover:bg-primary/20 hover:text-primary hover:border-primary/50 text-on-surface transition-colors" onclick="insertSymbol('ଁ')">ଁ (Candrabindu)</button>
+<button class="px-2 py-0.5 rounded bg-surface-container-high border border-outline-variant/60 hover:bg-primary/20 hover:text-primary hover:border-primary/50 text-on-surface transition-colors" onclick="insertSymbol('ଂ')">ଂ (Anusvara)</button>
 </div>
 </div>
 <!-- Script Status Footer Metadata Bar -->
 <div class="flex flex-wrap items-center justify-between gap-space-md pt-space-xs text-on-surface-variant font-label-md text-label-md">
 <div class="flex items-center gap-space-md">
 <div class="flex items-center gap-2">
-<span class="material-symbols-outlined text-[18px] text-secondary">translate</span>
+<span class="material-symbols-outlined text-[18px] text-primary">translate</span>
 <span class="font-semibold text-on-surface">Odia (Native Utkal Script)</span>
 </div>
 <span class="text-outline-variant">•</span>
 <div class="flex items-center gap-1.5">
-<span class="material-symbols-outlined text-[18px]">timelapse</span>
+<span class="material-symbols-outlined text-[18px] text-outline">timelapse</span>
 <span id="speech-estimate">~14 seconds duration</span>
 </div>
 <span class="text-outline-variant">•</span>
 <div class="flex items-center gap-1.5">
-<span class="material-symbols-outlined text-[18px]">graphic_eq</span>
+<span class="material-symbols-outlined text-[18px] text-outline">graphic_eq</span>
 <span id="token-estimate">48 phonetic tokens</span>
 </div>
 </div>
 <!-- Character Gauge -->
 <div class="flex items-center gap-space-sm min-w-[200px]">
 <div class="w-24 h-2 bg-surface-container-highest rounded-full overflow-hidden">
-<div class="h-full bg-secondary transition-all rounded-full" id="char-meter" style="width: 12%;"></div>
+<div class="h-full bg-primary shadow-[0_0_6px_rgba(6,182,212,0.8)] transition-all rounded-full" id="char-meter" style="width: 12%;"></div>
 </div>
 <span class="font-semibold text-on-surface" id="char-count">178</span>
 <span class="text-outline">/ 1,500 chars</span>
@@ -160,29 +149,29 @@
 </div>
 </div>
 <!-- Synthesis Execution Deck -->
-<div class="flex flex-col sm:flex-row items-center justify-between gap-space-md bg-surface-container-high/80 rounded-2xl p-space-md shadow-sm">
+<div class="flex flex-col sm:flex-row items-center justify-between gap-space-md bg-surface-container-high border border-outline-variant/70 rounded-2xl p-space-md shadow-xl">
 <div class="flex items-center gap-space-md">
-<div class="w-12 h-12 rounded-xl bg-primary text-secondary-fixed flex items-center justify-center shadow-md">
-<span class="material-symbols-outlined text-[28px] animate-pulse">waves</span>
+<div class="w-12 h-12 rounded-xl bg-surface-container-lowest border border-primary/40 text-primary flex items-center justify-center shadow-lg shadow-cyan-950">
+<span class="material-symbols-outlined text-[28px] animate-pulse text-primary">waves</span>
 </div>
 <div class="flex flex-col">
 <span class="font-headline-sm text-headline-sm text-on-surface font-semibold tracking-tight">Neural Voice Synthesis</span>
 <span class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-1">
-<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+<span class="w-1.5 h-1.5 rounded-full bg-secondary shadow-[0_0_6px_rgba(255,185,95,0.8)]"></span>
                 Estimated queue latency: <strong class="text-on-surface font-semibold">1.4s</strong> • Consumes 1 Paragraph Credit
               </span>
 </div>
 </div>
-<button class="w-full sm:w-auto px-space-xl py-3.5 bg-primary text-on-primary hover:bg-primary-container rounded-xl font-headline-sm text-headline-sm flex items-center justify-center gap-space-sm shadow-md transition-all group" id="generate-trigger-btn">
+<button class="w-full sm:w-auto px-space-xl py-3.5 bg-primary text-on-primary hover:bg-primary-container rounded-xl font-headline-sm text-headline-sm flex items-center justify-center gap-space-sm shadow-lg shadow-primary/25 transition-all group font-semibold" id="generate-trigger-btn">
 <span class="material-symbols-outlined text-[22px] text-tertiary-fixed group-hover:rotate-12 transition-transform">bolt</span>
 <span>Generate Odia Audio</span>
 </button>
 </div>
 <!-- Audio Output Master Strip & Frequency Spectrogram -->
-<div class="bg-surface-container rounded-2xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="bg-surface-container border border-outline-variant/70 rounded-2xl p-space-lg shadow-xl flex flex-col gap-space-md">
 <div class="flex flex-wrap items-center justify-between gap-space-sm">
 <div class="flex items-center gap-space-sm">
-<div class="w-9 h-9 rounded-lg bg-secondary/15 flex items-center justify-center text-secondary">
+<div class="w-9 h-9 rounded-lg bg-primary/15 border border-primary/30 flex items-center justify-center text-primary">
 <span class="material-symbols-outlined text-[20px]">mic_external_on</span>
 </div>
 <div class="flex flex-col">
@@ -191,16 +180,16 @@
 </div>
 </div>
 <div class="flex items-center gap-space-xs">
-<span class="px-2.5 py-1 rounded-full bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm font-semibold tracking-wide">
+<span class="px-2.5 py-1 rounded-full bg-surface-container-highest border border-outline-variant/60 text-on-surface-variant font-label-sm text-label-sm font-semibold tracking-wide">
                 48kHz • 24-bit Lossless WAV
               </span>
-<span class="px-2.5 py-1 rounded-full bg-secondary-container/40 text-on-secondary-container font-label-sm text-label-sm font-semibold">
+<span class="px-2.5 py-1 rounded-full bg-secondary-container/20 border border-secondary/30 text-secondary font-label-sm text-label-sm font-semibold">
                 Synthesized 2m ago
               </span>
 </div>
 </div>
 <!-- Realistic Studio Spectrogram / Interactive Waveform Player -->
-<div class="relative bg-surface-container-lowest rounded-xl p-space-md flex flex-col gap-space-md shadow-inner overflow-hidden">
+<div class="relative bg-surface-container-lowest border border-outline-variant/70 rounded-xl p-space-md flex flex-col gap-space-md shadow-inner overflow-hidden">
 <!-- Time Indicator Ribbon -->
 <div class="flex justify-between text-outline font-label-sm text-label-sm select-none">
 <span>0:00</span>
@@ -213,58 +202,58 @@
 <!-- Waveform Canvas Mockup -->
 <div class="relative w-full h-24 flex items-center justify-between gap-[3px] py-2 cursor-pointer select-none" id="waveform-track">
 <!-- Visual Playhead Cursor with glowing aura -->
-<div class="absolute left-[42%] top-0 bottom-0 w-[2px] bg-primary z-20 shadow-[0_0_12px_2px_rgba(169,223,255,0.85)] flex flex-col items-center">
-<div class="w-3 h-3 -mt-1 bg-primary rounded-full shadow-md"></div>
+<div class="absolute left-[42%] top-0 bottom-0 w-[2px] bg-primary z-20 shadow-[0_0_14px_3px_rgba(6,182,212,0.9)] flex flex-col items-center">
+<div class="w-3 h-3 -mt-1 bg-primary rounded-full shadow-[0_0_10px_rgba(6,182,212,1)]"></div>
 </div>
-<!-- Played Bars Segment (Deep Navy) -->
-<div class="w-1.5 h-6 bg-primary rounded-full"></div>
-<div class="w-1.5 h-10 bg-primary rounded-full"></div>
-<div class="w-1.5 h-16 bg-primary rounded-full"></div>
-<div class="w-1.5 h-12 bg-primary rounded-full"></div>
-<div class="w-1.5 h-20 bg-primary rounded-full"></div>
-<div class="w-1.5 h-14 bg-primary rounded-full"></div>
-<div class="w-1.5 h-8 bg-primary rounded-full"></div>
-<div class="w-1.5 h-18 bg-primary rounded-full"></div>
-<div class="w-1.5 h-22 bg-primary rounded-full"></div>
-<div class="w-1.5 h-16 bg-primary rounded-full"></div>
-<div class="w-1.5 h-10 bg-primary rounded-full"></div>
-<div class="w-1.5 h-14 bg-primary rounded-full"></div>
-<div class="w-1.5 h-20 bg-primary rounded-full"></div>
-<div class="w-1.5 h-24 bg-primary rounded-full"></div>
-<div class="w-1.5 h-12 bg-primary rounded-full"></div>
-<div class="w-1.5 h-8 bg-primary rounded-full"></div>
-<div class="w-1.5 h-16 bg-primary rounded-full"></div>
-<div class="w-1.5 h-20 bg-primary rounded-full"></div>
-<div class="w-1.5 h-14 bg-primary rounded-full"></div>
-<div class="w-1.5 h-10 bg-primary rounded-full"></div>
-<div class="w-1.5 h-6 bg-primary rounded-full"></div>
-<!-- Unplayed Bars Segment (Muted Blue / Translucent) -->
-<div class="w-1.5 h-12 bg-secondary/40 rounded-full"></div>
-<div class="w-1.5 h-18 bg-secondary/40 rounded-full"></div>
-<div class="w-1.5 h-24 bg-secondary/40 rounded-full"></div>
-<div class="w-1.5 h-20 bg-secondary/40 rounded-full"></div>
-<div class="w-1.5 h-14 bg-secondary/40 rounded-full"></div>
-<div class="w-1.5 h-8 bg-secondary/40 rounded-full"></div>
-<div class="w-1.5 h-14 bg-secondary/40 rounded-full"></div>
-<div class="w-1.5 h-16 bg-secondary/40 rounded-full"></div>
-<div class="w-1.5 h-22 bg-secondary/40 rounded-full"></div>
-<div class="w-1.5 h-18 bg-secondary/40 rounded-full"></div>
-<div class="w-1.5 h-10 bg-secondary/40 rounded-full"></div>
-<div class="w-1.5 h-6 bg-secondary/40 rounded-full"></div>
-<div class="w-1.5 h-14 bg-secondary/40 rounded-full"></div>
-<div class="w-1.5 h-20 bg-secondary/40 rounded-full"></div>
-<div class="w-1.5 h-16 bg-secondary/40 rounded-full"></div>
-<div class="w-1.5 h-12 bg-secondary/40 rounded-full"></div>
-<div class="w-1.5 h-18 bg-secondary/40 rounded-full"></div>
-<div class="w-1.5 h-10 bg-secondary/40 rounded-full"></div>
-<div class="w-1.5 h-6 bg-secondary/40 rounded-full"></div>
-<div class="w-1.5 h-4 bg-secondary/40 rounded-full"></div>
+<!-- Played Bars Segment (Glowing Cyan / Sky Blue) -->
+<div class="w-1.5 h-6 bg-primary rounded-full shadow-[0_0_8px_rgba(6,182,212,0.6)]"></div>
+<div class="w-1.5 h-10 bg-primary rounded-full shadow-[0_0_8px_rgba(6,182,212,0.6)]"></div>
+<div class="w-1.5 h-16 bg-primary rounded-full shadow-[0_0_8px_rgba(6,182,212,0.6)]"></div>
+<div class="w-1.5 h-12 bg-primary rounded-full shadow-[0_0_8px_rgba(6,182,212,0.6)]"></div>
+<div class="w-1.5 h-20 bg-primary rounded-full shadow-[0_0_8px_rgba(6,182,212,0.6)]"></div>
+<div class="w-1.5 h-14 bg-primary rounded-full shadow-[0_0_8px_rgba(6,182,212,0.6)]"></div>
+<div class="w-1.5 h-8 bg-primary rounded-full shadow-[0_0_8px_rgba(6,182,212,0.6)]"></div>
+<div class="w-1.5 h-18 bg-primary rounded-full shadow-[0_0_8px_rgba(6,182,212,0.6)]"></div>
+<div class="w-1.5 h-22 bg-primary rounded-full shadow-[0_0_8px_rgba(6,182,212,0.6)]"></div>
+<div class="w-1.5 h-16 bg-primary rounded-full shadow-[0_0_8px_rgba(6,182,212,0.6)]"></div>
+<div class="w-1.5 h-10 bg-primary rounded-full shadow-[0_0_8px_rgba(6,182,212,0.6)]"></div>
+<div class="w-1.5 h-14 bg-primary rounded-full shadow-[0_0_8px_rgba(6,182,212,0.6)]"></div>
+<div class="w-1.5 h-20 bg-primary rounded-full shadow-[0_0_8px_rgba(6,182,212,0.6)]"></div>
+<div class="w-1.5 h-24 bg-primary rounded-full shadow-[0_0_8px_rgba(6,182,212,0.6)]"></div>
+<div class="w-1.5 h-12 bg-primary rounded-full shadow-[0_0_8px_rgba(6,182,212,0.6)]"></div>
+<div class="w-1.5 h-8 bg-primary rounded-full shadow-[0_0_8px_rgba(6,182,212,0.6)]"></div>
+<div class="w-1.5 h-16 bg-primary rounded-full shadow-[0_0_8px_rgba(6,182,212,0.6)]"></div>
+<div class="w-1.5 h-20 bg-primary rounded-full shadow-[0_0_8px_rgba(6,182,212,0.6)]"></div>
+<div class="w-1.5 h-14 bg-primary rounded-full shadow-[0_0_8px_rgba(6,182,212,0.6)]"></div>
+<div class="w-1.5 h-10 bg-primary rounded-full shadow-[0_0_8px_rgba(6,182,212,0.6)]"></div>
+<div class="w-1.5 h-6 bg-primary rounded-full shadow-[0_0_8px_rgba(6,182,212,0.6)]"></div>
+<!-- Unplayed Bars Segment (Cool Muted Slate) -->
+<div class="w-1.5 h-12 bg-slate-700/60 rounded-full"></div>
+<div class="w-1.5 h-18 bg-slate-700/60 rounded-full"></div>
+<div class="w-1.5 h-24 bg-slate-700/60 rounded-full"></div>
+<div class="w-1.5 h-20 bg-slate-700/60 rounded-full"></div>
+<div class="w-1.5 h-14 bg-slate-700/60 rounded-full"></div>
+<div class="w-1.5 h-8 bg-slate-700/60 rounded-full"></div>
+<div class="w-1.5 h-14 bg-slate-700/60 rounded-full"></div>
+<div class="w-1.5 h-16 bg-slate-700/60 rounded-full"></div>
+<div class="w-1.5 h-22 bg-slate-700/60 rounded-full"></div>
+<div class="w-1.5 h-18 bg-slate-700/60 rounded-full"></div>
+<div class="w-1.5 h-10 bg-slate-700/60 rounded-full"></div>
+<div class="w-1.5 h-6 bg-slate-700/60 rounded-full"></div>
+<div class="w-1.5 h-14 bg-slate-700/60 rounded-full"></div>
+<div class="w-1.5 h-20 bg-slate-700/60 rounded-full"></div>
+<div class="w-1.5 h-16 bg-slate-700/60 rounded-full"></div>
+<div class="w-1.5 h-12 bg-slate-700/60 rounded-full"></div>
+<div class="w-1.5 h-18 bg-slate-700/60 rounded-full"></div>
+<div class="w-1.5 h-10 bg-slate-700/60 rounded-full"></div>
+<div class="w-1.5 h-6 bg-slate-700/60 rounded-full"></div>
+<div class="w-1.5 h-4 bg-slate-700/60 rounded-full"></div>
 </div>
 <!-- Transport Deck & Playback Controls -->
 <div class="flex flex-wrap items-center justify-between gap-space-md pt-2">
 <div class="flex items-center gap-space-sm">
 <!-- Main Play Trigger -->
-<button class="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-primary-container transition-transform active:scale-95 shadow-md" id="audio-play-btn">
+<button class="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-primary-container transition-transform active:scale-95 shadow-lg shadow-primary/30" id="audio-play-btn">
 <span class="material-symbols-outlined text-[24px]" id="play-icon">play_arrow</span>
 </button>
 <div class="flex items-center gap-1 text-on-surface font-label-lg text-label-lg font-semibold tabular-nums">
@@ -273,9 +262,9 @@
 <span class="text-on-surface-variant font-normal">0:14</span>
 </div>
 <!-- Speed Dial -->
-<div class="flex items-center bg-surface-container-high rounded-lg p-0.5 ml-space-xs">
+<div class="flex items-center bg-surface-container-high border border-outline-variant/60 rounded-lg p-0.5 ml-space-xs">
 <button class="px-2 py-0.5 rounded text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm">0.8x</button>
-<button class="px-2 py-0.5 rounded bg-surface-container-lowest text-on-surface font-label-sm text-label-sm font-semibold shadow-xs">1.0x</button>
+<button class="px-2 py-0.5 rounded bg-primary text-on-primary font-label-sm text-label-sm font-semibold shadow-sm">1.0x</button>
 <button class="px-2 py-0.5 rounded text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm">1.25x</button>
 <button class="px-2 py-0.5 rounded text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm">1.5x</button>
 </div>
@@ -295,21 +284,21 @@
 <!-- Audio Action Button Bar -->
 <div class="flex flex-wrap items-center justify-between gap-space-sm pt-space-xs">
 <div class="flex items-center gap-space-xs">
-<button class="px-space-md py-2 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors flex items-center gap-1.5 shadow-sm">
-<span class="material-symbols-outlined text-[18px] text-secondary">download</span>
+<button class="px-space-md py-2 rounded-lg bg-surface-container-low border border-outline-variant/60 text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors flex items-center gap-1.5 shadow-sm">
+<span class="material-symbols-outlined text-[18px] text-primary">download</span>
 <span>Download WAV (Lossless)</span>
 </button>
-<button class="px-space-md py-2 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors flex items-center gap-1.5 shadow-sm">
-<span class="material-symbols-outlined text-[18px]">audio_file</span>
+<button class="px-space-md py-2 rounded-lg bg-surface-container-low border border-outline-variant/60 text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors flex items-center gap-1.5 shadow-sm">
+<span class="material-symbols-outlined text-[18px] text-outline">audio_file</span>
 <span>MP3 (320kbps)</span>
 </button>
 </div>
 <div class="flex items-center gap-space-xs">
-<button class="px-space-md py-2 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors flex items-center gap-1.5 shadow-sm">
-<span class="material-symbols-outlined text-[18px]">content_copy</span>
+<button class="px-space-md py-2 rounded-lg bg-surface-container-low border border-outline-variant/60 text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors flex items-center gap-1.5 shadow-sm">
+<span class="material-symbols-outlined text-[18px] text-outline">content_copy</span>
 <span>Duplicate Take</span>
 </button>
-<button class="px-space-md py-2 rounded-lg bg-secondary-container/40 text-on-secondary-container hover:bg-secondary-container/70 font-label-md text-label-md font-semibold transition-colors flex items-center gap-1.5">
+<button class="px-space-md py-2 rounded-lg bg-surface-container-high border border-secondary/40 text-secondary hover:bg-secondary/10 font-label-md text-label-md font-semibold transition-colors flex items-center gap-1.5">
 <span class="material-symbols-outlined text-[18px]">refresh</span>
 <span>Regenerate Nuance</span>
 </button>
@@ -317,15 +306,15 @@
 </div>
 </div>
 <!-- Phonetic Micro-Inspection Accordion / Diagnostic Card -->
-<div class="bg-surface-container-low rounded-2xl p-space-md flex items-center justify-between shadow-xs">
+<div class="bg-surface-container border border-outline-variant/60 rounded-2xl p-space-md flex items-center justify-between shadow-md">
 <div class="flex items-center gap-space-md">
-<span class="material-symbols-outlined text-[20px] text-secondary">spellcheck</span>
+<span class="material-symbols-outlined text-[20px] text-primary">spellcheck</span>
 <div class="flex flex-col">
 <span class="font-label-lg text-label-lg text-on-surface font-semibold">Phonetic Token Alignment (IPA Verified)</span>
 <span class="font-body-sm text-body-sm text-on-surface-variant">42 syllables aligned • All Conjuncts (ଯୁକ୍ତାକ୍ଷର) normalized to Utkal standard</span>
 </div>
 </div>
-<button class="px-space-md py-1 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm hover:bg-surface-container-high transition-colors">
+<button class="px-space-md py-1 rounded-lg bg-surface-container-high border border-outline-variant/60 text-on-surface font-label-sm text-label-sm hover:bg-surface-container-highest transition-colors">
             Inspect Tokens
           </button>
 </div>
@@ -333,41 +322,41 @@
 <!-- ================= RIGHT COLUMN: Voice & Generation Parameters (4 Cols) ================= -->
 <aside class="lg:col-span-4 flex flex-col gap-space-lg w-full">
 <!-- Voice Model Selection Rack -->
-<div class="bg-surface-container rounded-2xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="bg-surface-container border border-outline-variant/70 rounded-2xl p-space-lg shadow-xl flex flex-col gap-space-md">
 <div class="flex items-center justify-between pb-1">
 <span class="font-headline-sm text-headline-sm text-on-surface font-semibold">Voice Model</span>
-<span class="px-2 py-0.5 rounded-full bg-secondary-container/30 text-secondary font-label-sm text-label-sm font-semibold">v3.2 Ultra</span>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container/20 border border-secondary/30 text-secondary font-label-sm text-label-sm font-semibold">v3.2 Ultra</span>
 </div>
 <!-- Voices Switcher Tabs -->
-<div class="grid grid-cols-2 bg-surface-container-low p-1 rounded-xl">
-<button class="py-1.5 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md font-semibold shadow-xs">
+<div class="grid grid-cols-2 bg-surface-container-low p-1 rounded-xl border border-outline-variant/50">
+<button class="py-1.5 rounded-lg bg-surface-container-high border border-outline-variant/60 text-on-surface font-label-md text-label-md font-semibold shadow-xs">
               Preset Voices
             </button>
 <button class="py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors flex items-center justify-center gap-1">
 <span>My Clones</span>
-<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+<span class="w-1.5 h-1.5 rounded-full bg-secondary shadow-[0_0_6px_rgba(255,185,95,0.8)]"></span>
 </button>
 </div>
 <!-- Active Selected Voice Hero Card -->
-<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-xs flex flex-col gap-space-sm relative">
+<div class="bg-surface-container-lowest border border-primary/40 rounded-xl p-space-md shadow-md flex flex-col gap-space-sm relative">
 <div class="flex items-start gap-space-sm">
-<img class="w-14 h-14 rounded-xl object-cover shadow-sm" data-alt="Editorial portrait of an Indian woman vocal artist with warm studio lighting, sand and ivory tones, scholarly and composed expression, studio acoustic panel in background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC2p6VOtubVop_IO81lYSVOD_mwXOvgk584ee8hIlk4h9bI04R4180Y8PuEGT9uyddG9xJliZIRsnMxTScJXA8ZfCThDcjHEqZskEcnR0nwAv3LGJ9vhCITVd0W9Oya4czoO_7Na3wmAX8B90IJzbmxPEfQiG_jIE9uY0E0v5h1UoIe1x3QCdcRJ9mNPEAfEBt_Mf8LScrt4PLUiE1KjSe518aHguHj8XCIqZ8RcrE"/>
+<img class="w-14 h-14 rounded-xl object-cover shadow-sm ring-1 ring-primary/40" data-alt="Editorial portrait of an Indian woman vocal artist with warm studio lighting, sand and ivory tones, scholarly and composed expression, studio acoustic panel in background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC2p6VOtubVop_IO81lYSVOD_mwXOvgk584ee8hIlk4h9bI04R4180Y8PuEGT9uyddG9xJliZIRsnMxTScJXA8ZfCThDcjHEqZskEcnR0nwAv3LGJ9vhCITVd0W9Oya4czoO_7Na3wmAX8B90IJzbmxPEfQiG_jIE9uY0E0v5h1UoIe1x3QCdcRJ9mNPEAfEBt_Mf8LScrt4PLUiE1KjSe518aHguHj8XCIqZ8RcrE"/>
 <div class="flex flex-col min-w-0 flex-1">
 <div class="flex items-center justify-between">
 <span class="font-headline-sm text-headline-sm text-on-surface font-semibold">Subhasree</span>
-<span class="material-symbols-outlined text-secondary text-[20px]">check_circle</span>
+<span class="material-symbols-outlined text-primary text-[20px]">check_circle</span>
 </div>
-<span class="font-label-sm text-label-sm text-secondary font-semibold">Odia Female • Warm &amp; Resonant</span>
+<span class="font-label-sm text-label-sm text-primary font-semibold">Odia Female • Warm &amp; Resonant</span>
 <span class="font-body-sm text-body-sm text-on-surface-variant truncate">Bhubaneswar / Cuttack dialect nuance</span>
 </div>
 </div>
 <!-- Voice Mini Audio Test Pill -->
-<div class="flex items-center justify-between bg-surface-container-low px-space-sm py-1.5 rounded-lg text-on-surface-variant">
+<div class="flex items-center justify-between bg-surface-container-low border border-outline-variant/60 px-space-sm py-1.5 rounded-lg text-on-surface-variant">
 <div class="flex items-center gap-1.5 text-label-sm font-label-sm">
-<span class="material-symbols-outlined text-[16px] text-secondary">record_voice_over</span>
-<span>Preview "ନମସ୍କାର"</span>
+<span class="material-symbols-outlined text-[16px] text-primary">record_voice_over</span>
+<span class="text-on-surface">Preview "ନମସ୍କାର"</span>
 </div>
-<button class="w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center hover:scale-105 transition-transform" title="Play Voice Sample">
+<button class="w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center hover:scale-105 transition-transform shadow-sm shadow-primary/30" title="Play Voice Sample">
 <span class="material-symbols-outlined text-[14px]">play_arrow</span>
 </button>
 </div>
@@ -376,9 +365,9 @@
 <div class="flex flex-col gap-1.5">
 <span class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold">Quick Switch Voice</span>
 <!-- Voice Option 1 -->
-<button class="flex items-center justify-between p-2 rounded-xl bg-surface-container-low hover:bg-surface-container-high text-left transition-colors group">
+<button class="flex items-center justify-between p-2 rounded-xl bg-surface-container-low border border-outline-variant/50 hover:bg-surface-container-high text-left transition-colors group">
 <div class="flex items-center gap-2 min-w-0">
-<div class="w-8 h-8 rounded-lg bg-surface-container-highest flex items-center justify-center font-bold text-on-surface text-label-md">
+<div class="w-8 h-8 rounded-lg bg-surface-container-highest border border-outline-variant/60 flex items-center justify-center font-bold text-on-surface text-label-md">
                   JB
                 </div>
 <div class="flex flex-col min-w-0">
@@ -389,9 +378,9 @@
 <span class="material-symbols-outlined text-[18px] text-outline opacity-0 group-hover:opacity-100 transition-opacity">radio_button_unchecked</span>
 </button>
 <!-- Voice Option 2 -->
-<button class="flex items-center justify-between p-2 rounded-xl bg-surface-container-low hover:bg-surface-container-high text-left transition-colors group">
+<button class="flex items-center justify-between p-2 rounded-xl bg-surface-container-low border border-outline-variant/50 hover:bg-surface-container-high text-left transition-colors group">
 <div class="flex items-center gap-2 min-w-0">
-<div class="w-8 h-8 rounded-lg bg-surface-container-highest flex items-center justify-center font-bold text-on-surface text-label-md">
+<div class="w-8 h-8 rounded-lg bg-surface-container-highest border border-outline-variant/60 flex items-center justify-center font-bold text-on-surface text-label-md">
                   PN
                 </div>
 <div class="flex flex-col min-w-0">
@@ -402,9 +391,9 @@
 <span class="material-symbols-outlined text-[18px] text-outline opacity-0 group-hover:opacity-100 transition-opacity">radio_button_unchecked</span>
 </button>
 <!-- Voice Option 3 -->
-<button class="flex items-center justify-between p-2 rounded-xl bg-surface-container-low hover:bg-surface-container-high text-left transition-colors group">
+<button class="flex items-center justify-between p-2 rounded-xl bg-surface-container-low border border-outline-variant/50 hover:bg-surface-container-high text-left transition-colors group">
 <div class="flex items-center gap-2 min-w-0">
-<div class="w-8 h-8 rounded-lg bg-surface-container-highest flex items-center justify-center font-bold text-on-surface text-label-md">
+<div class="w-8 h-8 rounded-lg bg-surface-container-highest border border-outline-variant/60 flex items-center justify-center font-bold text-on-surface text-label-md">
                   AY
                 </div>
 <div class="flex flex-col min-w-0">
@@ -417,25 +406,25 @@
 </div>
 </div>
 <!-- Linguistic & Dialect Configuration Panel -->
-<div class="bg-surface-container rounded-2xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="bg-surface-container border border-outline-variant/70 rounded-2xl p-space-lg shadow-xl flex flex-col gap-space-md">
 <div class="flex items-center justify-between">
 <span class="font-headline-sm text-headline-sm text-on-surface font-semibold">Dialect &amp; Script Engine</span>
-<span class="material-symbols-outlined text-[20px] text-secondary">tune</span>
+<span class="material-symbols-outlined text-[20px] text-primary">tune</span>
 </div>
 <!-- Language Tabs -->
 <div class="flex flex-col gap-1.5">
 <label class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold">Synthesis Language Mode</label>
 <div class="flex flex-wrap gap-1.5">
-<button class="px-space-md py-1 rounded-full bg-secondary text-on-secondary font-label-md text-label-md font-semibold shadow-xs">
+<button class="px-space-md py-1 rounded-full bg-primary text-on-primary font-label-md text-label-md font-semibold shadow-md shadow-primary/20">
                 Odia (ଓଡ଼ିଆ)
               </button>
-<button class="px-space-md py-1 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface font-label-md text-label-md">
+<button class="px-space-md py-1 rounded-full bg-surface-container-low border border-outline-variant/60 text-on-surface-variant hover:text-on-surface font-label-md text-label-md">
                 Hindi
               </button>
-<button class="px-space-md py-1 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface font-label-md text-label-md">
+<button class="px-space-md py-1 rounded-full bg-surface-container-low border border-outline-variant/60 text-on-surface-variant hover:text-on-surface font-label-md text-label-md">
                 English (Indian)
               </button>
-<button class="px-space-md py-1 rounded-full bg-surface-container-low text-on-surface-variant hover:text-on-surface font-label-md text-label-md">
+<button class="px-space-md py-1 rounded-full bg-surface-container-low border border-outline-variant/60 text-on-surface-variant hover:text-on-surface font-label-md text-label-md">
                 Mixed Code-switch
               </button>
 </div>
@@ -444,21 +433,21 @@
 <div class="flex flex-col gap-1.5">
 <label class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold">Regional Variant</label>
 <div class="flex flex-col gap-1">
-<label class="flex items-center gap-space-sm p-2 rounded-lg bg-surface-container-lowest cursor-pointer hover:bg-surface-container-low transition-colors">
+<label class="flex items-center gap-space-sm p-2 rounded-lg bg-surface-container-lowest border border-primary/40 cursor-pointer hover:bg-surface-container-low transition-colors">
 <input checked="" class="accent-primary w-4 h-4 cursor-pointer" name="dialect" type="radio"/>
 <div class="flex flex-col">
 <span class="font-label-md text-label-md font-semibold text-on-surface">Standard Coastal (କଟକ/ଭୁବନେଶ୍ୱର)</span>
 <span class="font-body-sm text-body-sm text-on-surface-variant">Recommended for broadcast &amp; general audiobooks</span>
 </div>
 </label>
-<label class="flex items-center gap-space-sm p-2 rounded-lg bg-surface-container-low cursor-pointer hover:bg-surface-container-high transition-colors">
+<label class="flex items-center gap-space-sm p-2 rounded-lg bg-surface-container-low border border-outline-variant/50 cursor-pointer hover:bg-surface-container-high transition-colors">
 <input class="accent-primary w-4 h-4 cursor-pointer" name="dialect" type="radio"/>
 <div class="flex flex-col">
 <span class="font-label-md text-label-md font-semibold text-on-surface">Sambalpuri / Kosali (ସମ୍ବଲପୁରୀ)</span>
 <span class="font-body-sm text-body-sm text-on-surface-variant">Western Odisha folk cadence and rhythmic meter</span>
 </div>
 </label>
-<label class="flex items-center gap-space-sm p-2 rounded-lg bg-surface-container-low/50 cursor-not-allowed opacity-60">
+<label class="flex items-center gap-space-sm p-2 rounded-lg bg-surface-container-low/40 border border-outline-variant/30 cursor-not-allowed opacity-50">
 <input class="accent-primary w-4 h-4" disabled="" name="dialect" type="radio"/>
 <div class="flex flex-col">
 <span class="font-label-md text-label-md font-semibold text-on-surface">Baleswari / Northern Tone</span>
@@ -470,19 +459,19 @@
 <!-- Script Preference & Transliteration Rule -->
 <div class="flex flex-col gap-1.5">
 <label class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold">Script Processing</label>
-<select class="w-full bg-surface-container-lowest text-on-surface font-label-md text-label-md p-2 rounded-lg focus:outline-none cursor-pointer">
+<select class="w-full bg-surface-container-lowest border border-outline-variant/70 text-on-surface font-label-md text-label-md p-2 rounded-lg focus:outline-none focus:border-primary cursor-pointer">
 <option selected="">Preserve Original Script (Utkal Lipi Strict)</option>
 <option>Convert English Words via Native Transliteration</option>
 <option>Hybrid Phonetic Roman-to-Odia</option>
 </select>
 <p class="font-body-sm text-body-sm text-on-surface-variant/90 pt-1 flex items-start gap-1">
-<span class="material-symbols-outlined text-[16px] text-secondary shrink-0">info</span>
+<span class="material-symbols-outlined text-[16px] text-primary shrink-0">info</span>
 <span>Mixed code-switching keeps English technical phrases natural without robotic direct translations.</span>
 </p>
 </div>
 </div>
 <!-- Vocal Expressions & Parameter Sliders -->
-<div class="bg-surface-container rounded-2xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="bg-surface-container border border-outline-variant/70 rounded-2xl p-space-lg shadow-xl flex flex-col gap-space-md">
 <div class="flex items-center justify-between">
 <span class="font-headline-sm text-headline-sm text-on-surface font-semibold">Expression Modulation</span>
 <span class="font-label-sm text-label-sm text-secondary font-medium">Fine Controls</span>
@@ -491,16 +480,16 @@
 <div class="flex flex-col gap-1.5">
 <label class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold">Vocal Cadence Style</label>
 <div class="grid grid-cols-2 gap-1.5">
-<button class="py-1.5 px-2 rounded-lg bg-secondary text-on-secondary font-label-md text-label-md font-semibold text-center shadow-xs">
+<button class="py-1.5 px-2 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-semibold text-center shadow-md shadow-primary/20">
                 Natural Flow
               </button>
-<button class="py-1.5 px-2 rounded-lg bg-surface-container-low text-on-surface-variant hover:text-on-surface font-label-md text-label-md text-center transition-colors">
+<button class="py-1.5 px-2 rounded-lg bg-surface-container-low border border-outline-variant/60 text-on-surface-variant hover:text-on-surface font-label-md text-label-md text-center transition-colors">
                 News Narration
               </button>
-<button class="py-1.5 px-2 rounded-lg bg-surface-container-low text-on-surface-variant hover:text-on-surface font-label-md text-label-md text-center transition-colors">
+<button class="py-1.5 px-2 rounded-lg bg-surface-container-low border border-outline-variant/60 text-on-surface-variant hover:text-on-surface font-label-md text-label-md text-center transition-colors">
                 Casual Convo
               </button>
-<button class="py-1.5 px-2 rounded-lg bg-surface-container-low text-on-surface-variant hover:text-on-surface font-label-md text-label-md text-center transition-colors">
+<button class="py-1.5 px-2 rounded-lg bg-surface-container-low border border-outline-variant/60 text-on-surface-variant hover:text-on-surface font-label-md text-label-md text-center transition-colors">
                 Folk Storyteller
               </button>
 </div>
@@ -509,7 +498,7 @@
 <div class="flex flex-col gap-1">
 <div class="flex items-center justify-between text-label-md font-label-md">
 <span class="text-on-surface font-medium">Speech Rate</span>
-<span class="font-semibold text-secondary" id="speed-label">1.00x</span>
+<span class="font-semibold text-primary" id="speed-label">1.00x</span>
 </div>
 <input class="w-full h-1.5 bg-surface-container-highest rounded-lg accent-primary cursor-pointer" id="speed-slider" max="1.4" min="0.7" step="0.05" type="range" value="1.0"/>
 <div class="flex justify-between text-outline font-label-sm text-label-sm">
@@ -522,7 +511,7 @@
 <div class="flex flex-col gap-1">
 <div class="flex items-center justify-between text-label-md font-label-md">
 <span class="text-on-surface font-medium">Pitch &amp; Timbre</span>
-<span class="font-semibold text-secondary">Standard (Warm)</span>
+<span class="font-semibold text-primary">Standard (Warm)</span>
 </div>
 <input class="w-full h-1.5 bg-surface-container-highest rounded-lg accent-primary cursor-pointer" max="6" min="-6" step="1" type="range" value="0"/>
 <div class="flex justify-between text-outline font-label-sm text-label-sm">
@@ -535,7 +524,7 @@
 <div class="flex flex-col gap-1">
 <div class="flex items-center justify-between text-label-md font-label-md">
 <span class="text-on-surface font-medium">Purna Chheda (।) Pause</span>
-<span class="font-semibold text-secondary">450 ms</span>
+<span class="font-semibold text-primary">450 ms</span>
 </div>
 <input class="w-full h-1.5 bg-surface-container-highest rounded-lg accent-primary cursor-pointer" max="900" min="200" step="50" type="range" value="450"/>
 <div class="flex justify-between text-outline font-label-sm text-label-sm">
@@ -546,7 +535,7 @@
 </div>
 </div>
 <!-- Quota Ledger & Top-Up Card -->
-<div class="bg-surface-container-high rounded-2xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="bg-surface-container border border-outline-variant/70 rounded-2xl p-space-lg shadow-xl flex flex-col gap-space-md">
 <div class="flex items-center justify-between">
 <div class="flex items-center gap-2">
 <span class="material-symbols-outlined text-[20px] text-primary">account_balance_wallet</span>
@@ -555,19 +544,19 @@
 <span class="font-label-sm text-label-sm text-on-surface-variant">Live Account</span>
 </div>
 <div class="grid grid-cols-2 gap-space-sm">
-<div class="bg-surface-container-lowest p-space-sm rounded-xl flex flex-col">
+<div class="bg-surface-container-lowest border border-outline-variant/60 p-space-sm rounded-xl flex flex-col">
 <span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Free Tier Left</span>
 <span class="font-headline-md text-headline-md font-bold text-on-surface">1 <span class="text-label-md font-normal text-on-surface-variant">para</span></span>
 <span class="font-body-sm text-body-sm text-secondary">Resets in 12 days</span>
 </div>
-<div class="bg-surface-container-lowest p-space-sm rounded-xl flex flex-col">
+<div class="bg-surface-container-lowest border border-outline-variant/60 p-space-sm rounded-xl flex flex-col">
 <span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Paid Balance</span>
-<span class="font-headline-md text-headline-md font-bold text-secondary">42 <span class="text-label-md font-normal text-on-surface-variant">paras</span></span>
+<span class="font-headline-md text-headline-md font-bold text-primary">42 <span class="text-label-md font-normal text-on-surface-variant">paras</span></span>
 <span class="font-body-sm text-body-sm text-outline">Never expires</span>
 </div>
 </div>
 <!-- Micro Top Up CTA -->
-<button class="w-full py-2.5 px-space-md bg-secondary text-on-secondary hover:bg-secondary/90 font-label-md text-label-md font-semibold rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition-all">
+<button class="w-full py-2.5 px-space-md bg-secondary hover:bg-secondary/90 text-on-secondary font-label-md text-label-md font-semibold rounded-xl flex items-center justify-center gap-1.5 shadow-md shadow-amber-900/30 transition-all">
 <span class="material-symbols-outlined text-[18px]">add_card</span>
 <span>Top-up ₹20 for 5 paras (Instant UPI)</span>
 </button>
@@ -609,10 +598,10 @@
       charMeter.style.width = pct + '%';
       
       if (length > 1500) {
-        charMeter.className = 'h-full bg-error transition-all rounded-full';
+        charMeter.className = 'h-full bg-error transition-all rounded-full shadow-[0_0_8px_rgba(255,180,171,0.6)]';
         charCount.className = 'font-semibold text-error';
       } else {
-        charMeter.className = 'h-full bg-secondary transition-all rounded-full';
+        charMeter.className = 'h-full bg-primary transition-all rounded-full shadow-[0_0_6px_rgba(6,182,212,0.8)]';
         charCount.className = 'font-semibold text-on-surface';
       }
 

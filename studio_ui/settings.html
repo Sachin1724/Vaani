@@ -1,8 +1,11 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/>
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/>
 
 <style>@layer base { html, body { margin: 0; padding: 0; } body { overscroll-behavior: none; } main > :first-child { margin-top: 0 !important; } main > :last-child { margin-bottom: 0 !important; } } ::-webkit-scrollbar { display: none; }</style><link rel="stylesheet" href="/ui/studio.css"/>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Oriya:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style id="vaani-local-fonts">
   @font-face {
     font-family: "Material Symbols Outlined";
@@ -11,548 +14,502 @@
     font-display: swap;
     src: url(/ui/material-symbols.woff2) format("woff2");
   }
-  .material-symbols-outlined {
-    font-family: "Material Symbols Outlined" !important;
-    font-weight: normal;
-    font-style: normal;
-    font-size: 22px;
-    line-height: 1;
-    letter-spacing: normal;
-    text-transform: none;
-    display: inline-block;
-    white-space: nowrap;
-    word-wrap: normal;
-    direction: ltr;
-    -webkit-font-smoothing: antialiased;
-    font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
-  }
-</style><link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Oriya:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style id="vaani-font-fix">
   html, body, button, input, select, textarea {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Geist", "Inter", "Noto Sans Oriya", system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
-  .material-symbols-outlined { font-family: "Material Symbols Outlined" !important; }
+  .material-symbols-outlined {
+    font-family: "Material Symbols Outlined" !important;
+    font-weight: normal; font-style: normal; font-size: 22px; line-height: 1;
+    letter-spacing: normal; text-transform: none; display: inline-block;
+    white-space: nowrap; word-wrap: normal; direction: ltr;
+    -webkit-font-smoothing: antialiased;
+    font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+  }
   code, pre, .font-mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace !important; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"></script>
-</head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-low z-50 flex flex-col justify-between py-space-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col gap-space-md"><div class="px-space-lg flex items-center gap-space-sm"><span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Vocal Navigation</span></div><nav class="flex flex-col gap-space-xs px-space-md" data-active-classes="bg-primary text-on-primary font-medium shadow-sm"><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="overview" href="#"><span class="material-symbols-outlined text-[20px]">dashboard</span><span>Overview</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="voice-studio" href="#"><span class="material-symbols-outlined text-[20px]">graphic_eq</span><span>Voice Studio</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="my-voices" href="#"><span class="material-symbols-outlined text-[20px]">record_voice_over</span><span>My Voices</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="projects" href="#"><span class="material-symbols-outlined text-[20px]">folder</span><span>Projects</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="voice-library" href="#"><span class="material-symbols-outlined text-[20px]">grid_view</span><span>Voice Library</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="usage-and-billing" href="#"><span class="material-symbols-outlined text-[20px]">credit_card</span><span>Usage &amp; Billing</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="api-and-developers" href="#"><span class="material-symbols-outlined text-[20px]">code</span><span>API &amp; Developers</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="settings" href="#"><span class="material-symbols-outlined text-[20px]">tune</span><span>Settings</span></a></nav></div><div class="px-space-md mt-auto"><div class="bg-surface-container rounded-xl p-space-md flex flex-col gap-space-sm"><div class="flex items-center justify-between"><span class="font-label-sm text-label-sm font-semibold text-on-surface">Free Quota</span><span class="font-label-sm text-label-sm text-on-surface-variant">4/5 used</span></div><div class="w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden"><div class="h-full bg-secondary w-4/5 rounded-full"></div></div><p class="font-body-sm text-body-sm text-on-surface-variant">Resets in 12 days</p><button class="w-full mt-space-xs py-space-sm px-space-md bg-primary text-on-primary font-label-md text-label-md font-medium rounded-lg hover:bg-primary-container hover:text-on-primary-container transition-colors flex items-center justify-center gap-space-xs"><span class="material-symbols-outlined text-[16px]">bolt</span>Get Credits</button></div></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-surface/85 backdrop-blur-xl z-40 px-space-lg flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm"><img alt="Vaani Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrAzNlnCjMm3iIPVQGbfkE0q38lk2rjNbJhX2pXLFryatRGG1Ilasmnene6MfkUwpfhifLqrQXvXrYPjgTjz7EXZ4_enAlzrXNIMyKNPmQU4dZ51D4mfk04WkfVyILnXveFYhQlg7deu2Pbom3me2qn0nhPk2dYACWh2PnfuD3U-QU4DFeSWlLK3jjsr-pW8px5Zne7Kkw6qYEMnMbSIZV130exIwXKtlDXs9lLQJPr8"/><span class="font-headline-sm text-headline-sm font-semibold tracking-tight text-primary">Vaani</span></div><div class="flex items-center gap-space-xs bg-surface-container-low px-space-md py-space-xs rounded-lg cursor-pointer hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[18px] text-secondary">business_center</span><span class="font-label-md text-label-md text-on-surface font-medium">Bhubaneswar Creative Studio</span><span class="material-symbols-outlined text-[18px] text-on-surface-variant">unfold_more</span></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs px-space-sm py-1 rounded-full bg-secondary-container/40 text-on-secondary-container"><span class="material-symbols-outlined text-[16px] text-secondary">auto_awesome</span><span class="font-label-sm text-label-sm font-semibold">MIRA AI Active</span></div><button aria-label="Notifications" class="p-space-xs rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors relative"><span class="material-symbols-outlined">notifications</span><span class="absolute top-1 right-1 w-2 h-2 bg-error rounded-full"></span></button><button class="flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors font-label-md text-label-md"><span class="material-symbols-outlined text-[18px]">help_outline</span><span>Docs &amp; Help</span></button><div class="flex items-center gap-space-sm pl-space-sm ml-space-xs"><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBwU52DQLcgUGdExcNfRkFpQdw8lJaeu6wpQy8m0aHX90Y7Fd2RFbwlKut9XNAlGA6WpICKr-Vjn_JrPaeTltvgHTuX22SaRGutkM7PUdl9sU09p7tlHqLw04Icc_fpwt9BKZjyyWHV2ZNLliOLFq5kMGYFq8j93Ji04HINdDtVD6KS4wUrpRjkNXDoXyjyIHSfu4lj4JhgzyIAEZJdQrCl0cMfylqd5cE8NrcSDcQ"/><div class="flex flex-col text-left"><span class="font-label-md text-label-md font-semibold text-on-surface leading-tight">Debashis Dash</span><span class="font-label-sm text-label-sm text-secondary font-medium leading-tight">Creator Pro</span></div></div></div></header><main class="w-full pt-16 bg-surface min-h-screen"><div class="flex flex-col w-full">
-<!-- Subtle decorative ambient background elements -->
-<div class="relative w-full overflow-hidden px-space-lg lg:px-margin-desktop py-space-xl">
-<div class="absolute -top-24 right-1/4 w-96 h-96 rounded-full bg-secondary-container/20 blur-3xl pointer-events-none"></div>
-<div class="absolute top-1/2 -left-20 w-80 h-80 rounded-full bg-surface-container-high/60 blur-2xl pointer-events-none"></div>
-<!-- Page Header & Action Bar -->
-<header class="relative flex flex-col md:flex-row md:items-end justify-between gap-space-lg mb-space-xl">
-<div class="flex flex-col gap-space-xs max-w-3xl">
-<nav class="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">
+</head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased selection:bg-primary/20 selection:text-primary"><aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-low border-r border-outline z-50 flex flex-col justify-between py-space-md shadow-2xl"><div class="flex flex-col gap-space-md"><div class="px-space-lg flex items-center gap-space-sm"><span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Vocal Navigation</span></div><nav class="flex flex-col gap-space-xs px-space-md" data-active-classes="bg-primary/15 text-primary border border-primary/30 font-medium shadow-sm"><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="overview" href="#"><span class="material-symbols-outlined text-[20px] text-primary">dashboard</span><span>Overview</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="voice-studio" href="#"><span class="material-symbols-outlined text-[20px]">graphic_eq</span><span>Voice Studio</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="my-voices" href="#"><span class="material-symbols-outlined text-[20px]">record_voice_over</span><span>My Voices</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="projects" href="#"><span class="material-symbols-outlined text-[20px]">folder</span><span>Projects</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="voice-library" href="#"><span class="material-symbols-outlined text-[20px]">grid_view</span><span>Voice Library</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="usage-and-billing" href="#"><span class="material-symbols-outlined text-[20px]">credit_card</span><span>Usage &amp; Billing</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="api-and-developers" href="#"><span class="material-symbols-outlined text-[20px]">code</span><span>API &amp; Developers</span></a><a class="flex items-center gap-space-sm px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="settings" href="#"><span class="material-symbols-outlined text-[20px]">tune</span><span>Settings</span></a></nav></div><div class="px-space-md mt-auto"><div class="bg-surface-container border border-outline rounded-xl p-space-md flex flex-col gap-space-sm"><div class="flex items-center justify-between"><span class="font-label-sm text-label-sm font-semibold text-on-surface">Free Quota</span><span class="font-label-sm text-label-sm text-on-surface-variant">4/5 used</span></div><div class="w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden"><div class="h-full bg-secondary w-4/5 rounded-full shadow-[0_0_8px_rgba(255,185,95,0.6)]"></div></div><p class="font-body-sm text-body-sm text-on-surface-variant">Resets in 12 days</p><button class="w-full mt-space-xs py-space-sm px-space-md bg-primary text-on-primary font-label-md text-label-md font-semibold rounded-lg hover:bg-primary-container transition-colors flex items-center justify-center gap-space-xs shadow-md"><span class="material-symbols-outlined text-[16px]">bolt</span>Get Credits</button></div></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-surface-container-low/90 backdrop-blur-xl border-b border-outline z-40 px-space-lg flex items-center justify-between shadow-lg"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm"><img alt="Vaani Logo" class="h-8 w-auto object-contain brightness-110 drop-shadow-[0_0_10px_rgba(76,215,246,0.3)]" src="https://lh3.googleusercontent.com/aida/ALJJyrAzNlnCjMm3iIPVQGbfkE0q38lk2rjNbJhX2pXLFryatRGG1Ilasmnene6MfkUwpfhifLqrQXvXrYPjgTjz7EXZ4_enAlzrXNIMyKNPmQU4dZ51D4mfk04WkfVyILnXveFYhQlg7deu2Pbom3me2qn0nhPk2dYACWh2PnfuD3U-QU4DFeSWlLK3jjsr-pW8px5Zne7Kkw6qYEMnMbSIZV130exIwXKtlDXs9lLQJPr8"/><span class="font-headline-sm text-headline-sm font-semibold tracking-tight text-primary">Vaani</span></div><div class="flex items-center gap-space-xs bg-surface-container px-space-md py-space-xs rounded-lg cursor-pointer hover:bg-surface-container-high border border-outline transition-colors"><span class="material-symbols-outlined text-[18px] text-secondary">business_center</span><span class="font-label-md text-label-md text-on-surface font-medium">Bhubaneswar Creative Studio</span><span class="material-symbols-outlined text-[18px] text-on-surface-variant">unfold_more</span></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs px-space-sm py-1 rounded-full bg-primary/10 border border-primary/25 text-primary"><span class="material-symbols-outlined text-[16px] text-primary">auto_awesome</span><span class="font-label-sm text-label-sm font-semibold">MIRA AI Active</span></div><button aria-label="Notifications" class="p-space-xs rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container border border-transparent hover:border-outline transition-colors relative"><span class="material-symbols-outlined">notifications</span><span class="absolute top-1 right-1 w-2 h-2 bg-error rounded-full ring-2 ring-surface-container-low"></span></button><button class="flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container border border-transparent hover:border-outline transition-colors font-label-md text-label-md"><span class="material-symbols-outlined text-[18px]">help_outline</span><span>Docs &amp; Help</span></button><div class="flex items-center gap-space-sm pl-space-sm ml-space-xs"><img alt="Profile" class="w-8 h-8 rounded-full object-cover ring-2 ring-primary/40" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBwU52DQLcgUGdExcNfRkFpQdw8lJaeu6wpQy8m0aHX90Y7Fd2RFbwlKut9XNAlGA6WpICKr-Vjn_JrPaeTltvgHTuX22SaRGutkM7PUdl9sU09p7tlHqLw04Icc_fpwt9BKZjyyWHV2ZNLliOLFq5kMGYFq8j93Ji04HINdDtVD6KS4wUrpRjkNXDoXyjyIHSfu4lj4JhgzyIAEZJdQrCl0cMfylqd5cE8NrcSDcQ"/><div class="flex flex-col text-left"><span class="font-label-md text-label-md font-semibold text-on-surface leading-tight">Debashis Dash</span><span class="font-label-sm text-label-sm text-secondary font-medium leading-tight">Creator Pro</span></div></div></div></header><main class="w-full pt-16 bg-surface min-h-screen"><div class="flex flex-col w-full">
+<!-- Subtle Spatial Glow Overlay -->
+<div class="relative w-full overflow-hidden px-space-md lg:px-margin-desktop py-space-lg flex flex-col gap-space-lg">
+<div class="pointer-events-none absolute -top-40 right-1/4 w-[500px] h-[500px] bg-primary/5 rounded-full blur-3xl -z-10"></div>
+<div class="pointer-events-none absolute top-1/2 left-10 w-[420px] h-[420px] bg-secondary/5 rounded-full blur-3xl -z-10"></div>
+<!-- 1. BREADCRUMBS & DECK HEADER -->
+<header class="flex flex-col gap-space-sm">
+<div class="flex flex-wrap items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">
 <span class="hover:text-on-surface transition-colors cursor-pointer">Account</span>
-<span class="material-symbols-outlined text-[14px]">chevron_right</span>
-<span class="text-secondary font-semibold">Creator Profile &amp; Preferences</span>
-</nav>
-<div class="flex items-baseline gap-space-md flex-wrap mt-space-xs">
-<h1 class="font-headline-lg text-headline-lg font-semibold text-primary tracking-tight">Creator Profile &amp; Studio Settings</h1>
-<span class="font-label-sm text-label-sm font-semibold px-space-sm py-0.5 rounded-full bg-surface-container-highest text-secondary tracking-normal">
-            UID: VNI-9042-OD
-          </span>
+<span class="text-outline">/</span>
+<span class="text-primary font-semibold">Creator Profile &amp; Preferences</span>
 </div>
+<div class="inline-flex items-center gap-space-xs px-space-sm py-1 rounded bg-surface-container-high text-primary font-code-sm text-code-sm shadow-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+<span>UID: VNI-9042-OD</span>
+</div>
+</div>
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-space-md pt-space-xs">
+<div class="flex flex-col gap-space-xs max-w-3xl">
+<h1 class="font-headline-lg text-headline-lg font-semibold text-on-surface tracking-tight">Creator Profile &amp; Studio Settings</h1>
 <p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
-          Manage your personal creator identity, regional linguistic defaults, cryptographic voice consent keys, and sovereign acoustics.
-        </p>
+            Manage your personal creator identity, regional linguistic defaults, cryptographic voice consent keys, and sovereign acoustics.
+          </p>
 </div>
-<!-- Action CTAs -->
-<div class="flex items-center gap-space-sm shrink-0">
-<button class="px-space-md py-space-sm rounded-lg bg-surface-container hover:bg-surface-container-highest text-on-surface font-label-md text-label-md font-medium transition-all shadow-sm flex items-center gap-space-xs" type="button">
-<span class="material-symbols-outlined text-[18px]">replay</span>
-          Discard Changes
-        </button>
-<button class="px-space-lg py-space-sm rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md font-semibold transition-all shadow-md flex items-center gap-space-xs" id="save-settings-btn" type="button">
-<span class="material-symbols-outlined text-[18px] text-tertiary-fixed">verified</span>
-          Save Changes
-        </button>
+<!-- Top Action Group -->
+<div class="flex items-center gap-space-sm self-start md:self-auto shrink-0">
+<button class="px-space-md py-space-sm rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md transition-colors flex items-center gap-space-xs shadow-sm active:scale-[0.98]">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">undo</span>
+<span>Discard Changes</span>
+</button>
+<button class="px-space-md py-space-sm rounded bg-primary text-on-primary hover:bg-tertiary transition-all font-label-md text-label-md font-semibold flex items-center gap-space-xs shadow-md shadow-primary/20 active:scale-[0.98]">
+<span class="material-symbols-outlined text-[16px]">save</span>
+<span>Save Changes</span>
+</button>
+</div>
 </div>
 </header>
-<!-- Main Workspace Grid (12-column layout) -->
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-desktop">
-<!-- LEFT COLUMN: Identity + Regional + Cryptographic Keys (8 cols) -->
-<div class="lg:col-span-8 flex flex-col gap-gutter-desktop">
-<!-- 1. Creator Identity & Profile Card -->
-<section class="bg-surface-container rounded-2xl p-space-lg md:p-space-xl shadow-sm flex flex-col gap-space-lg relative overflow-hidden">
-<div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-space-md pb-space-xs">
+<!-- 2. TWO-COLUMN LAYOUT -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+<!-- LEFT COLUMN (~65% width: 8 of 12 columns) -->
+<section class="lg:col-span-8 flex flex-col gap-space-lg">
+<!-- CARD 1: CREATOR IDENTITY -->
+<div class="bg-surface-container rounded-xl p-space-lg shadow-md flex flex-col gap-space-lg">
+<!-- Card Header -->
+<div class="flex flex-wrap items-center justify-between gap-space-sm">
 <div class="flex items-center gap-space-sm">
-<span class="material-symbols-outlined text-secondary text-[24px]">badge</span>
-<div>
-<h2 class="font-headline-sm text-headline-sm font-semibold text-primary">Creator Identity</h2>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Public profile metadata and regional studio accreditation</p>
+<div class="w-8 h-8 rounded bg-primary/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">badge</span>
+</div>
+<div class="flex flex-col">
+<h2 class="font-headline-sm text-headline-sm font-semibold text-on-surface">Creator Identity &amp; Sound Lab</h2>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Public profile metadata and acoustic credentials</span>
 </div>
 </div>
-<div class="flex items-center gap-space-xs bg-surface-container-high px-space-sm py-1 rounded-full text-on-surface font-label-sm text-label-sm">
-<span class="w-2 h-2 rounded-full bg-secondary"></span>
-<span>Pro Node Verified</span>
+<span class="inline-flex items-center gap-1.5 px-space-sm py-0.5 rounded bg-primary/10 text-primary font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-[14px]">verified</span>
+              Pro Node Verified
+            </span>
 </div>
-</div>
-<!-- Avatar & Studio Anchor -->
-<div class="flex flex-col sm:flex-row items-center sm:items-start gap-space-lg bg-surface-container-low p-space-md rounded-xl">
-<div class="relative shrink-0">
-<img class="w-24 h-24 rounded-2xl object-cover shadow-md" data-alt="Close-up professional portrait photo of Debashis Dash, an Odia vocal scientist and audio producer in his mid-30s with wire-frame glasses, warm ambient studio lighting, wooden acoustic wall panels in background, sand beige tones and academic studio calm." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB06jX9KpxkC5gvbvpod2nUAG3-VQHNW5ckihgOzAJyVGFF_LresZ7s6TmSU1BRTW83E2WV12_mhoVsuFsrymX4-XRO4QNBYlb01yQj7LB3utfrlwVxH7wfr3bJdIhCtz_5uomX8u47WqW-w78FF15Kz8_nC5Oh1XL2hGqcSWLCtTt0sGwT1aAblVIR1AkWBonU3jjhdlHdtbMfzMdVKCHDsCPfyAmx1vlxj6u1phw"/>
-<button aria-label="Change photo" class="absolute -bottom-2 -right-2 bg-primary hover:bg-primary-container text-on-primary w-8 h-8 rounded-lg flex items-center justify-center shadow transition-colors">
-<span class="material-symbols-outlined text-[16px]">photo_camera</span>
+<!-- Avatar & Quick Overview Row -->
+<div class="flex flex-col sm:flex-row items-start sm:items-center gap-space-md bg-surface-container-low p-space-md rounded-lg">
+<div class="relative group">
+<img class="w-20 h-20 rounded-xl object-cover ring-2 ring-primary/40 shadow-inner" data-alt="Intimate portrait of an Odia sound designer and computational linguist in a dark acoustic control room, soft cyan ambient rim light on headphones, high-tech modern studio setting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAwIEoBsEQ6FOCf35PhRUZuI57KmD5Gak8b8HPqXssVyEJUv9Er4Vl2-pJSKfIJyVkrOgJeo8okUUxjfOWFSdpgib2YSUvjOFhi3SN9E5-VFC2SljqD9eF4J6zmmisaFOo1gyuiM7Vc7c1S1xktLelksyBmy0-bFWDivVxAPn8EWp5W0W5sPlVlQQkIdYIDW6B82b4ckNF-WR9ROj6zC973UxR4Hm3AUisBWjCRKNY"/>
+<button aria-label="Change photo" class="absolute inset-0 bg-surface-container-lowest/80 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-primary backdrop-blur-xs">
+<span class="material-symbols-outlined text-[22px]">photo_camera</span>
 </button>
 </div>
-<div class="flex flex-col gap-space-xs text-center sm:text-left flex-1 min-w-0">
-<div class="flex flex-wrap items-center justify-center sm:justify-start gap-space-xs">
-<h3 class="font-headline-sm text-headline-sm font-semibold text-primary">Debashis Dash</h3>
-<span class="material-symbols-outlined text-secondary text-[20px]" title="Identity Confirmed">verified</span>
-<span class="px-space-xs py-0.5 rounded bg-secondary-container/60 text-on-secondary-container font-label-sm text-label-sm font-semibold ml-space-xs">Creator Pro</span>
+<div class="flex flex-col gap-1 min-w-0 flex-1">
+<div class="flex items-center gap-space-xs flex-wrap">
+<span class="font-headline-sm text-headline-sm font-semibold text-on-surface">Debashis Dash</span>
+<span class="px-space-xs py-0.5 rounded bg-secondary-container/20 text-secondary font-label-sm text-label-sm font-medium">Creator Pro</span>
 </div>
 <p class="font-body-sm text-body-sm text-on-surface-variant">Regional Audio Producer &amp; Computational Linguist</p>
-<div class="flex flex-wrap items-center justify-center sm:justify-start gap-space-md mt-space-xs text-on-surface-variant font-label-sm text-label-sm">
-<span class="flex items-center gap-1">
-<span class="material-symbols-outlined text-[16px] text-secondary">location_on</span>
-                  Bhubaneswar Creative Studio (Odisha, India)
-                </span>
-<span class="flex items-center gap-1">
-<span class="material-symbols-outlined text-[16px] text-secondary">schedule</span>
-                  IST (UTC+05:30)
-                </span>
+<div class="flex flex-wrap items-center gap-x-space-md gap-y-1 font-code-sm text-code-sm text-outline pt-1">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[13px] text-primary">location_on</span> Bhubaneswar Creative Studio (Odisha, India)</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[13px] text-secondary">schedule</span> IST (UTC+05:30)</span>
 </div>
 </div>
-<div class="flex flex-col sm:items-end gap-space-xs w-full sm:w-auto">
-<button class="px-space-md py-space-xs rounded-lg bg-surface-container hover:bg-surface-container-highest text-on-surface font-label-md text-label-md font-medium transition-colors w-full sm:w-auto text-center">
+<div class="flex flex-col items-start sm:items-end gap-1 shrink-0 self-stretch sm:self-auto justify-center">
+<button class="px-space-sm py-space-xs rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md flex items-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[15px] text-primary">upload</span>
                 Upload Bio Photo
               </button>
-<span class="font-label-sm text-label-sm text-on-surface-variant text-center sm:text-right">Max 4MB RAW/JPG</span>
+<span class="font-code-sm text-code-sm text-outline">Max 4MB RAW / JPG</span>
 </div>
 </div>
-<!-- Profile Input Form (2 cols) -->
-<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md pt-space-xs">
-<div class="flex flex-col gap-1.5">
-<label class="font-label-md text-label-md font-medium text-on-surface" for="full-name">Legal Full Name</label>
+<!-- Identity Form Fields -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<!-- Full Name -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md font-medium text-on-surface-variant">Legal Full Name</label>
 <div class="relative">
-<input class="w-full bg-surface-container-low px-space-md py-2.5 rounded-lg text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-secondary/30 transition-all shadow-inner" id="full-name" type="text" value="Debashis Dash"/>
+<input class="w-full bg-surface-container-low text-on-surface font-body-md text-body-md rounded px-space-md py-space-sm focus:outline-none focus:ring-1 focus:ring-primary shadow-inner" type="text" value="Debashis Dash"/>
+<span class="material-symbols-outlined absolute right-space-sm top-2.5 text-[18px] text-outline">person</span>
 </div>
 </div>
-<div class="flex flex-col gap-1.5">
-<label class="font-label-md text-label-md font-medium text-on-surface" for="creator-handle">Creator Handle</label>
-<div class="relative flex items-center">
-<input class="w-full bg-surface-container-low px-space-md py-2.5 rounded-lg text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-secondary/30 transition-all shadow-inner" id="creator-handle" type="text" value="@debashis_odia"/>
-<span class="absolute right-3 font-label-sm text-label-sm text-secondary font-semibold">Available</span>
-</div>
-</div>
-<div class="flex flex-col gap-1.5">
+<!-- Creator Handle -->
+<div class="flex flex-col gap-space-xs">
 <div class="flex items-center justify-between">
-<label class="font-label-md text-label-md font-medium text-on-surface" for="creator-email">Registered Email Address</label>
-<span class="font-label-sm text-label-sm text-secondary font-medium flex items-center gap-0.5">
-<span class="material-symbols-outlined text-[14px]">check_circle</span> Verified
+<label class="font-label-md text-label-md font-medium text-on-surface-variant">Creator Handle</label>
+<span class="font-label-sm text-label-sm text-primary">Available</span>
+</div>
+<div class="relative">
+<input class="w-full bg-surface-container-low text-on-surface font-code-sm text-code-sm rounded px-space-md py-space-sm focus:outline-none focus:ring-1 focus:ring-primary shadow-inner" type="text" value="@debashis_odia"/>
+<span class="material-symbols-outlined absolute right-space-sm top-2.5 text-[18px] text-primary">alternate_email</span>
+</div>
+</div>
+<!-- Email Address -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<label class="font-label-md text-label-md font-medium text-on-surface-variant">Registered Email Address</label>
+<span class="flex items-center gap-0.5 font-label-sm text-label-sm text-secondary">
+<span class="material-symbols-outlined text-[13px]">check_circle</span>
+                  Verified
                 </span>
 </div>
-<input class="w-full bg-surface-container-low px-space-md py-2.5 rounded-lg text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-secondary/30 transition-all shadow-inner" id="creator-email" type="email" value="debashis@vaanivoice.ai"/>
-</div>
-<div class="flex flex-col gap-1.5">
-<label class="font-label-md text-label-md font-medium text-on-surface" for="creator-role">Professional Title &amp; Role</label>
-<input class="w-full bg-surface-container-low px-space-md py-2.5 rounded-lg text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-secondary/30 transition-all shadow-inner" id="creator-role" type="text" value="Regional Audio Producer &amp; Linguist"/>
-</div>
-<div class="md:col-span-2 flex flex-col gap-1.5">
-<label class="font-label-md text-label-md font-medium text-on-surface" for="creator-studio">Associated Workspace / Sound Lab</label>
-<div class="relative flex items-center">
-<input class="w-full bg-surface-container-low px-space-md py-2.5 rounded-lg text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-secondary/30 transition-all shadow-inner pr-28" id="creator-studio" type="text" value="Bhubaneswar Creative Studio (Odisha, India)"/>
-<span class="absolute right-3 px-space-xs py-0.5 rounded bg-surface-container font-label-sm text-label-sm text-on-surface-variant font-medium">Primary Hub</span>
+<div class="relative">
+<input class="w-full bg-surface-container-low text-on-surface font-body-md text-body-md rounded px-space-md py-space-sm focus:outline-none focus:ring-1 focus:ring-primary shadow-inner" type="email" value="debashis@vaanivoice.ai"/>
+<span class="material-symbols-outlined absolute right-space-sm top-2.5 text-[18px] text-outline">mail</span>
 </div>
 </div>
-<!-- Dual Script Bio Input -->
-<div class="md:col-span-2 flex flex-col gap-1.5">
+<!-- Professional Title -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md font-medium text-on-surface-variant">Professional Title &amp; Role</label>
+<div class="relative">
+<input class="w-full bg-surface-container-low text-on-surface font-body-md text-body-md rounded px-space-md py-space-sm focus:outline-none focus:ring-1 focus:ring-primary shadow-inner" type="text" value="Regional Audio Producer &amp; Linguist"/>
+<span class="material-symbols-outlined absolute right-space-sm top-2.5 text-[18px] text-outline">work</span>
+</div>
+</div>
+<!-- Workspace Affiliation (Span 2) -->
+<div class="md:col-span-2 flex flex-col gap-space-xs">
 <div class="flex items-center justify-between">
-<label class="font-label-md text-label-md font-medium text-on-surface" for="creator-bio">
-                  Editorial Bio <span class="text-on-surface-variant font-normal">(English &amp; Odia Bilingual Script)</span>
-</label>
-<span class="font-label-sm text-label-sm text-on-surface-variant">184 / 320 chars</span>
+<label class="font-label-md text-label-md font-medium text-on-surface-variant">Associated Workspace / Sound Lab</label>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant">Primary Hub</span>
 </div>
-<textarea class="w-full bg-surface-container-low p-space-md rounded-lg text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-secondary/30 transition-all shadow-inner resize-none leading-relaxed" id="creator-bio" rows="3">Specializing in authentic Odia literature, folk narration, and high-fidelity text-to-speech workflows. (ଓଡ଼ିଆ ସାହିତ୍ୟ, ଲୋକ କଥନ ଓ ଉଚ୍ଚ ମାନର ଧ୍ୱନି ପ୍ରଯୁକ୍ତିବିଦ୍ୟା ଅନୁସନ୍ଧାନ।)</textarea>
+<div class="relative">
+<input class="w-full bg-surface-container-low text-on-surface font-body-md text-body-md rounded px-space-md py-space-sm focus:outline-none focus:ring-1 focus:ring-primary shadow-inner" type="text" value="Bhubaneswar Creative Studio (Odisha, India)"/>
+<span class="material-symbols-outlined absolute right-space-sm top-2.5 text-[18px] text-secondary">domain</span>
 </div>
 </div>
-</section>
-<!-- 2. Regional Linguistic & Acoustic Defaults -->
-<section class="bg-surface-container rounded-2xl p-space-lg md:p-space-xl shadow-sm flex flex-col gap-space-lg">
-<div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-space-xs">
+<!-- Bio Textarea (Span 2) -->
+<div class="md:col-span-2 flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<label class="font-label-md text-label-md font-medium text-on-surface-variant">Editorial Bio (English &amp; Odia Bilingual Script)</label>
+<span class="font-code-sm text-code-sm text-outline">184 / 320 chars</span>
+</div>
+<textarea class="w-full bg-surface-container-low text-on-surface font-body-md text-body-md rounded p-space-md focus:outline-none focus:ring-1 focus:ring-primary leading-relaxed shadow-inner" rows="3">Specializing in authentic Odia literature, folk narration, and high-fidelity text-to-speech workflows. (ଓଡ଼ିଆ ସାହିତ୍ୟ, ଲୋକ କଥନ ଓ ଉଚ୍ଚ ମାନର ଧ୍ୱନି ପ୍ରସ୍ତୁତିକରଣ ଅନୁସନ୍ଧାନ।)</textarea>
+</div>
+</div>
+</div>
+<!-- CARD 2: REGIONAL LANGUAGE & DIALECT DEFAULTS -->
+<div class="bg-surface-container rounded-xl p-space-lg shadow-md flex flex-col gap-space-lg">
+<div class="flex flex-wrap items-center justify-between gap-space-sm">
 <div class="flex items-center gap-space-sm">
-<span class="material-symbols-outlined text-secondary text-[24px]">translate</span>
-<div>
-<h2 class="font-headline-sm text-headline-sm font-semibold text-primary">Regional Language &amp; Dialect Defaults</h2>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Calibrate phonetic synthesis, regional inflexion, and output sampling</p>
+<div class="w-8 h-8 rounded bg-primary/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">translate</span>
+</div>
+<div class="flex flex-col">
+<h2 class="font-headline-sm text-headline-sm font-semibold text-on-surface">Regional Language &amp; Dialect Defaults</h2>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Calibrate phonetic synthesis, regional inflexion, and output sampling</span>
 </div>
 </div>
-<span class="font-label-sm text-label-sm font-semibold text-secondary uppercase tracking-wider bg-secondary-container/40 px-space-sm py-1 rounded">
-              Linguistic Engine v3.4
-            </span>
+<span class="px-space-sm py-0.5 rounded bg-surface-container-high text-primary font-code-sm text-code-sm">LINGUISTIC ENGINE V3.4</span>
 </div>
-<!-- Linguistic Grid Config -->
 <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
-<!-- Default Language Selector -->
-<div class="flex flex-col gap-1.5">
-<label class="font-label-md text-label-md font-medium text-on-surface" for="lang-select">Default Synthesis Language</label>
+<!-- Default Synthesis Language -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md font-medium text-on-surface-variant">Default Synthesis Language</label>
 <div class="relative">
-<select class="w-full appearance-none bg-surface-container-low px-space-md py-2.5 rounded-lg text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-secondary/30 transition-all shadow-inner pr-10 cursor-pointer" id="lang-select">
-<option selected="" value="or">Odia (ଓଡ଼ିଆ) — Native Standard</option>
-<option value="or-wb">Sambalpuri / Kosali (କୋଶଳୀ - ପଶ୍ଚିମ)</option>
-<option value="hi">Hindi (हिन्दी) — Standard Phonetic</option>
-<option value="en-in">English (India - Regional Cadence)</option>
-<option value="code-switch">Odia-English Mixed Code-Switch (Hinglish/Odish)</option>
+<select class="w-full bg-surface-container-low text-on-surface font-body-md text-body-md rounded px-space-md py-space-sm appearance-none focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer shadow-inner">
+<option selected="">Odia (ଓଡ଼ିଆ) — Native Standard</option>
+<option>Sambalpuri / Kosali (ପଶ୍ଚିମ ଓଡ଼ିଶା)</option>
+<option>Kalyani Standard Hindi (हिंदी)</option>
+<option>Indian English (Neutral Accent)</option>
 </select>
-<span class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-on-surface-variant text-[20px]">expand_more</span>
+<span class="material-symbols-outlined absolute right-space-sm top-2.5 text-[18px] text-outline pointer-events-none">expand_more</span>
 </div>
 </div>
-<!-- Regional Dialect Focus -->
-<div class="flex flex-col gap-1.5">
-<label class="font-label-md text-label-md font-medium text-on-surface" for="dialect-select">Preferred Regional Dialect</label>
+<!-- Regional Dialect -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md font-medium text-on-surface-variant">Preferred Regional Dialect</label>
 <div class="relative">
-<select class="w-full appearance-none bg-surface-container-low px-space-md py-2.5 rounded-lg text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-secondary/30 transition-all shadow-inner pr-10 cursor-pointer" id="dialect-select">
-<option selected="" value="coastal">Standard Coastal (କଟକ / ଭୁବନେଶ୍ୱର)</option>
-<option value="sambalpur">Sambalpuri / Kosali (ପଶ୍ଚିମ ଓଡ଼ିଶା)</option>
-<option value="southern">Southern Ganjami (ଦକ୍ଷିଣୀ ଗଞ୍ଜାମୀ)</option>
-<option value="balasore">Northern Baleswari (ଉତ୍ତର ବାଲେଶ୍ୱରୀ)</option>
+<select class="w-full bg-surface-container-low text-on-surface font-body-md text-body-md rounded px-space-md py-space-sm appearance-none focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer shadow-inner">
+<option selected="">Standard Coastal (କଟକ / ଭୁବନେଶ୍ୱର)</option>
+<option>Southern Ganjami (ବ୍ରହ୍ମପୁର)</option>
+<option>Western Sambalpuri (ସମ୍ବଲପୁର / ବରଗଡ଼)</option>
+<option>Northern Baleswari (ବାଲେଶ୍ୱର)</option>
 </select>
-<span class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-on-surface-variant text-[20px]">expand_more</span>
+<span class="material-symbols-outlined absolute right-space-sm top-2.5 text-[18px] text-outline pointer-events-none">expand_more</span>
 </div>
 </div>
-<!-- Script Preference -->
-<div class="flex flex-col gap-1.5">
-<label class="font-label-md text-label-md font-medium text-on-surface" for="script-select">Primary Orthography &amp; Script Rendering</label>
+<!-- Script Rendering -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md font-medium text-on-surface-variant">Primary Orthography &amp; Script Rendering</label>
 <div class="relative">
-<select class="w-full appearance-none bg-surface-container-low px-space-md py-2.5 rounded-lg text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-secondary/30 transition-all shadow-inner pr-10 cursor-pointer" id="script-select">
-<option selected="" value="utkal">Native Utkal Script (ଓଡ଼ିଆ ଲିପି — Unicode 15.0)</option>
-<option value="roman-ipa">Romanized Phonetic Transliteration (ITRANS / IPA)</option>
-<option value="devanagari">Devanagari Dual Orthography (देवनागरी)</option>
+<select class="w-full bg-surface-container-low text-on-surface font-body-md text-body-md rounded px-space-md py-space-sm appearance-none focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer shadow-inner">
+<option selected="">Native Utkal Script (ଓଡ଼ିଆ ଲିପି — ଉ)</option>
+<option>Phonetic Latin Transliteration (ITRANS)</option>
+<option>IPA Classical Notation</option>
 </select>
-<span class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-on-surface-variant text-[20px]">expand_more</span>
+<span class="material-symbols-outlined absolute right-space-sm top-2.5 text-[18px] text-outline pointer-events-none">expand_more</span>
 </div>
 </div>
-<!-- Audio Output Quality Preset -->
-<div class="flex flex-col gap-1.5">
-<label class="font-label-md text-label-md font-medium text-on-surface" for="audio-preset">Audio Mastering Preset</label>
+<!-- Audio Mastering Preset -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md font-medium text-on-surface-variant">Audio Mastering Preset</label>
 <div class="relative">
-<select class="w-full appearance-none bg-surface-container-low px-space-md py-2.5 rounded-lg text-on-surface font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-secondary/30 transition-all shadow-inner pr-10 cursor-pointer" id="audio-preset">
-<option selected="" value="wav-48">48kHz Lossless WAV (24-bit PCM Broadcast Ready)</option>
-<option value="flac-96">96kHz High-Res FLAC (Archival Vocal)</option>
-<option value="mp3-320">320kbps MP3 (Optimized Web Delivery)</option>
+<select class="w-full bg-surface-container-low text-on-surface font-body-md text-body-md rounded px-space-md py-space-sm appearance-none focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer shadow-inner">
+<option selected="">48kHz Lossless WAV (24-bit PCM)</option>
+<option>96kHz Studio Master (32-bit Float)</option>
+<option>Broadcast Opus (128 kbps Low Latency)</option>
 </select>
-<span class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-on-surface-variant text-[20px]">expand_more</span>
+<span class="material-symbols-outlined absolute right-space-sm top-2.5 text-[18px] text-outline pointer-events-none">expand_more</span>
 </div>
 </div>
 </div>
-<!-- Linguistic Fine-Tuning Toggles -->
-<div class="flex flex-col gap-space-sm pt-space-xs">
-<div class="flex items-center justify-between p-space-md bg-surface-container-low rounded-xl">
-<div class="flex items-start gap-space-sm max-w-xl">
-<span class="material-symbols-outlined text-secondary text-[22px] mt-0.5">auto_fix_high</span>
-<div class="flex flex-col">
-<span class="font-label-lg text-label-lg font-semibold text-on-surface">MIRA AI Phonetic Polisher Auto-Run</span>
+<!-- Interactive Engine Toggles -->
+<div class="flex flex-col gap-space-md pt-space-xs">
+<div class="flex items-start justify-between gap-space-md p-space-md bg-surface-container-low rounded-lg">
+<div class="flex flex-col gap-0.5">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-md text-label-md font-semibold text-on-surface">MIRA AI Phonetic Polisher Auto-Run</span>
+<span class="px-1.5 py-0.5 rounded bg-primary/10 text-primary font-label-sm text-label-sm">v3 Neural</span>
+</div>
 <p class="font-body-sm text-body-sm text-on-surface-variant">
-                    Automatically normalize conjunct consonants (ଯୁକ୍ତାକ୍ଷର), retroflex flap nuances (ଳ, ଡ଼, ଢ଼), and syllable stresses prior to synthesis.
-                  </p>
+                  Automatically normalize conjunct consonants (ଯୁକ୍ତାକ୍ଷର), retroflex flap nuances (ଡ଼, ଢ଼, ଳ), and syllable stresses prior to synthesis.
+                </p>
 </div>
-</div>
-<label class="relative inline-flex items-center cursor-pointer shrink-0 ml-space-md">
+<label class="relative inline-flex items-center cursor-pointer shrink-0 mt-1">
 <input checked="" class="sr-only peer" type="checkbox"/>
-<div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-surface peer-checked:bg-primary after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-on-primary after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
+<div class="w-11 h-6 bg-surface-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-surface peer-checked:bg-primary after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-on-primary-fixed after:rounded-full after:h-5 after:w-5 after:transition-all shadow-sm"></div>
 </label>
 </div>
-<div class="flex items-center justify-between p-space-md bg-surface-container-low rounded-xl">
-<div class="flex items-start gap-space-sm max-w-xl">
-<span class="material-symbols-outlined text-secondary text-[22px] mt-0.5">graphic_eq</span>
-<div class="flex flex-col">
-<span class="font-label-lg text-label-lg font-semibold text-on-surface">Lossless High-Resolution Sample Export</span>
+<div class="flex items-start justify-between gap-space-md p-space-md bg-surface-container-low rounded-lg">
+<div class="flex flex-col gap-0.5">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-md text-label-md font-semibold text-on-surface">Lossless High-Resolution Sample Export</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high text-secondary font-label-sm text-label-sm">Broadcast Deck</span>
+</div>
 <p class="font-body-sm text-body-sm text-on-surface-variant">
-                    Preserves high-frequency breath dynamics and acoustic room impulses in uncompressed 24-bit PCM files.
-                  </p>
+                  Preserves high-frequency breath dynamics and acoustic room impulses in uncompressed 24-bit PCM files.
+                </p>
 </div>
-</div>
-<label class="relative inline-flex items-center cursor-pointer shrink-0 ml-space-md">
+<label class="relative inline-flex items-center cursor-pointer shrink-0 mt-1">
 <input checked="" class="sr-only peer" type="checkbox"/>
-<div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-surface peer-checked:bg-primary after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-on-primary after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
+<div class="w-11 h-6 bg-surface-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-surface peer-checked:bg-primary after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-on-primary-fixed after:rounded-full after:h-5 after:w-5 after:transition-all shadow-sm"></div>
 </label>
 </div>
 </div>
-</section>
-<!-- 3. Cryptographic Voiceprint Consent & Sovereign Keys -->
-<section class="bg-surface-container rounded-2xl p-space-lg md:p-space-xl shadow-sm flex flex-col gap-space-lg">
-<div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-space-xs">
+</div>
+<!-- CARD 3: SOVEREIGN VOICEPRINT KEYS & CONSENT -->
+<div class="bg-surface-container rounded-xl p-space-lg shadow-md flex flex-col gap-space-lg">
+<div class="flex flex-wrap items-center justify-between gap-space-sm">
 <div class="flex items-center gap-space-sm">
-<span class="material-symbols-outlined text-secondary text-[24px]">key</span>
-<div>
-<h2 class="font-headline-sm text-headline-sm font-semibold text-primary">Sovereign Voiceprint Keys &amp; Consent</h2>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Immutable legal provenance, ownership hash, and biometric deepfake safeguards</p>
+<div class="w-8 h-8 rounded bg-primary/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">fingerprint</span>
+</div>
+<div class="flex flex-col">
+<h2 class="font-headline-sm text-headline-sm font-semibold text-on-surface">Sovereign Voiceprint Keys &amp; Consent</h2>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Immutable legal provenance, ownership hash, and biometric deepfake safeguards</span>
 </div>
 </div>
-<span class="font-label-sm text-label-sm font-semibold text-on-secondary-container bg-secondary-container px-space-sm py-1 rounded-full flex items-center gap-1">
-<span class="material-symbols-outlined text-[14px]">lock</span> GovOD Authenticated
+<span class="inline-flex items-center gap-1 px-space-sm py-0.5 rounded bg-secondary-container/20 text-secondary font-code-sm text-code-sm font-medium">
+<span class="material-symbols-outlined text-[14px]">shield</span>
+              GovOD Authenticated
             </span>
 </div>
-<!-- Sovereign Key Card -->
-<div class="bg-surface-container-low p-space-md md:p-space-lg rounded-xl flex flex-col gap-space-md">
-<div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-space-md pb-space-sm">
-<div class="flex flex-col">
-<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Active Sovereign Voiceprint ID</span>
-<span class="font-headline-sm text-headline-sm font-bold text-primary font-mono tracking-tight mt-0.5">VNI-VOICE-8812-OD</span>
-<span class="font-body-sm text-body-sm text-secondary font-medium">Core Model: Debashis Personal Voiceprint (v4.2 Trained, 98.4% MOS Accuracy)</span>
+<!-- Active Sovereign Voiceprint Box -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md flex flex-col gap-space-md shadow-inner">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
+<div>
+<span class="font-label-sm text-label-sm text-primary uppercase font-bold tracking-wider">Active Sovereign Voiceprint ID</span>
+<p class="font-headline-sm text-headline-sm font-semibold text-on-surface">VNI-VOICE-8812-OD</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Core Model: Debashis Personal Voiceprint (v4.2 Trained, 98.4% MOS Accuracy)</p>
 </div>
-<div class="flex items-center gap-space-xs bg-surface-container px-space-md py-space-xs rounded-lg">
-<span class="material-symbols-outlined text-secondary text-[20px]">fingerprint</span>
-<div class="flex flex-col">
-<span class="font-label-sm text-label-sm font-semibold text-on-surface leading-tight">Biometric Hash Status</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant leading-tight">SHA-256 Validated</span>
+<span class="inline-flex items-center gap-1 px-space-sm py-1 rounded bg-primary/10 text-primary font-code-sm text-code-sm self-start sm:self-auto">
+<span class="w-2 h-2 rounded-full bg-primary animate-ping"></span>
+                SHA-256 Validated
+              </span>
 </div>
+<!-- Cryptographic Key Snippet Box -->
+<div class="bg-surface-container-low rounded-lg p-space-md flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm overflow-hidden">
+<span class="material-symbols-outlined text-outline text-[20px] shrink-0">key</span>
+<code class="font-code-sm text-code-sm text-on-surface truncate">b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9</code>
 </div>
+<button class="px-space-sm py-space-xs rounded bg-surface-container hover:bg-surface-container-high text-primary font-label-md text-label-md flex items-center gap-1 shrink-0 transition-colors shadow-sm active:scale-95" onclick="navigator.clipboard.writeText('b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9')">
+<span class="material-symbols-outlined text-[15px]">content_copy</span>
+                Copy Hash
+              </button>
 </div>
-<!-- Hash Fingerprint Display -->
-<div class="bg-surface-container p-space-sm md:p-space-md rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm overflow-hidden">
-<div class="flex items-center gap-space-sm min-w-0">
-<span class="material-symbols-outlined text-on-surface-variant text-[18px] shrink-0">code</span>
-<code class="font-body-sm text-body-sm text-on-surface-variant truncate font-mono">
-                  b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9
-                </code>
-</div>
-<button aria-label="Copy hash" class="shrink-0 flex items-center gap-1 font-label-sm text-label-sm text-secondary hover:text-primary font-semibold transition-colors">
-<span class="material-symbols-outlined text-[16px]">content_copy</span>
-<span>Copy Hash</span>
-</button>
-</div>
-<!-- Watermark Audio Toggle -->
-<div class="flex items-start sm:items-center justify-between gap-space-md pt-space-xs">
-<div class="flex items-start gap-space-sm">
-<span class="material-symbols-outlined text-secondary text-[20px] mt-0.5">shield</span>
-<div class="flex flex-col">
+<!-- OD-STAMP Watermark Toggle -->
+<div class="flex items-start justify-between gap-space-md pt-space-xs">
+<div class="flex flex-col gap-0.5">
+<div class="flex items-center gap-space-xs">
 <span class="font-label-md text-label-md font-semibold text-on-surface">Embed Cryptographic OD-STAMP Watermark</span>
+<span class="px-1.5 py-0.5 rounded bg-primary/10 text-primary font-label-sm text-label-sm">Tamper-Proof</span>
+</div>
 <p class="font-body-sm text-body-sm text-on-surface-variant">
-                    Applies imperceptible sub-audible sonic watermarking to identify ownership and prevent unauthorized model re-cloning.
-                  </p>
+                  Applies imperceptible sub-audible sonic watermarking to identify ownership and prevent unauthorized model re-cloning.
+                </p>
 </div>
-</div>
-<label class="relative inline-flex items-center cursor-pointer shrink-0">
+<label class="relative inline-flex items-center cursor-pointer shrink-0 mt-1">
 <input checked="" class="sr-only peer" type="checkbox"/>
-<div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-surface peer-checked:bg-primary after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-on-primary after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
+<div class="w-11 h-6 bg-surface-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-surface peer-checked:bg-primary after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-on-primary-fixed after:rounded-full after:h-5 after:w-5 after:transition-all shadow-sm"></div>
 </label>
 </div>
 </div>
-<!-- Certificate Download & Audit Actions -->
-<div class="flex flex-wrap items-center justify-between gap-space-sm pt-space-xs">
-<button class="px-space-md py-space-sm rounded-lg bg-surface-container-low hover:bg-surface-container-high text-primary font-label-md text-label-md font-medium transition-colors flex items-center gap-space-xs shadow-sm">
-<span class="material-symbols-outlined text-[18px] text-secondary">verified_user</span>
+<!-- Bottom Consent Actions -->
+<div class="flex flex-wrap items-center justify-between gap-space-md pt-space-xs">
+<button class="px-space-md py-space-sm rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md flex items-center gap-space-xs transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px] text-primary">download</span>
 <span>Download Voice Sovereign Certificate (PDF)</span>
 </button>
-<button class="px-space-md py-space-sm rounded-lg text-secondary hover:text-primary font-label-md text-label-md font-medium transition-colors flex items-center gap-space-xs">
-<span class="material-symbols-outlined text-[18px]">history</span>
+<a class="font-label-md text-label-md text-primary hover:text-tertiary flex items-center gap-1 transition-colors" href="#">
 <span>Audit Consent Logs (14 Records)</span>
-</button>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</a>
+</div>
 </div>
 </section>
+<!-- RIGHT COLUMN (Sidebar widgets, ~35% width: 4 of 12 columns) -->
+<aside class="lg:col-span-4 flex flex-col gap-space-lg">
+<!-- WIDGET 1: MEMBERSHIP TIER CARD (Ambient Slate/Navy) -->
+<div class="relative bg-gradient-to-br from-surface-container-high via-surface-container to-surface-container-low rounded-xl p-space-lg shadow-xl overflow-hidden">
+<div class="absolute -right-8 -top-8 w-32 h-32 bg-primary/10 rounded-full blur-2xl pointer-events-none"></div>
+<div class="flex items-center justify-between mb-space-sm">
+<span class="px-space-sm py-0.5 rounded bg-secondary-container/20 text-secondary font-label-sm text-label-sm font-semibold uppercase tracking-wider">Annual Pro</span>
+<span class="material-symbols-outlined text-primary text-[22px]">workspace_premium</span>
 </div>
-<!-- RIGHT COLUMN: Account Status, Security, Notifications & Danger Zone (4 cols) -->
-<div class="lg:col-span-4 flex flex-col gap-gutter-desktop">
-<!-- Creator Pro Membership Card -->
-<aside class="bg-primary text-on-primary rounded-2xl p-space-lg shadow-md flex flex-col gap-space-md relative overflow-hidden">
-<div class="absolute -right-8 -bottom-8 w-40 h-40 bg-secondary/30 rounded-full blur-2xl pointer-events-none"></div>
-<div class="flex items-center justify-between">
-<span class="font-label-sm text-label-sm font-bold uppercase tracking-wider text-secondary-fixed">Membership Tier</span>
-<span class="px-space-xs py-0.5 rounded bg-on-primary/10 text-tertiary-fixed font-label-sm text-label-sm font-semibold flex items-center gap-1">
-<span class="material-symbols-outlined text-[14px]">star</span> Annual Pro
-            </span>
+<h3 class="font-headline-md text-headline-md font-semibold text-on-surface">Creator Pro License</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">
+            Unlimited neural inference runs, prioritized GPU clusters, and legal voice copyright indemnification.
+          </p>
+<!-- Voice Allocation Meter -->
+<div class="mt-space-md p-space-md rounded bg-surface-container-lowest/60 flex flex-col gap-space-xs backdrop-blur-xs">
+<div class="flex justify-between items-center font-label-sm text-label-sm">
+<span class="text-on-surface-variant">Voice Synthesis Allocation</span>
+<span class="text-primary font-semibold font-code-sm text-code-sm">18.4 / 25.0 hrs</span>
 </div>
-<div class="flex flex-col">
-<h3 class="font-headline-md text-headline-md font-semibold text-on-primary">Creator Pro License</h3>
-<p class="font-body-sm text-body-sm text-on-primary-container mt-1">Unlimited neural inference runs, prioritized GPU clusters, and legal voice copyright indemnification.</p>
+<div class="w-full h-2 bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-primary to-tertiary w-[73.6%] rounded-full shadow-[0_0_8px_rgba(76,215,246,0.5)]"></div>
 </div>
-<!-- Usage Mini Visualizer -->
-<div class="bg-primary-container/80 p-space-md rounded-xl flex flex-col gap-space-xs">
-<div class="flex justify-between font-label-sm text-label-sm">
-<span class="text-on-primary-container">Voice Synthesis Allocation</span>
-<span class="text-on-primary font-semibold">18.4 / 25.0 hrs</span>
-</div>
-<!-- Progress Bar -->
-<div class="w-full h-2 bg-on-primary/10 rounded-full overflow-hidden">
-<div class="h-full bg-secondary-fixed-dim rounded-full transition-all" style="width: 74%;"></div>
-</div>
-<div class="flex justify-between font-body-sm text-body-sm text-on-primary-container pt-1">
-<span>Next billing renewal</span>
-<span>18 May 2025</span>
+<div class="flex justify-between items-center text-outline font-code-sm text-code-sm pt-0.5">
+<span>73.6% utilized</span>
+<span>Renews 18 May 2025</span>
 </div>
 </div>
-<button class="w-full py-2 px-space-md rounded-lg bg-on-primary text-primary hover:bg-surface-container font-label-md text-label-md font-semibold transition-colors flex items-center justify-center gap-space-xs">
-<span class="material-symbols-outlined text-[18px]">receipt_long</span>
+<button class="w-full mt-space-md py-space-sm px-space-md bg-surface-container-highest hover:bg-surface-bright text-on-surface font-label-md text-label-md rounded flex items-center justify-center gap-space-xs transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[16px] text-primary">receipt_long</span>
             Manage Invoices &amp; Plan
           </button>
-</aside>
-<!-- Studio Studio Space & Workstation Context -->
-<section class="bg-surface-container rounded-2xl p-space-lg shadow-sm flex flex-col gap-space-md">
+</div>
+<!-- WIDGET 2: CONNECTED WORKSPACES -->
+<div class="bg-surface-container rounded-xl p-space-md shadow-md flex flex-col gap-space-md">
 <div class="flex items-center justify-between">
-<h3 class="font-label-lg text-label-lg font-semibold text-primary">Connected Workspaces</h3>
-<span class="material-symbols-outlined text-secondary text-[20px]">hub</span>
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[20px] text-secondary">hub</span>
+<h3 class="font-headline-sm text-headline-sm font-semibold text-on-surface">Connected Workspaces</h3>
+</div>
+<span class="font-code-sm text-code-sm text-outline">2 Active</span>
 </div>
 <div class="flex flex-col gap-space-xs">
-<div class="flex items-center justify-between p-space-sm bg-surface-container-low rounded-lg">
+<!-- Studio 1 -->
+<div class="flex items-center justify-between p-space-sm rounded bg-surface-container-low hover:bg-surface-container-high transition-colors">
 <div class="flex items-center gap-space-sm min-w-0">
-<span class="material-symbols-outlined text-secondary text-[18px]">domain</span>
+<div class="w-8 h-8 rounded bg-primary/10 flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[16px]">business_center</span>
+</div>
 <div class="flex flex-col truncate">
-<span class="font-label-md text-label-md font-medium text-on-surface truncate">Bhubaneswar Studio Core</span>
+<span class="font-label-md text-label-md font-semibold text-on-surface truncate">Bhubaneswar Studio Core</span>
 <span class="font-body-sm text-body-sm text-on-surface-variant">Owner • 6 Members</span>
 </div>
 </div>
-<span class="font-label-sm text-label-sm px-space-xs py-0.5 rounded bg-surface-container text-secondary font-semibold shrink-0">Default</span>
+<span class="px-1.5 py-0.5 rounded bg-primary/10 text-primary font-label-sm text-label-sm shrink-0">Default</span>
 </div>
-<div class="flex items-center justify-between p-space-sm bg-surface-container-low rounded-lg">
+<!-- Studio 2 -->
+<div class="flex items-center justify-between p-space-sm rounded bg-surface-container-low hover:bg-surface-container-high transition-colors">
 <div class="flex items-center gap-space-sm min-w-0">
-<span class="material-symbols-outlined text-secondary text-[18px]">mic_external_on</span>
+<div class="w-8 h-8 rounded bg-secondary-container/10 flex items-center justify-center text-secondary shrink-0">
+<span class="material-symbols-outlined text-[16px]">spatial_audio</span>
+</div>
 <div class="flex flex-col truncate">
-<span class="font-label-md text-label-md font-medium text-on-surface truncate">Utkal Folk Sound Archive</span>
+<span class="font-label-md text-label-md font-semibold text-on-surface truncate">Utkal Folk Sound Archive</span>
 <span class="font-body-sm text-body-sm text-on-surface-variant">Collaborator • Read/Write</span>
 </div>
 </div>
-<span class="font-label-sm text-label-sm text-on-surface-variant shrink-0">Member</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm shrink-0">Member</span>
 </div>
 </div>
-<button class="w-full py-2 rounded-lg bg-surface-container-low hover:bg-surface-container-high text-primary font-label-md text-label-md font-medium transition-colors flex items-center justify-center gap-1">
+<button class="w-full py-space-xs rounded bg-surface-container-high hover:bg-surface-container-highest text-primary font-label-md text-label-md flex items-center justify-center gap-1 transition-colors">
 <span class="material-symbols-outlined text-[16px]">add</span>
             Join Another Studio Hub
           </button>
-</section>
-<!-- Security & Session Authentication -->
-<section class="bg-surface-container rounded-2xl p-space-lg shadow-sm flex flex-col gap-space-md">
-<div class="flex items-center justify-between">
-<h3 class="font-label-lg text-label-lg font-semibold text-primary">Account Security &amp; Access</h3>
-<span class="material-symbols-outlined text-secondary text-[20px]">security</span>
+</div>
+<!-- WIDGET 3: ACCOUNT SECURITY & ACCESS -->
+<div class="bg-surface-container rounded-xl p-space-md shadow-md flex flex-col gap-space-md">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[20px] text-primary">security</span>
+<h3 class="font-headline-sm text-headline-sm font-semibold text-on-surface">Account Security &amp; Access</h3>
 </div>
 <div class="flex flex-col gap-space-sm">
-<!-- 2FA Box -->
-<div class="flex items-center justify-between p-space-sm bg-surface-container-low rounded-lg">
-<div class="flex items-start gap-space-xs">
-<span class="material-symbols-outlined text-secondary text-[20px] mt-0.5">verified_user</span>
+<div class="flex items-center justify-between p-space-sm rounded bg-surface-container-low">
 <div class="flex flex-col">
 <span class="font-label-md text-label-md font-semibold text-on-surface">2-Factor Authentication</span>
 <span class="font-body-sm text-body-sm text-on-surface-variant">Authenticator App (TOTP)</span>
 </div>
+<span class="px-space-xs py-0.5 rounded bg-primary/10 text-primary font-label-sm text-label-sm font-semibold">Active</span>
 </div>
-<span class="font-label-sm text-label-sm text-on-secondary-container bg-secondary-container px-space-xs py-0.5 rounded font-semibold">Active</span>
-</div>
-<!-- Password Info -->
-<div class="flex items-center justify-between p-space-sm bg-surface-container-low rounded-lg">
-<div class="flex items-start gap-space-xs">
-<span class="material-symbols-outlined text-secondary text-[20px] mt-0.5">password</span>
+<div class="flex items-center justify-between p-space-sm rounded bg-surface-container-low">
 <div class="flex flex-col">
 <span class="font-label-md text-label-md font-semibold text-on-surface">Master Password</span>
-<span class="font-body-sm text-body-sm text-on-surface-variant">Changed 42 days ago</span>
+<span class="font-body-sm text-body-sm text-outline">Changed 42 days ago</span>
 </div>
+<a class="font-label-md text-label-md text-primary hover:text-tertiary" href="#">Update</a>
 </div>
-<button class="font-label-sm text-label-sm font-semibold text-secondary hover:text-primary transition-colors">Update</button>
-</div>
-<!-- Active Sessions -->
-<div class="flex items-center justify-between p-space-sm bg-surface-container-low rounded-lg">
-<div class="flex items-start gap-space-xs">
-<span class="material-symbols-outlined text-secondary text-[20px] mt-0.5">devices</span>
+<div class="flex items-center justify-between p-space-sm rounded bg-surface-container-low">
 <div class="flex flex-col">
 <span class="font-label-md text-label-md font-semibold text-on-surface">Active Studio Sessions</span>
 <span class="font-body-sm text-body-sm text-on-surface-variant">MacBook Pro (Bhubaneswar, IN)</span>
 </div>
+<span class="flex items-center gap-1 text-primary font-code-sm text-code-sm">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+                Live
+              </span>
 </div>
-<span class="w-2 h-2 rounded-full bg-secondary" title="Current session"></span>
 </div>
 </div>
-</section>
-<!-- Notification Preferences -->
-<section class="bg-surface-container rounded-2xl p-space-lg shadow-sm flex flex-col gap-space-md">
-<div class="flex items-center justify-between">
-<h3 class="font-label-lg text-label-lg font-semibold text-primary">Studio Notifications</h3>
-<span class="material-symbols-outlined text-secondary text-[20px]">notifications_active</span>
-</div>
-<div class="flex flex-col gap-space-sm">
-<label class="flex items-center justify-between cursor-pointer p-space-xs hover:bg-surface-container-low rounded-lg transition-colors">
-<span class="font-label-md text-label-md text-on-surface">Voice Model Training Completion</span>
-<input checked="" class="accent-primary w-4 h-4 cursor-pointer" type="checkbox"/>
-</label>
-<label class="flex items-center justify-between cursor-pointer p-space-xs hover:bg-surface-container-low rounded-lg transition-colors">
-<span class="font-label-md text-label-md text-on-surface">Weekly Quota &amp; Synthesis Summary</span>
-<input checked="" class="accent-primary w-4 h-4 cursor-pointer" type="checkbox"/>
-</label>
-<label class="flex items-center justify-between cursor-pointer p-space-xs hover:bg-surface-container-low rounded-lg transition-colors">
-<span class="font-label-md text-label-md text-on-surface">GPU Cluster Latency Advisories</span>
-<input class="accent-primary w-4 h-4 cursor-pointer" type="checkbox"/>
-</label>
-<label class="flex items-center justify-between cursor-pointer p-space-xs hover:bg-surface-container-low rounded-lg transition-colors">
-<span class="font-label-md text-label-md text-on-surface">GovOD Compliance Key Re-attestations</span>
-<input checked="" class="accent-primary w-4 h-4 cursor-pointer" type="checkbox"/>
-</label>
-</div>
-</section>
-<!-- Danger Zone -->
-<section class="bg-surface-container rounded-2xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<!-- WIDGET 4: STUDIO NOTIFICATIONS -->
+<div class="bg-surface-container rounded-xl p-space-md shadow-md flex flex-col gap-space-md">
 <div class="flex items-center gap-space-xs">
-<span class="material-symbols-outlined text-error text-[20px]">warning</span>
-<h3 class="font-label-lg text-label-lg font-semibold text-error">Danger Zone</h3>
+<span class="material-symbols-outlined text-[20px] text-secondary">notifications_active</span>
+<h3 class="font-headline-sm text-headline-sm font-semibold text-on-surface">Studio Notifications</h3>
 </div>
+<div class="flex flex-col gap-space-sm font-body-sm text-body-sm text-on-surface">
+<label class="flex items-center gap-space-sm cursor-pointer hover:text-primary transition-colors">
+<input checked="" class="w-4 h-4 rounded bg-surface-container-low border-0 text-primary focus:ring-1 focus:ring-primary" type="checkbox"/>
+<span>Voice Model Training Completion</span>
+</label>
+<label class="flex items-center gap-space-sm cursor-pointer hover:text-primary transition-colors">
+<input checked="" class="w-4 h-4 rounded bg-surface-container-low border-0 text-primary focus:ring-1 focus:ring-primary" type="checkbox"/>
+<span>Weekly Quota &amp; Synthesis Summary</span>
+</label>
+<label class="flex items-center gap-space-sm cursor-pointer hover:text-primary transition-colors">
+<input class="w-4 h-4 rounded bg-surface-container-low border-0 text-primary focus:ring-1 focus:ring-primary" type="checkbox"/>
+<span>GPU Cluster Latency Advisories</span>
+</label>
+<label class="flex items-center gap-space-sm cursor-pointer hover:text-primary transition-colors">
+<input checked="" class="w-4 h-4 rounded bg-surface-container-low border-0 text-primary focus:ring-1 focus:ring-primary" type="checkbox"/>
+<span>GovOD Compliance Key Re-attestations</span>
+</label>
+</div>
+</div>
+<!-- WIDGET 5: DANGER ZONE -->
+<div class="bg-error-container/10 rounded-xl p-space-md shadow-md flex flex-col gap-space-md">
+<div class="flex items-start gap-space-xs text-error">
+<span class="material-symbols-outlined text-[20px] shrink-0">warning</span>
+<div class="flex flex-col">
+<h3 class="font-headline-sm text-headline-sm font-semibold text-error">Danger Zone</h3>
 <p class="font-body-sm text-body-sm text-on-surface-variant">Irreversible acoustic deletions and cryptographic revocation actions.</p>
+</div>
+</div>
 <div class="flex flex-col gap-space-xs">
-<button class="w-full text-left px-space-md py-2.5 rounded-lg bg-surface-container-low hover:bg-surface-container-highest text-on-surface font-label-md text-label-md font-medium transition-colors flex items-center justify-between">
-<span class="flex items-center gap-2">
-<span class="material-symbols-outlined text-[18px] text-secondary">cloud_download</span>
-                Export All Studio Projects (.ZIP)
-              </span>
-<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+<button class="w-full py-space-xs px-space-sm rounded bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md flex items-center justify-between transition-colors shadow-sm">
+<span>Export All Studio Projects (.ZIP)</span>
+<span class="material-symbols-outlined text-[16px] text-outline">chevron_right</span>
 </button>
-<button class="w-full text-left px-space-md py-2.5 rounded-lg bg-surface-container-low hover:bg-surface-container-highest text-error font-label-md text-label-md font-medium transition-colors flex items-center justify-between">
-<span class="flex items-center gap-2">
-<span class="material-symbols-outlined text-[18px] text-error">delete_forever</span>
-                Revoke Voiceprint &amp; Delete Weights
-              </span>
-<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+<button class="w-full py-space-xs px-space-sm rounded bg-error-container/20 hover:bg-error-container/30 text-error font-label-md text-label-md flex items-center justify-between transition-colors shadow-sm">
+<span>Revoke Voiceprint &amp; Delete Weights</span>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
 </button>
-<button class="w-full text-left px-space-md py-2.5 rounded-lg bg-surface-container-low hover:bg-error-container hover:text-on-error-container text-error font-label-md text-label-md font-medium transition-colors flex items-center justify-between">
-<span class="flex items-center gap-2">
-<span class="material-symbols-outlined text-[18px]">cancel</span>
-                Close Creator Studio Account
-              </span>
-<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+<button class="w-full py-space-xs px-space-sm rounded bg-error-container/20 hover:bg-error-container/30 text-error font-label-md text-label-md flex items-center justify-between transition-colors shadow-sm">
+<span>Close Creator Studio Account</span>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
 </button>
 </div>
-</section>
+</div>
+</aside>
 </div>
 </div>
-</div>
-<!-- Toast Feedback Simulation Container -->
-<div class="fixed bottom-6 right-6 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none" id="save-toast">
-<div class="bg-primary text-on-primary px-space-lg py-space-sm rounded-xl shadow-xl flex items-center gap-space-sm">
-<span class="material-symbols-outlined text-secondary-fixed text-[20px]">check_circle</span>
-<span class="font-label-md text-label-md font-medium">Creator preferences and linguistic defaults updated successfully.</span>
-</div>
-</div>
-<script>
-    (function initProfileSettings() {
-      const saveBtn = document.getElementById('save-settings-btn');
-      const toast = document.getElementById('save-toast');
-
-      if (saveBtn && toast) {
-        saveBtn.addEventListener('click', () => {
-          saveBtn.disabled = true;
-          saveBtn.classList.add('opacity-80');
-          const originalContent = saveBtn.innerHTML;
-          saveBtn.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span> Saving...';
-
-          setTimeout(() => {
-            saveBtn.disabled = false;
-            saveBtn.classList.remove('opacity-80');
-            saveBtn.innerHTML = originalContent;
-
-            // Trigger Toast
-            toast.classList.remove('translate-y-24', 'opacity-0');
-            toast.classList.add('translate-y-0', 'opacity-100');
-
-            setTimeout(() => {
-              toast.classList.add('translate-y-24', 'opacity-0');
-              toast.classList.remove('translate-y-0', 'opacity-100');
-            }, 3500);
-          }, 600);
-        });
-      }
-    })();
-  </script>
 </div></main></div><script src="/ui/studio_bridge.js"></script></body></html>

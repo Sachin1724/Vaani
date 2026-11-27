@@ -64,7 +64,7 @@
     const barsHtml = peaks.map((p, i) => {
       const h = Math.max(8, Math.round(p * 76));
       const played = i <= cut;
-      return `<div class="wf-bar flex-1 rounded-full transition-colors duration-75" style="height:${h}px;min-width:3px;max-width:6px;background:${played ? '#091420' : '#d8ceb8'}"></div>`;
+      return `<div class="wf-bar flex-1 rounded-full transition-colors duration-75" style="height:${h}px;min-width:3px;max-width:6px;background:${played ? '#38bdf8' : '#263248'}"></div>`;
     }).join('');
     container.innerHTML = `
       <div id="waveform-playhead" class="absolute top-1 bottom-1 w-[2px] bg-secondary z-20 pointer-events-none" style="left:${(pct * 100).toFixed(2)}%">
@@ -357,13 +357,13 @@
         const offsets = new Float32Array(Array.from({ length: 7 }, () => rnd() * Math.PI * 2));
 
         const uniforms = {
-          uColor1: { value: new THREE.Color('#7895B2') },
-          uColor2: { value: new THREE.Color('#A9DFFF') },
+          uColor1: { value: new THREE.Color('#0ea5e9') },
+          uColor2: { value: new THREE.Color('#67e8f9') },
           uOffsets: { value: offsets },
           uPerlinTexture: { value: perlinTex },
           uTime: { value: 0 },
           uAnimation: { value: 0.1 },
-          uInverted: { value: 0 },
+          uInverted: { value: 1 },
           uInputVolume: { value: 0 },
           uOutputVolume: { value: 0.3 },
           uOpacity: { value: 0 },

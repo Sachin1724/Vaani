@@ -1,8 +1,15 @@
 <!DOCTYPE html>
 
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/>
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/>
+
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
 
 <style>@layer base { html, body { margin: 0; padding: 0; } body { overscroll-behavior: none; } main > :first-child { margin-top: 0 !important; } main > :last-child { margin-bottom: 0 !important; } } ::-webkit-scrollbar { display: none; }</style><link rel="stylesheet" href="/ui/studio.css"/>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Oriya:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style id="vaani-local-fonts">
   @font-face {
     font-family: "Material Symbols Outlined";
@@ -11,550 +18,607 @@
     font-display: swap;
     src: url(/ui/material-symbols.woff2) format("woff2");
   }
-  .material-symbols-outlined {
-    font-family: "Material Symbols Outlined" !important;
-    font-weight: normal;
-    font-style: normal;
-    font-size: 22px;
-    line-height: 1;
-    letter-spacing: normal;
-    text-transform: none;
-    display: inline-block;
-    white-space: nowrap;
-    word-wrap: normal;
-    direction: ltr;
-    -webkit-font-smoothing: antialiased;
-    font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
-  }
-</style><link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Oriya:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style id="vaani-font-fix">
   html, body, button, input, select, textarea {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Geist", "Inter", "Noto Sans Oriya", system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
-  .material-symbols-outlined { font-family: "Material Symbols Outlined" !important; }
+  .material-symbols-outlined {
+    font-family: "Material Symbols Outlined" !important;
+    font-weight: normal; font-style: normal; font-size: 22px; line-height: 1;
+    letter-spacing: normal; text-transform: none; display: inline-block;
+    white-space: nowrap; word-wrap: normal; direction: ltr;
+    -webkit-font-smoothing: antialiased;
+    font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+  }
   code, pre, .font-mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace !important; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"></script>
-</head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-low z-50 flex flex-col justify-between py-space-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col gap-space-md"><div class="px-space-lg flex items-center gap-space-sm"><span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Vocal Navigation</span></div><nav class="flex flex-col gap-space-xs px-space-md" data-active-classes="bg-primary text-on-primary font-medium shadow-sm"><a class="flex items-center px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="overview" href="#">Overview</a><a class="flex items-center px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="voice-studio" href="#">Voice Studio</a><a class="flex items-center px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="my-voices" href="#">My Voices</a><a class="flex items-center px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="projects" href="#">Projects</a><a class="flex items-center px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="voice-library" href="#">Voice Library</a><a class="flex items-center px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="usage-and-billing" href="#">Usage &amp; Billing</a><a class="flex items-center px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="api-and-developers" href="#">API &amp; Developers</a><a class="flex items-center px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container hover:text-on-surface transition-colors" data-path="settings" href="#">Settings</a></nav></div><div class="px-space-md mt-auto"><div class="bg-surface-container rounded-xl p-space-md flex flex-col gap-space-sm"><div class="flex items-center justify-between"><span class="font-label-sm text-label-sm font-semibold text-on-surface">Free Quota</span><span class="font-label-sm text-label-sm text-on-surface-variant">4/5 used</span></div><div class="w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden"><div class="h-full bg-secondary w-4/5 rounded-full"></div></div><p class="font-body-sm text-body-sm text-on-surface-variant">Resets in 12 days</p><button class="w-full mt-space-xs py-space-sm px-space-md bg-primary text-on-primary font-label-md text-label-md font-medium rounded-lg hover:bg-primary-container hover:text-on-primary-container transition-colors flex items-center justify-center gap-space-xs"><span class="material-symbols-outlined text-[16px]">bolt</span>Get Credits</button></div></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-surface/85 backdrop-blur-xl z-40 px-space-lg flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm"><img alt="Vaani Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrAzNlnCjMm3iIPVQGbfkE0q38lk2rjNbJhX2pXLFryatRGG1Ilasmnene6MfkUwpfhifLqrQXvXrYPjgTjz7EXZ4_enAlzrXNIMyKNPmQU4dZ51D4mfk04WkfVyILnXveFYhQlg7deu2Pbom3me2qn0nhPk2dYACWh2PnfuD3U-QU4DFeSWlLK3jjsr-pW8px5Zne7Kkw6qYEMnMbSIZV130exIwXKtlDXs9lLQJPr8"/><span class="font-headline-sm text-headline-sm font-semibold tracking-tight text-primary">Vaani</span></div><div class="flex items-center gap-space-xs bg-surface-container-low px-space-md py-space-xs rounded-lg cursor-pointer hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-[18px] text-secondary">business_center</span><span class="font-label-md text-label-md text-on-surface font-medium">Bhubaneswar Creative Studio</span><span class="material-symbols-outlined text-[18px] text-on-surface-variant">unfold_more</span></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs px-space-sm py-1 rounded-full bg-secondary-container/40 text-on-secondary-container"><span class="material-symbols-outlined text-[16px] text-secondary">auto_awesome</span><span class="font-label-sm text-label-sm font-semibold">MIRA AI Active</span></div><button aria-label="Notifications" class="p-space-xs rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors relative"><span class="material-symbols-outlined">notifications</span><span class="absolute top-1 right-1 w-2 h-2 bg-error rounded-full"></span></button><button class="flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors font-label-md text-label-md"><span class="material-symbols-outlined text-[18px]">help_outline</span><span>Docs &amp; Help</span></button><div class="flex items-center gap-space-sm pl-space-sm ml-space-xs"><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBwU52DQLcgUGdExcNfRkFpQdw8lJaeu6wpQy8m0aHX90Y7Fd2RFbwlKut9XNAlGA6WpICKr-Vjn_JrPaeTltvgHTuX22SaRGutkM7PUdl9sU09p7tlHqLw04Icc_fpwt9BKZjyyWHV2ZNLliOLFq5kMGYFq8j93Ji04HINdDtVD6KS4wUrpRjkNXDoXyjyIHSfu4lj4JhgzyIAEZJdQrCl0cMfylqd5cE8NrcSDcQ"/><div class="flex flex-col text-left"><span class="font-label-md text-label-md font-semibold text-on-surface leading-tight">Debashis Dash</span><span class="font-label-sm text-label-sm text-secondary font-medium leading-tight">Creator Pro</span></div></div></div></header><main class="w-full pt-16 bg-surface min-h-screen"><div class="flex flex-col w-full">
-<div class="w-full px-space-lg py-space-xl flex flex-col gap-space-xl">
-<!-- Top Bar & Breadcrumb Controls -->
-<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
-<div class="flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant">
-<span class="hover:text-primary transition-colors cursor-pointer">Studio</span>
-<span class="material-symbols-outlined text-[14px]">chevron_right</span>
-<span class="text-primary font-semibold">Developer Platform &amp; API</span>
+</head><body class="bg-[#0b0f17] font-sans text-body-md text-on-surface antialiased selection:bg-cyan-500/30 selection:text-cyan-200"><aside class="fixed left-0 top-0 h-full w-72 bg-[#111724] border-r border-[#1e293b]/70 z-50 flex flex-col justify-between py-space-md shadow-2xl"><div class="flex flex-col gap-space-md"><div class="px-space-lg flex items-center gap-space-sm"><span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant/80 font-semibold">Vocal Navigation</span></div><nav class="flex flex-col gap-space-xs px-space-md"><a class="flex items-center px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-[#161f30] hover:text-white transition-colors" data-path="overview" href="#">Overview</a><a class="flex items-center px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-[#161f30] hover:text-white transition-colors" data-path="voice-studio" href="#">Voice Studio</a><a class="flex items-center px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-[#161f30] hover:text-white transition-colors" data-path="my-voices" href="#">My Voices</a><a class="flex items-center px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-[#161f30] hover:text-white transition-colors" data-path="projects" href="#">Projects</a><a class="flex items-center px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-[#161f30] hover:text-white transition-colors" data-path="voice-library" href="#">Voice Library</a><a class="flex items-center px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-[#161f30] hover:text-white transition-colors" data-path="usage-and-billing" href="#">Usage &amp; Billing</a><a class="flex items-center px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-[#161f30] hover:text-white transition-colors" data-path="api-and-developers" href="#">API &amp; Developers</a><a class="flex items-center px-space-md py-space-sm rounded-lg text-on-surface-variant font-label-lg text-label-lg hover:bg-[#161f30] hover:text-white transition-colors" data-path="settings" href="#">Settings</a></nav></div><div class="px-space-md mt-auto"><div class="bg-[#161f30] border border-[#273752]/60 rounded-xl p-space-md flex flex-col gap-space-sm"><div class="flex items-center justify-between"><span class="font-label-sm text-label-sm font-semibold text-[#f8fafc]">Free Quota</span><span class="font-label-sm text-label-sm text-cyan-400 font-mono">4/5 used</span></div><div class="w-full h-1.5 bg-[#0b0f17] rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-amber-400 to-amber-300 w-4/5 rounded-full shadow-[0_0_8px_rgba(251,191,36,0.6)]"></div></div><p class="font-body-sm text-body-sm text-on-surface-variant">Resets in 12 days</p><button class="w-full mt-space-xs py-space-sm px-space-md bg-gradient-to-r from-cyan-500 to-cyan-400 hover:from-cyan-400 hover:to-cyan-300 text-[#001f26] font-label-md text-label-md font-semibold rounded-lg shadow-md shadow-cyan-500/20 transition-all flex items-center justify-center gap-space-xs"><span class="material-symbols-outlined text-[16px]">bolt</span>Get Credits</button></div></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-[#0b0f17]/90 backdrop-blur-xl z-40 px-space-lg flex items-center justify-between border-b border-[#1e293b]/70"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm"><img alt="Vaani Logo" class="h-8 w-auto object-contain brightness-110" src="https://lh3.googleusercontent.com/aida/ALJJyrAzNlnCjMm3iIPVQGbfkE0q38lk2rjNbJhX2pXLFryatRGG1Ilasmnene6MfkUwpfhifLqrQXvXrYPjgTjz7EXZ4_enAlzrXNIMyKNPmQU4dZ51D4mfk04WkfVyILnXveFYhQlg7deu2Pbom3me2qn0nhPk2dYACWh2PnfuD3U-QU4DFeSWlLK3jjsr-pW8px5Zne7Kkw6qYEMnMbSIZV130exIwXKtlDXs9lLQJPr8"/><span class="font-headline-sm text-headline-sm font-semibold tracking-tight text-[#f8fafc]">Vaani</span></div><div class="flex items-center gap-space-xs bg-[#161f30] border border-[#273752]/50 px-space-md py-space-xs rounded-lg cursor-pointer hover:bg-[#1d293f] transition-colors"><span class="material-symbols-outlined text-[18px] text-amber-400">business_center</span><span class="font-label-md text-label-md text-[#f8fafc] font-medium">Bhubaneswar Creative Studio</span><span class="material-symbols-outlined text-[18px] text-on-surface-variant">unfold_more</span></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs px-space-sm py-1 rounded-full bg-cyan-950/60 border border-cyan-500/30 text-cyan-300"><span class="material-symbols-outlined text-[16px] text-cyan-400">auto_awesome</span><span class="font-label-sm text-label-sm font-semibold tracking-wide">MIRA AI Active</span></div><button aria-label="Notifications" class="p-space-xs rounded-lg text-on-surface-variant hover:text-[#f8fafc] hover:bg-[#161f30] transition-colors relative"><span class="material-symbols-outlined">notifications</span><span class="absolute top-1 right-1 w-2 h-2 bg-rose-500 rounded-full shadow-[0_0_6px_rgba(244,63,94,0.8)]"></span></button><button class="flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg text-on-surface-variant hover:text-[#f8fafc] hover:bg-[#161f30] transition-colors font-label-md text-label-md"><span class="material-symbols-outlined text-[18px]">help_outline</span><span>Docs &amp; Help</span></button><div class="flex items-center gap-space-sm pl-space-sm ml-space-xs border-l border-[#1e293b]"><img alt="Profile" class="w-8 h-8 rounded-full object-cover ring-2 ring-cyan-500/30" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBwU52DQLcgUGdExcNfRkFpQdw8lJaeu6wpQy8m0aHX90Y7Fd2RFbwlKut9XNAlGA6WpICKr-Vjn_JrPaeTltvgHTuX22SaRGutkM7PUdl9sU09p7tlHqLw04Icc_fpwt9BKZjyyWHV2ZNLliOLFq5kMGYFq8j93Ji04HINdDtVD6KS4wUrpRjkNXDoXyjyIHSfu4lj4JhgzyIAEZJdQrCl0cMfylqd5cE8NrcSDcQ"/><div class="flex flex-col text-left"><span class="font-label-md text-label-md font-semibold text-[#f8fafc] leading-tight">Debashis Dash</span><span class="font-label-sm text-label-sm text-amber-400 font-medium leading-tight">Creator Pro</span></div></div></div></header><main class="w-full pt-16 bg-[#0b0f17] min-h-screen"><div class="flex flex-col w-full">
+<div class="p-space-lg flex flex-col gap-space-lg w-full max-w-[1560px] mx-auto">
+<!-- Active Nav State Synchronization Script -->
+<script>
+      (function() {
+        const navLinks = document.querySelectorAll('aside nav a[data-path]');
+        navLinks.forEach(link => {
+          if (link.getAttribute('data-path') === 'api-and-developers') {
+            link.classList.remove('text-on-surface-variant', 'hover:bg-[#161f30]');
+            link.classList.add('bg-surface-container-high', 'text-primary', 'font-semibold', 'shadow-inner');
+          } else {
+            link.classList.remove('bg-surface-container-high', 'text-primary', 'font-semibold', 'shadow-inner');
+            link.classList.add('text-on-surface-variant');
+          }
+        });
+      })();
+    </script>
+<!-- 1. Cluster Status Banner -->
+<div class="w-full bg-surface-container-low rounded-xl px-space-md py-space-sm flex flex-wrap items-center justify-between gap-space-sm shadow-md">
+<div class="flex items-center gap-space-sm">
+<span class="relative flex h-2.5 w-2.5">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span>
+</span>
+<div class="flex flex-wrap items-center gap-x-space-sm gap-y-0.5">
+<span class="font-label-md text-label-md text-on-surface font-semibold tracking-wide">Production Cluster: Alpha-RTX</span>
+<span class="text-outline text-body-sm font-code-sm">/ Bhubaneswar DC-1</span>
+<span class="text-outline text-body-sm hidden sm:inline">•</span>
+<span class="font-label-sm text-label-sm text-primary uppercase font-bold tracking-wider">Operational (99.98% Uptime)</span>
+<span class="text-outline text-body-sm hidden sm:inline">•</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-code-sm">Regional TTFB: ~140ms</span>
+</div>
+</div>
+<div class="flex items-center gap-space-xs font-code-sm text-code-sm text-secondary bg-surface-container px-space-sm py-0.5 rounded-lg">
+<span class="material-symbols-outlined text-[15px] text-secondary">tune</span>
+<span>Acoustic Neural Nodes 24/24 Online</span>
+</div>
+</div>
+<!-- 2. Header Section -->
+<div class="flex flex-col lg:flex-row lg:items-end justify-between gap-space-md">
+<div class="flex flex-col gap-1 max-w-3xl">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-sm text-label-sm text-primary uppercase tracking-widest font-semibold">Acoustic REST &amp; WebSocket Interface</span>
+<span class="px-1.5 py-0.2 bg-surface-container-highest text-on-surface-variant font-code-sm text-code-sm rounded">v1.8.4</span>
+</div>
+<h1 class="font-display-lg text-display-lg text-on-surface tracking-tight">Developer Platform &amp; API</h1>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+          Ultra-low latency, broadcast-grade neural speech synthesis tuned for Odia dialects, Sambalpuri nuance, and multilingual Indian acoustic cadence with MIRA phonetic normalization.
+        </p>
 </div>
 <div class="flex flex-wrap items-center gap-space-sm">
-<button class="px-space-md py-space-sm bg-surface-container rounded-lg text-primary font-label-md text-label-md hover:bg-surface-container-high transition-colors flex items-center gap-space-xs shadow-sm">
-<span class="material-symbols-outlined text-[18px] text-secondary">menu_book</span>
-<span>View Full OpenAPI Spec</span>
-</button>
-<button class="px-space-md py-space-sm bg-surface-container rounded-lg text-primary font-label-md text-label-md hover:bg-surface-container-high transition-colors flex items-center gap-space-xs shadow-sm">
-<span class="material-symbols-outlined text-[18px] text-secondary">code</span>
+<a class="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors font-label-md text-label-md shadow-sm" href="#openapi">
+<span class="material-symbols-outlined text-[17px] text-primary">menu_book</span>
+<span>OpenAPI Spec</span>
+</a>
+<a class="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors font-label-md text-label-md shadow-sm" href="#github">
+<span class="material-symbols-outlined text-[17px]">code</span>
 <span>SDK on GitHub</span>
-</button>
-<button class="px-space-md py-space-sm bg-primary text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary-container transition-all flex items-center gap-space-xs shadow-sm">
-<span class="material-symbols-outlined text-[18px]">add</span>
-<span>Generate New API Key</span>
+</a>
+<button class="flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-primary hover:bg-primary-fixed-dim text-on-primary font-label-md text-label-md font-semibold shadow-md shadow-primary/20 transition-all" id="gen-key-btn" onclick="openKeyModal()">
+<span class="material-symbols-outlined text-[18px]">key</span>
+<span>+ Generate New API Key</span>
 </button>
 </div>
 </div>
-<!-- Editorial Header Section -->
-<div class="relative bg-surface-container rounded-2xl p-space-xl shadow-sm overflow-hidden">
-<div class="absolute -right-16 -top-16 w-80 h-80 rounded-full bg-secondary-container/20 blur-3xl pointer-events-none"></div>
-<div class="max-w-4xl flex flex-col gap-space-md relative z-10">
-<div class="inline-flex items-center gap-space-xs px-space-sm py-1 bg-surface-container-lowest/80 rounded-full w-fit shadow-xs">
-<span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
-<span class="font-label-sm text-label-sm text-on-surface-variant tracking-wide">
-            Production Cluster: Alpha-RTX (Bhubaneswar DC-1) • Operational (99.98% Uptime) • Latency: ~140ms
+<!-- 3. Top Telemetry Metrics (4 Bento Cards) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-space-md">
+<!-- Metric 1: API Calls -->
+<div class="bg-surface-container rounded-xl p-space-md flex flex-col justify-between gap-space-sm relative overflow-hidden shadow-md">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">API Calls (30 Days)</span>
+<span class="material-symbols-outlined text-primary text-[20px]">hub</span>
+</div>
+<div class="flex items-baseline gap-space-sm">
+<span class="font-headline-lg text-headline-lg text-on-surface font-semibold tracking-tight">48,290</span>
+<span class="font-label-sm text-label-sm text-primary flex items-center">
+<span class="material-symbols-outlined text-[14px]">trending_up</span>+12.4%
           </span>
 </div>
-<h1 class="font-display-lg text-display-lg text-primary tracking-tight">
-          Developer Platform &amp; API
-        </h1>
-<p class="font-body-lg text-body-lg text-on-surface-variant max-w-3xl leading-relaxed">
-          Integrate ultra-low latency Odia, Sambalpuri, and multilingual neural speech synthesis into your apps, telephony IVRs, and high-throughput content workflows.
-        </p>
-<div class="flex items-center gap-space-lg pt-space-xs font-label-sm text-label-sm text-secondary">
-<div class="flex items-center gap-1.5">
-<span class="material-symbols-outlined text-[16px]">verified</span>
-<span>REST API v1.4.2</span>
-</div>
-<div class="flex items-center gap-1.5">
-<span class="material-symbols-outlined text-[16px]">stream</span>
-<span>gRPC &amp; WebSocket v2.0 Ready</span>
-</div>
-<div class="flex items-center gap-1.5">
-<span class="material-symbols-outlined text-[16px]">translate</span>
-<span>Native Odia Ligature Normalization</span>
+<div class="w-full flex items-end gap-1 h-7 pt-1">
+<div class="flex-1 bg-surface-container-highest rounded-t hover:bg-primary/50 transition-colors h-[35%]"></div>
+<div class="flex-1 bg-surface-container-highest rounded-t hover:bg-primary/50 transition-colors h-[48%]"></div>
+<div class="flex-1 bg-surface-container-highest rounded-t hover:bg-primary/50 transition-colors h-[42%]"></div>
+<div class="flex-1 bg-surface-container-highest rounded-t hover:bg-primary/50 transition-colors h-[65%]"></div>
+<div class="flex-1 bg-surface-container-highest rounded-t hover:bg-primary/50 transition-colors h-[58%]"></div>
+<div class="flex-1 bg-surface-container-highest rounded-t hover:bg-primary/50 transition-colors h-[72%]"></div>
+<div class="flex-1 bg-surface-container-highest rounded-t hover:bg-primary/50 transition-colors h-[84%]"></div>
+<div class="flex-1 bg-primary rounded-t shadow-[0_0_8px_rgba(6,182,212,0.5)] h-[96%]"></div>
 </div>
 </div>
+<!-- Metric 2: Synthesized Units -->
+<div class="bg-surface-container rounded-xl p-space-md flex flex-col justify-between gap-space-sm shadow-md">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Synthesized Voice Units</span>
+<span class="material-symbols-outlined text-secondary text-[20px]">record_voice_over</span>
 </div>
+<div class="flex items-baseline justify-between">
+<span class="font-headline-lg text-headline-lg text-on-surface font-semibold tracking-tight">1,840</span>
+<span class="font-code-sm text-code-sm text-outline">Tier Limit: 2,500</span>
 </div>
-<!-- API Usage & Telemetry Metrics (Bento Row) -->
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-md">
-<!-- Metric 1 -->
-<div class="bg-surface-container rounded-2xl p-space-lg shadow-sm flex flex-col justify-between">
-<div class="flex items-start justify-between">
-<div class="flex flex-col">
-<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">API Calls (30 Days)</span>
-<span class="font-headline-lg text-headline-lg text-primary mt-space-xs font-semibold">48,290</span>
+<div class="flex flex-col gap-1">
+<div class="w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-secondary to-primary rounded-full w-[73.6%]"></div>
 </div>
-<div class="w-9 h-9 rounded-xl bg-surface-container-highest flex items-center justify-center text-secondary">
-<span class="material-symbols-outlined text-[20px]">call_made</span>
-</div>
-</div>
-<div class="mt-space-md pt-space-sm flex items-center justify-between text-on-surface-variant">
-<div class="flex items-center gap-1 text-emerald-700 font-label-sm text-label-sm">
-<span class="material-symbols-outlined text-[15px]">trending_up</span>
-<span>+12.4% vs last period</span>
-</div>
-<!-- Sparkline Mini SVG -->
-<svg class="w-20 h-6 text-secondary" fill="none" stroke="currentColor" viewbox="0 0 80 24">
-<path d="M1 18l12-6 11 4 14-11 12 7 14-8 15 4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-</svg>
-</div>
-</div>
-<!-- Metric 2 -->
-<div class="bg-surface-container rounded-2xl p-space-lg shadow-sm flex flex-col justify-between">
-<div class="flex items-start justify-between">
-<div class="flex flex-col">
-<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Synthesized Units</span>
-<span class="font-headline-lg text-headline-lg text-primary mt-space-xs font-semibold">1,840</span>
-</div>
-<div class="w-9 h-9 rounded-xl bg-surface-container-highest flex items-center justify-center text-secondary">
-<span class="material-symbols-outlined text-[20px]">graphic_eq</span>
-</div>
-</div>
-<div class="mt-space-md pt-space-sm flex items-center justify-between text-on-surface-variant">
-<span class="font-body-sm text-body-sm text-on-surface-variant">4,200 Remaining Quota</span>
-<div class="w-16 bg-surface-container-highest h-2 rounded-full overflow-hidden">
-<div class="bg-secondary h-full rounded-full" style="width: 44%"></div>
+<div class="flex justify-between font-label-sm text-label-sm text-on-surface-variant">
+<span>73.6% utilized</span>
+<span>660 left</span>
 </div>
 </div>
 </div>
-<!-- Metric 3 -->
-<div class="bg-surface-container rounded-2xl p-space-lg shadow-sm flex flex-col justify-between">
-<div class="flex items-start justify-between">
-<div class="flex flex-col">
-<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Avg Latency</span>
-<span class="font-headline-lg text-headline-lg text-primary mt-space-xs font-semibold">1.42s</span>
+<!-- Metric 3: Avg Latency -->
+<div class="bg-surface-container rounded-xl p-space-md flex flex-col justify-between gap-space-sm shadow-md">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Avg Synthesis Latency</span>
+<span class="material-symbols-outlined text-tertiary text-[20px]">speed</span>
 </div>
-<div class="w-9 h-9 rounded-xl bg-surface-container-highest flex items-center justify-center text-secondary">
-<span class="material-symbols-outlined text-[20px]">speed</span>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-headline-lg text-headline-lg text-on-surface font-semibold tracking-tight">1.42s</span>
+<span class="font-code-sm text-code-sm text-on-surface-variant">/ 150 words</span>
 </div>
-</div>
-<div class="mt-space-md pt-space-sm flex items-center gap-1 font-body-sm text-body-sm text-on-surface-variant">
-<span class="material-symbols-outlined text-[16px] text-secondary">high_quality</span>
-<span>Per 150 words (Lossless 48kHz)</span>
-</div>
-</div>
-<!-- Metric 4 -->
-<div class="bg-surface-container rounded-2xl p-space-lg shadow-sm flex flex-col justify-between">
-<div class="flex items-start justify-between">
-<div class="flex flex-col">
-<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Error Rate &amp; Drops</span>
-<span class="font-headline-lg text-headline-lg text-primary mt-space-xs font-semibold">0.02%</span>
-</div>
-<div class="w-9 h-9 rounded-xl bg-surface-container-highest flex items-center justify-center text-secondary">
-<span class="material-symbols-outlined text-[20px]">format_image_left</span>
+<div class="flex items-center gap-space-xs bg-surface-container-high px-space-sm py-1 rounded-lg">
+<span class="material-symbols-outlined text-[14px] text-primary">graphic_eq</span>
+<span class="font-code-sm text-code-sm text-on-surface-variant truncate">Lossless 48kHz WAV PCM Stream</span>
 </div>
 </div>
-<div class="mt-space-md pt-space-sm flex items-center gap-1 font-label-sm text-label-sm text-on-surface-variant">
-<span class="material-symbols-outlined text-[16px] text-emerald-700">check_circle</span>
-<span>Strict zero-deduction guarantee</span>
+<!-- Metric 4: Error Rate -->
+<div class="bg-surface-container rounded-xl p-space-md flex flex-col justify-between gap-space-sm shadow-md">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Error Rate &amp; Drops</span>
+<span class="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+</div>
+<div class="flex items-baseline gap-space-sm">
+<span class="font-headline-lg text-headline-lg text-primary font-semibold tracking-tight">0.02%</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Strict SLA</span>
+</div>
+<div class="flex items-center gap-space-xs text-on-surface-variant font-body-sm text-body-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+<span>Zero-deduction credit fallback active</span>
 </div>
 </div>
 </div>
-<!-- API Credentials & Authentication Section -->
-<div class="bg-surface-container rounded-2xl p-space-lg lg:p-space-xl shadow-sm flex flex-col gap-space-lg">
+<!-- 4. Live API Credentials Section -->
+<div class="bg-surface-container rounded-xl p-space-lg flex flex-col gap-space-md shadow-md">
 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
 <div>
-<h2 class="font-headline-md text-headline-md text-primary font-semibold">Live API Credentials</h2>
-<p class="font-body-md text-body-md text-on-surface-variant mt-1">Manage secret tokens and granular access controls for programmatic voice generation.</p>
+<h2 class="font-headline-md text-headline-md text-on-surface font-semibold">Active Authentication Credentials</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Include keys in the HTTP Bearer header to authenticate requests against the Vaani Acoustic Engine.</p>
 </div>
-<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-on-surface-variant bg-surface-container-low px-space-md py-space-xs rounded-lg">
-<span class="material-symbols-outlined text-[16px] text-secondary">lock</span>
-<span>Always send via HTTP Authorization Bearer Header</span>
+<div class="flex items-center gap-space-xs self-start sm:self-auto bg-surface-container-high px-space-sm py-1 rounded-lg">
+<span class="material-symbols-outlined text-[16px] text-secondary">shield</span>
+<span class="font-code-sm text-code-sm text-on-surface">AES-256 GCM Encrypted Vault</span>
 </div>
 </div>
-<div class="flex flex-col gap-space-md">
-<!-- Key Item 1 (Production) -->
-<div class="bg-surface-container-low rounded-xl p-space-lg flex flex-col lg:flex-row lg:items-center justify-between gap-space-md hover:bg-surface-container-high/60 transition-colors shadow-xs">
-<div class="flex flex-col gap-space-xs">
-<div class="flex items-center gap-space-sm">
-<span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
-<span class="font-label-lg text-label-lg font-semibold text-primary">Production Key — Studio Core App</span>
-<span class="px-2 py-0.5 rounded-full bg-surface-container-highest text-primary font-label-sm text-label-sm">Live Cluster</span>
+<div class="flex flex-col gap-space-sm">
+<!-- Production Key Row -->
+<div class="bg-surface-container-low rounded-xl p-space-md flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+<div class="flex flex-col sm:flex-row sm:items-center gap-space-md">
+<div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-primary flex-shrink-0">
+<span class="material-symbols-outlined text-[22px]">rocket_launch</span>
 </div>
-<div class="flex items-center gap-space-sm mt-space-xs">
-<div class="bg-surface-container-highest font-mono text-body-sm px-space-md py-1.5 rounded-lg text-primary flex items-center gap-space-sm select-all">
-<span id="prod-key-val">vn_live_98f4e2••••••••••89a1</span>
-<button class="hover:text-secondary transition-colors" onclick="navigator.clipboard.writeText('vn_live_98f4e29938af62bc90a889a1')" title="Copy Key">
-<span class="material-symbols-outlined text-[16px]">content_copy</span>
-</button>
+<div class="flex flex-col gap-0.5">
+<div class="flex items-center gap-space-xs flex-wrap">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Production Key</span>
+<span class="px-2 py-0.5 rounded-full bg-primary/10 text-primary font-label-sm text-label-sm font-semibold">Live Deck</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-highest text-on-surface-variant font-code-sm text-code-sm">120 req/min</span>
 </div>
-<button class="font-label-sm text-label-sm text-secondary hover:text-primary transition-colors flex items-center gap-1" id="reveal-prod-btn">
+<div class="flex items-center gap-space-sm mt-1">
+<span class="font-code-sm text-code-sm font-mono text-on-surface tracking-wider bg-surface-container-lowest px-space-sm py-1 rounded" id="prod-key-val">vn_live_98f4e2••••••••••••89a1</span>
+<span class="font-body-sm text-body-sm text-outline hidden sm:inline">Created Oct 14, 2024</span>
+</div>
+</div>
+</div>
+<div class="flex flex-wrap items-center gap-space-xs">
+<button class="px-space-sm py-space-xs rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-label-sm font-label-sm flex items-center gap-1 transition-colors" onclick="revealKey('prod-key-val', 'vn_live_98f4e2c9003bf478ac921089a1')">
 <span class="material-symbols-outlined text-[16px]">visibility</span>
-<span>Reveal</span>
+<span id="prod-key-label">Reveal</span>
 </button>
-</div>
-<div class="flex flex-wrap items-center gap-x-space-md gap-y-1 font-label-sm text-label-sm text-on-surface-variant mt-1">
-<span>Created: Oct 12, 2026</span>
-<span>•</span>
-<span>Last used: 4 mins ago</span>
-<span>•</span>
-<span class="text-secondary font-medium">Rate Limit: 120 req/min</span>
-</div>
-</div>
-<div class="flex items-center gap-space-xs self-end lg:self-center">
-<button class="px-space-md py-space-sm bg-surface-container text-primary hover:bg-surface-container-highest font-label-md text-label-md rounded-lg transition-colors flex items-center gap-1">
-<span class="material-symbols-outlined text-[16px]">refresh</span>
+<button class="px-space-sm py-space-xs rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-label-sm font-label-sm flex items-center gap-1 transition-colors" onclick="copyToClipboard('vn_live_98f4e2c9003bf478ac921089a1', this)">
+<span class="material-symbols-outlined text-[16px]">content_copy</span>
+<span>Copy</span>
+</button>
+<button class="px-space-sm py-space-xs rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-label-sm font-label-sm flex items-center gap-1 transition-colors" onclick="alert('Regenerating Production Key will invalidate live integrations.')">
+<span class="material-symbols-outlined text-[16px]">cached</span>
 <span>Regenerate</span>
 </button>
-<button class="px-space-md py-space-sm bg-error-container/40 text-on-error-container hover:bg-error-container font-label-md text-label-md rounded-lg transition-colors flex items-center gap-1">
+<button class="px-space-sm py-space-xs rounded-lg bg-surface-container-high hover:bg-error-container text-error text-label-sm font-label-sm flex items-center gap-1 transition-colors" onclick="alert('Key revoked.')">
 <span class="material-symbols-outlined text-[16px]">delete_forever</span>
 <span>Revoke</span>
 </button>
 </div>
 </div>
-<!-- Key Item 2 (Sandbox) -->
-<div class="bg-surface-container-low rounded-xl p-space-lg flex flex-col lg:flex-row lg:items-center justify-between gap-space-md hover:bg-surface-container-high/60 transition-colors shadow-xs">
-<div class="flex flex-col gap-space-xs">
-<div class="flex items-center gap-space-sm">
-<span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
-<span class="font-label-lg text-label-lg font-semibold text-primary">Sandbox Key — Local Testing (RTX 4050 Alpha)</span>
-<span class="px-2 py-0.5 rounded-full bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm">Test Mode</span>
+<!-- Sandbox Key Row -->
+<div class="bg-surface-container-low rounded-xl p-space-md flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+<div class="flex flex-col sm:flex-row sm:items-center gap-space-md">
+<div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-secondary flex-shrink-0">
+<span class="material-symbols-outlined text-[22px]">science</span>
 </div>
-<div class="flex items-center gap-space-sm mt-space-xs">
-<div class="bg-surface-container-highest font-mono text-body-sm px-space-md py-1.5 rounded-lg text-primary flex items-center gap-space-sm select-all">
-<span>vn_test_41b89c••••••••••22fe</span>
-<button class="hover:text-secondary transition-colors" onclick="navigator.clipboard.writeText('vn_test_41b89ca0912f71ee43bc22fe')" title="Copy Key">
-<span class="material-symbols-outlined text-[16px]">content_copy</span>
-</button>
+<div class="flex flex-col gap-0.5">
+<div class="flex items-center gap-space-xs flex-wrap">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Sandbox Test Key</span>
+<span class="px-2 py-0.5 rounded-full bg-secondary/15 text-secondary font-label-sm text-label-sm font-semibold">Test Mode</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-highest text-on-surface-variant font-code-sm text-code-sm">Unlimited Mock Audio</span>
 </div>
-<button class="font-label-sm text-label-sm text-secondary hover:text-primary transition-colors flex items-center gap-1">
+<div class="flex items-center gap-space-sm mt-1">
+<span class="font-code-sm text-code-sm font-mono text-on-surface tracking-wider bg-surface-container-lowest px-space-sm py-1 rounded" id="test-key-val">vn_test_41b89c••••••••••••22fe</span>
+<span class="font-body-sm text-body-sm text-outline hidden sm:inline">Created Nov 02, 2024</span>
+</div>
+</div>
+</div>
+<div class="flex flex-wrap items-center gap-space-xs">
+<button class="px-space-sm py-space-xs rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-label-sm font-label-sm flex items-center gap-1 transition-colors" onclick="revealKey('test-key-val', 'vn_test_41b89c8369bb9114ad011822fe')">
 <span class="material-symbols-outlined text-[16px]">visibility</span>
-<span>Reveal</span>
+<span id="test-key-label">Reveal</span>
 </button>
-</div>
-<div class="flex flex-wrap items-center gap-x-space-md gap-y-1 font-label-sm text-label-sm text-on-surface-variant mt-1">
-<span>Created: Nov 01, 2026</span>
-<span>•</span>
-<span>Last used: 2 hours ago</span>
-<span>•</span>
-<span class="text-secondary font-medium">Rate Limit: 30 req/min</span>
-</div>
-</div>
-<div class="flex items-center gap-space-xs self-end lg:self-center">
-<button class="px-space-md py-space-sm bg-surface-container text-primary hover:bg-surface-container-highest font-label-md text-label-md rounded-lg transition-colors flex items-center gap-1">
-<span class="material-symbols-outlined text-[16px]">refresh</span>
+<button class="px-space-sm py-space-xs rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-label-sm font-label-sm flex items-center gap-1 transition-colors" onclick="copyToClipboard('vn_test_41b89c8369bb9114ad011822fe', this)">
+<span class="material-symbols-outlined text-[16px]">content_copy</span>
+<span>Copy</span>
+</button>
+<button class="px-space-sm py-space-xs rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-label-sm font-label-sm flex items-center gap-1 transition-colors" onclick="alert('Sandbox key rotated.')">
+<span class="material-symbols-outlined text-[16px]">cached</span>
 <span>Regenerate</span>
 </button>
-<button class="px-space-md py-space-sm bg-error-container/40 text-on-error-container hover:bg-error-container font-label-md text-label-md rounded-lg transition-colors flex items-center gap-1">
-<span class="material-symbols-outlined text-[16px]">delete_forever</span>
-<span>Revoke</span>
-</button>
 </div>
 </div>
 </div>
 </div>
-<!-- Interactive Request & Code Explorer (Asymmetric Split) -->
-<div class="grid grid-cols-1 xl:grid-cols-12 gap-space-lg items-start">
-<!-- Left Config / Endpoint Details (5 Cols) -->
-<div class="xl:col-span-5 bg-surface-container rounded-2xl p-space-lg flex flex-col gap-space-lg shadow-sm">
+<!-- 5. Interactive Synthesis Code Playground -->
+<div class="bg-surface-container rounded-xl p-space-lg flex flex-col gap-space-md shadow-md">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">terminal</span>
+</div>
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface font-semibold">Interactive Synthesis Console</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Configure acoustic payload parameters and generate production-ready client requests.</p>
+</div>
+</div>
+<div class="flex items-center gap-space-xs bg-surface-container-low px-space-sm py-1 rounded-lg">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+<span class="font-code-sm text-code-sm text-on-surface font-medium">Direct WebSocket/HTTPS Cluster Ready</span>
+</div>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-md items-start">
+<!-- Left Parameters Form Panel (5 cols) -->
+<div class="lg:col-span-5 bg-surface-container-low rounded-xl p-space-md flex flex-col gap-space-md">
 <div class="flex items-center justify-between">
 <div class="flex items-center gap-space-xs">
-<span class="px-2.5 py-1 bg-primary text-on-primary rounded font-mono text-label-sm font-semibold">POST</span>
-<span class="font-mono text-body-sm text-primary font-medium tracking-tight">/v1/synthesize</span>
+<span class="px-2 py-0.5 rounded bg-primary/20 text-primary font-code-sm text-code-sm font-bold">POST</span>
+<span class="font-code-sm text-code-sm text-on-surface font-semibold tracking-wide">/v1/synthesize</span>
 </div>
-<span class="font-label-sm text-label-sm bg-secondary-container/40 text-on-secondary-container px-2 py-0.5 rounded-full font-medium">Neural V2 Engine</span>
+<span class="font-label-sm text-label-sm bg-surface-container text-secondary px-2 py-0.5 rounded">Neural V2 Engine</span>
 </div>
-<p class="font-body-md text-body-md text-on-surface-variant">
-          Synthesizes formatted text into studio-grade audio waveforms. Accepts complex native Odia ligature graphemes, IPA phoneme mappings, and regional dialect configurations.
-        </p>
-<!-- Parameter Table Overview -->
-<div class="flex flex-col gap-space-xs">
-<span class="font-label-sm text-label-sm text-primary uppercase font-semibold">Key Parameters</span>
-<div class="bg-surface-container-low rounded-xl p-space-md flex flex-col gap-space-sm text-body-sm">
-<div class="flex items-start justify-between">
-<div>
-<span class="font-mono text-primary font-medium">language</span>
-<span class="text-error font-mono text-label-sm ml-1">*required</span>
-</div>
-<span class="font-mono text-secondary text-label-sm">"odia" | "sambalpuri"</span>
-</div>
-<div class="text-on-surface-variant font-body-sm">Primary synthesis target code for neural phonemizers.</div>
-</div>
-<div class="bg-surface-container-low rounded-xl p-space-md flex flex-col gap-space-sm text-body-sm">
-<div class="flex items-start justify-between">
-<div>
-<span class="font-mono text-primary font-medium">voice_id</span>
-<span class="text-error font-mono text-label-sm ml-1">*required</span>
-</div>
-<span class="font-mono text-secondary text-label-sm">"subhasree_v2"</span>
-</div>
-<div class="text-on-surface-variant font-body-sm">Identifier of the chosen trained voice model.</div>
-</div>
-<div class="bg-surface-container-low rounded-xl p-space-md flex flex-col gap-space-sm text-body-sm">
-<div class="flex items-start justify-between">
-<div>
-<span class="font-mono text-primary font-medium">mira_polish</span>
-<span class="text-on-surface-variant font-mono text-label-sm ml-1">boolean</span>
-</div>
-<span class="font-mono text-secondary text-label-sm">true</span>
-</div>
-<div class="text-on-surface-variant font-body-sm">Activates contextual diacritic reconstruction and cadence smoothing.</div>
-</div>
-</div>
-<!-- Testing Console Shortcut -->
-<div class="bg-secondary-container/20 p-space-md rounded-xl flex items-center justify-between">
-<div class="flex items-center gap-space-xs text-on-secondary-container">
-<span class="material-symbols-outlined text-[18px]">terminal</span>
-<span class="font-label-sm text-label-sm font-semibold">Test In Console</span>
-</div>
-<button class="px-space-sm py-1 bg-surface text-primary rounded font-label-sm text-label-sm font-medium hover:bg-surface-container-lowest transition-colors shadow-xs">
-            Open Sandbox
-          </button>
-</div>
-</div>
-<!-- Right Code / Response Explorer (7 Cols) -->
-<div class="xl:col-span-7 flex flex-col gap-space-md">
-<!-- Code Card -->
-<div class="bg-primary text-on-primary rounded-2xl overflow-hidden shadow-md flex flex-col">
-<!-- Header Bar with Tabs -->
-<div class="bg-primary-container px-space-lg py-space-sm flex items-center justify-between">
-<div class="flex items-center gap-1" id="code-tabs">
-<button class="px-space-md py-1 rounded-md font-mono text-label-sm font-medium bg-primary text-secondary-fixed transition-colors" id="tab-curl" onclick="selectTab('curl')">cURL</button>
-<button class="px-space-md py-1 rounded-md font-mono text-label-sm font-medium text-outline-variant hover:text-on-primary transition-colors" id="tab-python" onclick="selectTab('python')">Python (SDK)</button>
-<button class="px-space-md py-1 rounded-md font-mono text-label-sm font-medium text-outline-variant hover:text-on-primary transition-colors" id="tab-node" onclick="selectTab('node')">Node.js</button>
-<button class="px-space-md py-1 rounded-md font-mono text-label-sm font-medium text-outline-variant hover:text-on-primary transition-colors" id="tab-ws" onclick="selectTab('ws')">WebSocket</button>
-</div>
-<button class="flex items-center gap-1 font-label-sm text-label-sm text-secondary-fixed hover:text-on-primary transition-colors" onclick="copySnippet()">
-<span class="material-symbols-outlined text-[16px]">content_copy</span>
-<span id="copy-btn-text">Copy Code</span>
+<div class="flex flex-col gap-space-sm">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Language Model / Dialect</label>
+<div class="grid grid-cols-2 gap-space-xs">
+<button class="lang-selector-btn py-space-xs px-space-sm rounded-lg bg-surface-container-high text-primary font-label-md text-label-md flex items-center justify-center gap-1.5 shadow-sm" onclick="selectLang(this, 'odia')" type="button">
+<span class="material-symbols-outlined text-[16px]">check</span>
+<span>Odia (Standard)</span>
+</button>
+<button class="lang-selector-btn py-space-xs px-space-sm rounded-lg bg-surface-container text-on-surface-variant hover:text-on-surface font-label-md text-label-md flex items-center justify-center gap-1.5 transition-colors" onclick="selectLang(this, 'sambalpuri')" type="button">
+<span>Sambalpuri (Western)</span>
 </button>
 </div>
-<!-- Code Display Block -->
-<div class="p-space-lg font-mono text-body-sm leading-relaxed overflow-x-auto text-primary-fixed">
-<div class="block" id="code-curl">
-<div class="text-outline-variant select-none"># High-throughput regional vocal synthesis request</div>
-<span class="text-secondary-fixed">curl</span> -X POST https://api.vaanivoice.ai/v1/synthesize \<br/>
-                -H <span class="text-amber-200">"Authorization: Bearer vn_live_98f4e29938af62bc90a889a1"</span> \<br/>
-                -H <span class="text-amber-200">"Content-Type: application/json"</span> \<br/>
-                -d <span class="text-emerald-300">'{</span><br/>
-                  <span class="text-secondary-fixed">"text"</span>: <span class="text-amber-200">"ଓଡ଼ିଶାର ସମୃଦ୍ଧ ଇତିହାସ ଓ ସଂସ୍କୃତିକୁ ଡିଜିଟାଲ ଯୁଗରେ ନୂଆ ରୂପ ଦେବା ଆମର ଲକ୍ଷ୍ୟ।"</span>,<br/>
-                  <span class="text-secondary-fixed">"language"</span>: <span class="text-amber-200">"odia"</span>,<br/>
-                  <span class="text-secondary-fixed">"dialect"</span>: <span class="text-amber-200">"standard_coastal"</span>,<br/>
-                  <span class="text-secondary-fixed">"voice_id"</span>: <span class="text-amber-200">"subhasree_v2"</span>,<br/>
-                  <span class="text-secondary-fixed">"audio_format"</span>: <span class="text-amber-200">"wav_48khz_lossless"</span>,<br/>
-                  <span class="text-secondary-fixed">"mira_polish"</span>: <span class="text-blue-300">true</span>,<br/>
-                  <span class="text-secondary-fixed">"preserve_script"</span>: <span class="text-blue-300">true</span><br/>
-                <span class="text-emerald-300">}'</span>
 </div>
-<div class="hidden" id="code-python">
-<span class="text-secondary-fixed">from</span> vaanivoice <span class="text-secondary-fixed">import</span> VaaniClient<br/><br/>
-              client = VaaniClient(api_key=<span class="text-amber-200">"vn_live_98f4e29938af62bc90a889a1"</span>)<br/><br/>
-              response = client.synthesize(<br/>
-                text=<span class="text-amber-200">"ଓଡ଼ିଶାର ସମୃଦ୍ଧ ଇତିହାସ ଓ ସଂସ୍କୃତିକୁ ଡିଜିଟାଲ ଯୁଗରେ ନୂଆ ରୂପ ଦେବା ଆମର ଲକ୍ଷ୍ୟ।"</span>,<br/>
-                language=<span class="text-amber-200">"odia"</span>,<br/>
-                voice_id=<span class="text-amber-200">"subhasree_v2"</span>,<br/>
-                audio_format=<span class="text-amber-200">"wav_48khz_lossless"</span>,<br/>
-                mira_polish=<span class="text-blue-300">True</span><br/>
-              )<br/>
-              print(f<span class="text-amber-200">"Generated audio URL: {response.audio_url}"</span>)
-            </div>
-<div class="hidden" id="code-node">
-<span class="text-secondary-fixed">import</span> { VaaniStudio } <span class="text-secondary-fixed">from</span> <span class="text-amber-200">'@vaani/sdk'</span>;<br/><br/>
-<span class="text-secondary-fixed">const</span> vaani = <span class="text-secondary-fixed">new</span> VaaniStudio({ apiKey: process.env.VAANI_API_KEY });<br/><br/>
-<span class="text-secondary-fixed">const</span> audio = <span class="text-secondary-fixed">await</span> vaani.speech.synthesize({<br/>
-                text: <span class="text-amber-200">'ଓଡ଼ିଶାର ସମୃଦ୍ଧ ଇତିହାସ ଓ ସଂସ୍କୃତିକୁ ଡିଜିଟାଲ ଯୁଗରେ ନୂଆ ରୂପ ଦେବା ଆମର ଲକ୍ଷ୍ୟ।'</span>,<br/>
-                language: <span class="text-amber-200">'odia'</span>,<br/>
-                voiceId: <span class="text-amber-200">'subhasree_v2'</span>,<br/>
-                miraPolish: <span class="text-blue-300">true</span><br/>
-              });<br/>
-              console.log(audio.audioUrl);
-            </div>
-<div class="hidden" id="code-ws">
-<span class="text-secondary-fixed">const</span> ws = <span class="text-secondary-fixed">new</span> WebSocket(<span class="text-amber-200">'wss://api.vaanivoice.ai/v1/stream?voice=subhasree_v2'</span>);<br/><br/>
-              ws.onopen = () =&gt; {<br/>
-                ws.send(JSON.stringify({<br/>
-                  type: <span class="text-amber-200">'chunk_input'</span>,<br/>
-                  delta: <span class="text-amber-200">'ଓଡ଼ିଶାର ସମୃଦ୍ଧ...'</span><br/>
-                }));<br/>
-              };<br/>
-              ws.onmessage = (event) =&gt; handleAudioBuffer(event.data);
-            </div>
+<div class="grid grid-cols-2 gap-space-sm">
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Voice Model ID</label>
+<select class="bg-surface-container text-on-surface font-body-sm text-body-sm rounded-lg px-space-sm py-space-xs focus:outline-none" id="voice-select" onchange="updatePlaygroundSnippet()">
+<option value="subhasree_v2">subhasree_v2 (Warm)</option>
+<option value="rudra_news_48k">rudra_news_48k (Studio)</option>
+<option value="manasi_story">manasi_story (Acoustic)</option>
+<option value="ananya_sambalpuri">ananya_sambalpuri</option>
+</select>
+</div>
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Acoustic Audio Format</label>
+<select class="bg-surface-container text-on-surface font-body-sm text-body-sm rounded-lg px-space-sm py-space-xs focus:outline-none" id="format-select" onchange="updatePlaygroundSnippet()">
+<option value="wav_48khz">WAV 48kHz (Lossless)</option>
+<option value="mp3_320kbps">MP3 320kbps (Broadband)</option>
+<option value="opus_raw">Opus 64kbps (Low-Latency)</option>
+</select>
 </div>
 </div>
-<!-- Sample Response Preview -->
-<div class="bg-surface-container rounded-2xl p-space-lg shadow-sm flex flex-col gap-space-sm">
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">Input Speech Script</label>
+<textarea class="bg-surface-container text-on-surface font-body-sm text-body-sm rounded-lg p-space-sm resize-none focus:outline-none leading-relaxed" id="script-input" oninput="updatePlaygroundSnippet()" placeholder="Type or paste phonetically accurate Indian script..." rows="3">ନମସ୍କାର, ବାଣୀ ଷ୍ଟୁଡିଓର ସର୍ବାଧୁନିକ ନିଉରାଲ ଇଞ୍ଜିନରେ ଆପଣଙ୍କୁ ସ୍ଵାଗତ। ଆଜିର ଖବର ସଂକ୍ଷେପରେ ଶୁଣନ୍ତୁ।</textarea>
+</div>
+<div class="bg-surface-container rounded-lg p-space-sm flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">MIRA Acoustic Polish</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Pronunciation &amp; breath normalizer</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" id="mira-toggle" onchange="updatePlaygroundSnippet()" type="checkbox"/>
+<div class="w-10 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
+</label>
+</div>
+<button class="w-full py-space-sm px-space-md rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-primary font-label-md text-label-md font-semibold flex items-center justify-center gap-space-xs shadow-sm transition-all" id="test-run-btn" onclick="executeMockRun()">
+<span class="material-symbols-outlined text-[18px]">play_arrow</span>
+<span id="test-run-text">Test Payload in Console</span>
+</button>
+</div>
+<!-- Right Code Preview + Mock JSON Response (7 cols) -->
+<div class="lg:col-span-7 flex flex-col gap-space-sm">
+<!-- Code Tabs -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md flex flex-col gap-space-sm shadow-inner">
+<div class="flex items-center justify-between flex-wrap gap-space-xs">
+<div class="flex items-center gap-1 bg-surface-container-low p-1 rounded-lg">
+<button class="code-tab-btn px-space-sm py-1 rounded font-code-sm text-code-sm font-semibold bg-surface-container-highest text-primary shadow-sm" id="tab-curl" onclick="switchCodeTab('curl')" type="button">cURL</button>
+<button class="code-tab-btn px-space-sm py-1 rounded font-code-sm text-code-sm text-on-surface-variant hover:text-on-surface transition-colors" id="tab-python" onclick="switchCodeTab('python')" type="button">Python SDK</button>
+<button class="code-tab-btn px-space-sm py-1 rounded font-code-sm text-code-sm text-on-surface-variant hover:text-on-surface transition-colors" id="tab-node" onclick="switchCodeTab('node')" type="button">Node.js</button>
+<button class="code-tab-btn px-space-sm py-1 rounded font-code-sm text-code-sm text-on-surface-variant hover:text-on-surface transition-colors" id="tab-ws" onclick="switchCodeTab('ws')" type="button">WebSocket</button>
+</div>
+<button class="flex items-center gap-1 text-on-surface-variant hover:text-primary font-code-sm text-code-sm transition-colors px-2 py-1 rounded bg-surface-container-low" onclick="copySnippetCode(this)">
+<span class="material-symbols-outlined text-[15px]">content_copy</span>
+<span>Copy Code</span>
+</button>
+</div>
+<!-- Preformatted Code Block -->
+<div class="bg-surface-dim p-space-md rounded-lg overflow-x-auto text-on-surface font-mono font-code-sm text-code-sm leading-relaxed" id="code-display">
+<pre class="text-[#38bdf8]"><span class="text-on-surface-variant"># Dispatch synthesized audio request to Vaani Cluster</span>
+curl -X POST https://api.vaani.studio/v1/synthesize \
+  -H <span class="text-secondary">"Authorization: Bearer vn_live_98f4e2...89a1"</span> \
+  -H <span class="text-secondary">"Content-Type: application/json"</span> \
+  -d '{
+    <span class="text-tertiary">"language"</span>: <span class="text-secondary">"odia"</span>,
+    <span class="text-tertiary">"voice_id"</span>: <span class="text-secondary">"subhasree_v2"</span>,
+    <span class="text-tertiary">"format"</span>: <span class="text-secondary">"wav_48khz"</span>,
+    <span class="text-tertiary">"mira_polish"</span>: <span class="text-primary">true</span>,
+    <span class="text-tertiary">"text"</span>: <span class="text-secondary">"ନମସ୍କାର, ବାଣୀ ଷ୍ଟୁଡିଓର ସର୍ବାଧୁନିକ ନିଉରାଲ ଇଞ୍ଜିନରେ ଆପଣଙ୍କୁ ସ୍ଵାଗତ। ଆଜିର ଖବର ସଂକ୍ଷେପରେ ଶୁଣନ୍ତୁ।"</span>
+  }'</pre>
+</div>
+</div>
+<!-- Mock Real-time Response Block -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md flex flex-col gap-space-xs shadow-inner">
 <div class="flex items-center justify-between">
-<span class="font-label-sm text-label-sm text-primary uppercase font-semibold">Sample Response (HTTP 200 OK)</span>
-<div class="flex items-center gap-2 font-mono text-label-sm text-on-surface-variant">
-<span>Status: Success</span>
-<span>•</span>
-<span>TTFB: 112ms</span>
+<div class="flex items-center gap-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase font-semibold">Live Response Preview</span>
+<span class="px-1.5 py-0.5 rounded bg-primary/20 text-primary font-code-sm text-code-sm font-semibold">HTTP 200 OK</span>
+</div>
+<div class="flex items-center gap-space-sm text-on-surface-variant font-code-sm text-code-sm">
+<span>TTFB: <strong class="text-primary font-semibold">112ms</strong></span>
+<span>Size: <strong class="text-on-surface">348 KB</strong></span>
 </div>
 </div>
-<div class="bg-surface-container-low rounded-xl p-space-md font-mono text-body-sm text-primary overflow-x-auto leading-relaxed">
-            {<br/>
-              <span class="text-secondary">"status"</span>: <span class="text-emerald-700">"success"</span>,<br/>
-              <span class="text-secondary">"job_id"</span>: <span class="text-on-surface-variant">"job_od_9921"</span>,<br/>
-              <span class="text-secondary">"duration_seconds"</span>: <span class="text-primary font-semibold">6.8</span>,<br/>
-              <span class="text-secondary">"audio_url"</span>: <span class="text-secondary font-medium">"https://cdn.vaani.ai/audio/job_od_9921.wav"</span>,<br/>
-              <span class="text-secondary">"credits_deducted"</span>: 1,<br/>
-              <span class="text-secondary">"phonetic_tokens_aligned"</span>: 38<br/>
-            }
-          </div>
+<div class="bg-surface-dim p-space-sm rounded-lg overflow-x-auto text-on-surface font-mono font-code-sm text-code-sm leading-normal max-h-36">
+<pre class="text-outline"><span class="text-on-surface-variant">{</span>
+  <span class="text-tertiary">"status"</span>: <span class="text-secondary">"success"</span>,
+  <span class="text-tertiary">"job_id"</span>: <span class="text-secondary">"job_vocal_79a29e4d0"</span>,
+  <span class="text-tertiary">"duration_sec"</span>: <span class="text-primary">5.84</span>,
+  <span class="text-tertiary">"audio_url"</span>: <span class="text-secondary">"https://cdn.vaani.studio/renders/audio_subhasree_79a2.wav"</span>,
+  <span class="text-tertiary">"acoustic_nodes_utilized"</span>: [<span class="text-secondary">"ALPHA_RTX_OD_01"</span>, <span class="text-secondary">"ALPHA_RTX_OD_02"</span>],
+  <span class="text-tertiary">"mira_normalized_chars"</span>: <span class="text-primary">74</span>
+<span class="text-on-surface-variant">}</span></pre>
 </div>
 </div>
 </div>
-<!-- Developer Capabilities & Specialized Tooling Grid -->
-<div class="flex flex-col gap-space-md mt-space-md">
-<div>
-<h2 class="font-headline-md text-headline-md text-primary font-semibold">Developer Resources &amp; Extended Protocol</h2>
-<p class="font-body-md text-body-md text-on-surface-variant mt-1">Protocols tailored for zero-latency telephony, massive bulk jobs, and automated linguistic formatting.</p>
 </div>
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-md">
-<!-- Resource Card 1 -->
-<div class="bg-surface-container rounded-2xl p-space-lg flex flex-col justify-between shadow-sm hover:shadow-md transition-all group">
-<div class="flex flex-col gap-space-sm">
-<div class="w-10 h-10 rounded-xl bg-surface-container-highest flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors">
+</div>
+<!-- 6. Developer Resources Grid (4 Architectural Cards) -->
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-space-md">
+<!-- Card 1: WebSocket Real-Time -->
+<a class="bg-surface-container hover:bg-surface-container-high rounded-xl p-space-md flex flex-col justify-between gap-space-md shadow-md transition-colors group" href="#websocket-docs">
+<div class="flex flex-col gap-space-xs">
+<div class="w-10 h-10 rounded-lg bg-surface-container-high group-hover:bg-primary/20 flex items-center justify-center text-primary transition-colors">
 <span class="material-symbols-outlined text-[22px]">swap_calls</span>
 </div>
-<h3 class="font-headline-sm text-headline-sm text-primary font-semibold mt-space-xs">WebSocket Real-Time Streaming</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-              Bi-directional, 24kHz/48kHz PCM audio streams engineered specifically for conversational Odia IVR call centers and real-time interactive agents.
-            </p>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold group-hover:text-primary transition-colors">WebSocket Real-Time Streaming</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Bi-directional streaming protocol delivering sub-150ms chunked PCM audio packets for call agents &amp; live bots.</p>
 </div>
-<div class="mt-space-lg flex items-center gap-1 text-secondary font-label-md text-label-md font-medium group-hover:translate-x-1 transition-transform">
-<span>Explore Streaming Guide</span>
-<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+<div class="flex items-center gap-1 font-label-md text-label-md text-primary font-semibold">
+<span>Read Protocol Specs</span>
+<span class="material-symbols-outlined text-[16px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
 </div>
+</a>
+<!-- Card 2: Webhooks & Event Triggers -->
+<a class="bg-surface-container hover:bg-surface-container-high rounded-xl p-space-md flex flex-col justify-between gap-space-md shadow-md transition-colors group" href="#webhooks-docs">
+<div class="flex flex-col gap-space-xs">
+<div class="w-10 h-10 rounded-lg bg-surface-container-high group-hover:bg-secondary/20 flex items-center justify-center text-secondary transition-colors">
+<span class="material-symbols-outlined text-[22px]">webhook</span>
 </div>
-<!-- Resource Card 2 -->
-<div class="bg-surface-container rounded-2xl p-space-lg flex flex-col justify-between shadow-sm hover:shadow-md transition-all group">
-<div class="flex flex-col gap-space-sm">
-<div class="w-10 h-10 rounded-xl bg-surface-container-highest flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors">
-<span class="material-symbols-outlined text-[22px]">notifications_active</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold group-hover:text-secondary transition-colors">Webhooks &amp; Event Triggers</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Asynchronous callbacks for long-form audiobook batch rendering, master quality exports, and stem extractions.</p>
 </div>
-<h3 class="font-headline-sm text-headline-sm text-primary font-semibold mt-space-xs">Webhooks &amp; Event Triggers</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-              Register asynchronous webhook listeners for large video subtitle dubbing, high-volume audiobook renders, and bespoke dataset voice trainings.
-            </p>
+<div class="flex items-center gap-1 font-label-md text-label-md text-secondary font-semibold">
+<span>Configure Endpoints</span>
+<span class="material-symbols-outlined text-[16px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
 </div>
-<div class="mt-space-lg flex items-center gap-1 text-secondary font-label-md text-label-md font-medium group-hover:translate-x-1 transition-transform">
-<span>Configure Webhooks</span>
-<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</a>
+<!-- Card 3: MIRA Normalization API -->
+<a class="bg-surface-container hover:bg-surface-container-high rounded-xl p-space-md flex flex-col justify-between gap-space-md shadow-md transition-colors group" href="#mira-api">
+<div class="flex flex-col gap-space-xs">
+<div class="w-10 h-10 rounded-lg bg-surface-container-high group-hover:bg-tertiary/20 flex items-center justify-center text-tertiary transition-colors">
+<span class="material-symbols-outlined text-[22px]">auto_fix_high</span>
 </div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold group-hover:text-tertiary transition-colors">MIRA Normalization API</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Stand-alone text normalization endpoint for Odia script cleaning, numeral expansion, and dialect phonetic conversion.</p>
 </div>
-<!-- Resource Card 3 -->
-<div class="bg-surface-container rounded-2xl p-space-lg flex flex-col justify-between shadow-sm hover:shadow-md transition-all group">
-<div class="flex flex-col gap-space-sm">
-<div class="w-10 h-10 rounded-xl bg-surface-container-highest flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors">
-<span class="material-symbols-outlined text-[22px]">spellcheck</span>
+<div class="flex items-center gap-1 font-label-md text-label-md text-tertiary font-semibold">
+<span>Explore Linguistic Rules</span>
+<span class="material-symbols-outlined text-[16px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
 </div>
-<h3 class="font-headline-sm text-headline-sm text-primary font-semibold mt-space-xs">MIRA Normalization API</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-              Standalone endpoint to resolve complex Odia conjunct characters (ଯୁକ୍ତାକ୍ଷର), archaic spelling variants, and Sambalpuri phonetic transliterations.
-            </p>
+</a>
+<!-- Card 4: Rate Limits & Error Codes -->
+<a class="bg-surface-container hover:bg-surface-container-high rounded-xl p-space-md flex flex-col justify-between gap-space-md shadow-md transition-colors group" href="#rate-limits">
+<div class="flex flex-col gap-space-xs">
+<div class="w-10 h-10 rounded-lg bg-surface-container-high group-hover:bg-primary/20 flex items-center justify-center text-primary transition-colors">
+<span class="material-symbols-outlined text-[22px]">rule_folder</span>
 </div>
-<div class="mt-space-lg flex items-center gap-1 text-secondary font-label-md text-label-md font-medium group-hover:translate-x-1 transition-transform">
-<span>View MIRA Reference</span>
-<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold group-hover:text-primary transition-colors">Rate Limits &amp; Error Specs</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Production tier quotas, retry policies, backoff headers (429, 503), and zero-deduction failover rules.</p>
 </div>
+<div class="flex items-center gap-1 font-label-md text-label-md text-primary font-semibold">
+<span>View Status Definitions</span>
+<span class="material-symbols-outlined text-[16px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
 </div>
-<!-- Resource Card 4 -->
-<div class="bg-surface-container rounded-2xl p-space-lg flex flex-col justify-between shadow-sm hover:shadow-md transition-all group">
-<div class="flex flex-col gap-space-sm">
-<div class="w-10 h-10 rounded-xl bg-surface-container-highest flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors">
-<span class="material-symbols-outlined text-[22px]">report_problem</span>
+</a>
 </div>
-<h3 class="font-headline-sm text-headline-sm text-primary font-semibold mt-space-xs">Rate Limits &amp; Error Specs</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-              Definitive documentation on 429 Throttle backoff strategies, 422 Unrecognized Script codes, and GPU cluster fallback telemetry behavior.
-            </p>
+<!-- 7. Terminal Quick Install Bar at Bottom -->
+<div class="bg-surface-container-low rounded-xl px-space-md py-space-sm flex flex-col sm:flex-row items-center justify-between gap-space-sm shadow-md">
+<div class="flex items-center gap-space-sm w-full sm:w-auto">
+<div class="flex items-center gap-1.5 px-space-xs">
+<span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-amber-500/80"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
 </div>
-<div class="mt-space-lg flex items-center gap-1 text-secondary font-label-md text-label-md font-medium group-hover:translate-x-1 transition-transform">
-<span>Inspect Status Codes</span>
-<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
-</div>
-</div>
-</div>
-</div>
-<!-- Quick SDK Install Strip -->
-<div class="bg-surface-container-low rounded-2xl p-space-lg flex flex-col lg:flex-row items-center justify-between gap-space-md shadow-xs">
-<div class="flex items-center gap-space-md">
-<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-secondary">
-<span class="material-symbols-outlined text-[24px]">terminal</span>
-</div>
-<div class="flex flex-col">
-<span class="font-label-lg text-label-lg font-semibold text-primary">Get started with our official client SDK</span>
-<span class="font-body-sm text-body-sm text-on-surface-variant">Available on PyPI, NPM, and crates.io with zero binary dependencies.</span>
+<div class="flex items-center gap-2 overflow-x-auto text-on-surface font-mono font-code-sm text-code-sm">
+<span class="text-primary font-bold">$</span>
+<span class="text-on-surface font-medium selection:bg-primary/30">pip install vaani-voice-engine</span>
 </div>
 </div>
-<div class="flex items-center gap-space-sm bg-surface-container-highest px-space-md py-space-sm rounded-lg font-mono text-body-sm text-primary select-all">
-<span>pip install vaani-voice-engine</span>
-<button class="hover:text-secondary transition-colors" onclick="navigator.clipboard.writeText('pip install vaani-voice-engine')" title="Copy">
+<button class="w-full sm:w-auto flex items-center justify-center gap-1.5 px-space-md py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-primary font-label-md text-label-md font-semibold transition-colors shadow-sm" onclick="copyToClipboard('pip install vaani-voice-engine', this)">
 <span class="material-symbols-outlined text-[16px]">content_copy</span>
+<span>Copy Install Command</span>
 </button>
 </div>
 </div>
-</div>
-</div>
+<!-- Interactive JavaScript Logic -->
 <script>
-  function selectTab(lang) {
-    const tabs = ['curl', 'python', 'node', 'ws'];
-    tabs.forEach(t => {
-      const codeEl = document.getElementById('code-' + t);
-      const tabEl = document.getElementById('tab-' + t);
-      if (t === lang) {
-        if (codeEl) codeEl.classList.remove('hidden');
-        if (tabEl) {
-          tabEl.classList.add('bg-primary', 'text-secondary-fixed');
-          tabEl.classList.remove('text-outline-variant');
-        }
-      } else {
-        if (codeEl) codeEl.classList.add('hidden');
-        if (tabEl) {
-          tabEl.classList.remove('bg-primary', 'text-secondary-fixed');
-          tabEl.classList.add('text-outline-variant');
-        }
-      }
-    });
-  }
+    let activeLanguage = 'odia';
+    let activeTab = 'curl';
 
-  function copySnippet() {
-    const btn = document.getElementById('copy-btn-text');
-    if (btn) {
-      const original = btn.innerText;
-      btn.innerText = 'Copied!';
-      setTimeout(() => {
-        btn.innerText = original;
-      }, 1800);
+    function selectLang(btn, lang) {
+      activeLanguage = lang;
+      const allButtons = document.querySelectorAll('.lang-selector-btn');
+      allButtons.forEach(b => {
+        b.className = 'lang-selector-btn py-space-xs px-space-sm rounded-lg bg-surface-container text-on-surface-variant hover:text-on-surface font-label-md text-label-md flex items-center justify-center gap-1.5 transition-colors';
+        b.innerHTML = b.textContent.includes('Odia') ? '<span>Odia (Standard)</span>' : '<span>Sambalpuri (Western)</span>';
+      });
+      btn.className = 'lang-selector-btn py-space-xs px-space-sm rounded-lg bg-surface-container-high text-primary font-label-md text-label-md flex items-center justify-center gap-1.5 shadow-sm';
+      btn.innerHTML = `<span class="material-symbols-outlined text-[16px]">check</span><span>${lang === 'odia' ? 'Odia (Standard)' : 'Sambalpuri (Western)'}</span>`;
+      
+      const scriptInput = document.getElementById('script-input');
+      if (lang === 'sambalpuri') {
+        scriptInput.value = "ଜୁହାର, ଇଟା ବାଣୀ ଷ୍ଟୁଡିଓର ସମ୍ବଲପୁରୀ ନିଉରାଲ ଭଏସ୍ ମଡେଲ୍। ଆପଣଙ୍କୁ ବହୁତ୍ ବହୁତ୍ ସ୍ଵାଗତ।";
+      } else {
+        scriptInput.value = "ନମସ୍କାର, ବାଣୀ ଷ୍ଟୁଡିଓର ସର୍ବାଧୁନିକ ନିଉରାଲ ଇଞ୍ଜିନରେ ଆପଣଙ୍କୁ ସ୍ଵାଗତ। ଆଜିର ଖବର ସଂକ୍ଷେପରେ ଶୁଣନ୍ତୁ।";
+      }
+      updatePlaygroundSnippet();
     }
-  }
 
-  const revealBtn = document.getElementById('reveal-prod-btn');
-  const prodKeyVal = document.getElementById('prod-key-val');
-  let isRevealed = false;
+    function switchCodeTab(tab) {
+      activeTab = tab;
+      const tabs = ['curl', 'python', 'node', 'ws'];
+      tabs.forEach(t => {
+        const el = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+          el.className = 'code-tab-btn px-space-sm py-1 rounded font-code-sm text-code-sm font-semibold bg-surface-container-highest text-primary shadow-sm';
+        } else {
+          el.className = 'code-tab-btn px-space-sm py-1 rounded font-code-sm text-code-sm text-on-surface-variant hover:text-on-surface transition-colors';
+        }
+      });
+      updatePlaygroundSnippet();
+    }
 
-  if (revealBtn && prodKeyVal) {
-    revealBtn.addEventListener('click', () => {
-      isRevealed = !isRevealed;
-      if (isRevealed) {
-        prodKeyVal.innerText = 'vn_live_98f4e29938af62bc90a889a1';
-        revealBtn.innerHTML = '<span class="material-symbols-outlined text-[16px]">visibility_off</span><span>Hide</span>';
-      } else {
-        prodKeyVal.innerText = 'vn_live_98f4e2••••••••••89a1';
-        revealBtn.innerHTML = '<span class="material-symbols-outlined text-[16px]">visibility</span><span>Reveal</span>';
+    function updatePlaygroundSnippet() {
+      const voiceId = document.getElementById('voice-select').value;
+      const format = document.getElementById('format-select').value;
+      const script = document.getElementById('script-input').value.replace(/"/g, '\\"');
+      const mira = document.getElementById('mira-toggle').checked;
+      const codeDisplay = document.getElementById('code-display');
+
+      if (activeTab === 'curl') {
+        codeDisplay.innerHTML = `<pre class="text-[#38bdf8]"><span class="text-on-surface-variant"># Dispatch synthesized audio request to Vaani Cluster</span>
+curl -X POST https://api.vaani.studio/v1/synthesize \\
+  -H <span class="text-secondary">"Authorization: Bearer vn_live_98f4e2...89a1"</span> \\
+  -H <span class="text-secondary">"Content-Type: application/json"</span> \\
+  -d '{
+    <span class="text-tertiary">"language"</span>: <span class="text-secondary">"${activeLanguage}"</span>,
+    <span class="text-tertiary">"voice_id"</span>: <span class="text-secondary">"${voiceId}"</span>,
+    <span class="text-tertiary">"format"</span>: <span class="text-secondary">"${format}"</span>,
+    <span class="text-tertiary">"mira_polish"</span>: <span class="text-primary">${mira}</span>,
+    <span class="text-tertiary">"text"</span>: <span class="text-secondary">"${script}"</span>
+  }'</pre>`;
+      } else if (activeTab === 'python') {
+        codeDisplay.innerHTML = `<pre class="text-[#38bdf8]"><span class="text-on-surface-variant"># Official Vaani Python SDK</span>
+<span class="text-primary">import</span> vaani
+
+client = vaani.Client(api_key=<span class="text-secondary">"vn_live_98f4e2...89a1"</span>)
+
+audio_stream = client.synthesize(
+    language=<span class="text-secondary">"${activeLanguage}"</span>,
+    voice_id=<span class="text-secondary">"${voiceId}"</span>,
+    audio_format=<span class="text-secondary">"${format}"</span>,
+    mira_polish=<span class="text-primary">${mira ? 'True' : 'False'}</span>,
+    text=<span class="text-secondary">"${script}"</span>
+)
+
+audio_stream.save_to_file(<span class="text-secondary">"output.${format.startsWith('wav') ? 'wav' : 'mp3'}"</span>)</pre>`;
+      } else if (activeTab === 'node') {
+        codeDisplay.innerHTML = `<pre class="text-[#38bdf8]"><span class="text-on-surface-variant">// Vaani Node.js Audio Engine SDK</span>
+<span class="text-primary">import</span> { VaaniClient } <span class="text-primary">from</span> <span class="text-secondary">'@vaani/engine'</span>;
+
+<span class="text-primary">const</span> vaani = <span class="text-primary">new</span> VaaniClient({ apiKey: <span class="text-secondary">'vn_live_98f4e2...89a1'</span> });
+
+<span class="text-primary">const</span> audioBuffer = <span class="text-primary">await</span> vaani.synthesize({
+  language: <span class="text-secondary">'${activeLanguage}'</span>,
+  voiceId: <span class="text-secondary">'${voiceId}'</span>,
+  format: <span class="text-secondary">'${format}'</span>,
+  miraPolish: <span class="text-primary">${mira}</span>,
+  text: <span class="text-secondary">'${script}'</span>
+});</pre>`;
+      } else if (activeTab === 'ws') {
+        codeDisplay.innerHTML = `<pre class="text-[#38bdf8]"><span class="text-on-surface-variant">// Bi-directional WebSocket Streaming</span>
+<span class="text-primary">const</span> ws = <span class="text-primary">new</span> WebSocket(<span class="text-secondary">'wss://stream.vaani.studio/v1/realtime?key=vn_live_98f4e2...89a1'</span>);
+
+ws.onopen = () => {
+  ws.send(JSON.stringify({
+    event: <span class="text-secondary">'init_session'</span>,
+    voice_id: <span class="text-secondary">'${voiceId}'</span>,
+    encoding: <span class="text-secondary">'pcm_48khz'</span>,
+    language: <span class="text-secondary">'${activeLanguage}'</span>
+  }));
+};
+
+ws.onmessage = (event) => playAudioChunk(event.data);</pre>`;
       }
-    });
-  }
-</script></main></div><script src="/ui/studio_bridge.js"></script></body></html>
+    }
+
+    function copyToClipboard(text, btnElement) {
+      navigator.clipboard.writeText(text).then(() => {
+        const originalHtml = btnElement.innerHTML;
+        btnElement.innerHTML = `<span class="material-symbols-outlined text-[16px] text-primary">check</span><span>Copied!</span>`;
+        setTimeout(() => {
+          btnElement.innerHTML = originalHtml;
+        }, 2000);
+      });
+    }
+
+    function copySnippetCode(btnElement) {
+      const codeDisplay = document.getElementById('code-display');
+      const text = codeDisplay.innerText;
+      copyToClipboard(text, btnElement);
+    }
+
+    function revealKey(elementId, realValue) {
+      const el = document.getElementById(elementId);
+      const isRevealed = el.getAttribute('data-revealed') === 'true';
+      if (isRevealed) {
+        el.innerText = realValue.substring(0, 13) + '••••••••••••' + realValue.slice(-4);
+        el.setAttribute('data-revealed', 'false');
+      } else {
+        el.innerText = realValue;
+        el.setAttribute('data-revealed', 'true');
+      }
+    }
+
+    function executeMockRun() {
+      const btn = document.getElementById('test-run-btn');
+      const text = document.getElementById('test-run-text');
+      btn.classList.add('opacity-75');
+      text.innerText = 'Transmitting to Alpha-RTX...';
+      setTimeout(() => {
+        btn.classList.remove('opacity-75');
+        text.innerText = 'Completed: Audio Stream Received (112ms)';
+        setTimeout(() => {
+          text.innerText = 'Test Payload in Console';
+        }, 2500);
+      }, 700);
+    }
+
+    function openKeyModal() {
+      alert("New API Key Wizard:\nSelect Environment (Production/Sandbox), enter descriptor label, and assign IP restriction allowlists.");
+    }
+  </script>
+</div></main></div><script src="/ui/studio_bridge.js"></script></body></html>
