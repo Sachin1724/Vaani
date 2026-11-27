@@ -48,3 +48,25 @@ def test_paragraph_char_limit_enforced(tmp_path):
     ok, code, msg, _ = vsd.validate_generation_request(too_long, now=t0, path=store)
     assert not ok and code == 400
     assert str(vsd.MAX_PARAGRAPH_CHARS) in msg
+
+
+def test_parse_expression_segments():
+    segs = vsd.parse_expression_segments("ଆରେ ଭାଇ! [laughs] କେନ୍ତା ଅଛ? [short pause] ଭଲ ଅଛେ [chuckles] [laughs warmly]")
+    assert segs == [
+        ("speech", "ଆରେ ଭାଇ!"),
+        ("tag", "laugh"),
+        ("speech", "କେନ୍ତା ଅଛ?"),
+        ("tag", "short_pause"),
+        ("speech", "ଭଲ ଅଛେ"),
+        ("tag", "chuckle"),
+        ("tag", "laugh"),
+    ]
+
+
+
+def test_named_pack_adds_exact_paragraphs(tmp_path):
+    store = tmp_path / "credits.json"
+    t0 = 1_700_000_000.0
+    added, _ = vsd.TOPUP_PACKS["popular"]
+    s = vsd.add_topup_credits(paragraphs=added, now=t0, path=store)
+    assert s["paid_credits"] == 50

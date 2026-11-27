@@ -7,7 +7,10 @@ Run with the OmniVoice environment:
 """
 import base64
 import hashlib
+import hmac
+import http.cookies
 import http.server
+import secrets
 import io
 import json
 import os
@@ -37,6 +40,8 @@ PORT = int(os.environ.get("VAANI_STUDIO_PORT", "8788"))
 FREE_MONTHLY_LIMIT = 5
 TOPUP_PACK_CREDITS = 5
 TOPUP_PACK_PRICE_INR = 20
+# Named packs offered on the billing page: id -> (paragraphs, price in ₹)
+TOPUP_PACKS = {"starter": (5, 20), "popular": (50, 180), "studio": (200, 650)}
 MAX_PARAGRAPH_CHARS = 1500
 REFILL_SECONDS = 30 * 86400
 
@@ -164,17 +169,126 @@ def consume_credit(now: float | None = None, path: Path | None = None) -> dict:
         return _format_credit_status(state, ts)
 
 
-def add_topup_credits(packs: int = 1, now: float | None = None, path: Path | None = None) -> dict:
-    """Add paid paragraph packs (₹20 for 5 paragraphs each) that never expire on monthly reset."""
+def add_topup_credits(packs: int = 1, now: float | None = None, path: Path | None = None, paragraphs: int | None = None) -> dict:
+    """Add paid paragraphs (packs of 5 for ₹20, or an exact count from TOPUP_PACKS) that never expire on monthly reset."""
     if packs < 1:
         raise ValueError("packs must be >= 1")
+    add = paragraphs if paragraphs is not None else packs * TOPUP_PACK_CREDITS
     ts = time.time() if now is None else float(now)
     p = _credits_path(path)
     with _CREDITS_LOCK:
         state = _load_credits_unlocked(p, ts)
-        state["paid_credits"] += packs * TOPUP_PACK_CREDITS
+        state["paid_credits"] += add
         _save_credits_unlocked(p, state)
         return _format_credit_status(state, ts)
+
+
+# ---- Local accounts: who may open the Studio on this machine ----
+_USERS_LOCK = threading.Lock()
+def _sessions_path() -> Path:
+    return _users_path().with_name("studio_sessions.json")
+
+
+def _tok_key(tok: str) -> str:
+    return hashlib.sha256(tok.encode("utf-8")).hexdigest()  # only hashes on disk, never the cookie itself
+
+
+def _load_sessions() -> dict:
+    try:
+        return json.loads(_sessions_path().read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        return {}
+
+
+def _save_sessions() -> None:
+    p = _sessions_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(_SESSIONS), encoding="utf-8")
+    tmp.replace(p)
+
+
+_SESSIONS: dict[str, str] = {}  # token hash -> email, loaded in main() so restarts keep people signed in
+SESSION_COOKIE = "vaani_session"
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def _users_path(path: Path | None = None) -> Path:
+    if path is not None:
+        return Path(path)
+    env = os.environ.get("VAANI_USERS_PATH")
+    return Path(env) if env else Path.home() / ".vaani" / "studio_users.json"
+
+
+def _load_users(p: Path) -> dict:
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+
+
+def _save_users(p: Path, users: dict) -> None:
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(users, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(p)
+
+
+def _hash_password(password: str, salt: bytes) -> str:
+    return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 240_000).hex()
+
+
+def _public_user(email: str, u: dict) -> dict:
+    return {"email": email, "name": u["name"], "created": u["created"]}
+
+
+def create_user(name: str, email: str, password: str, path: Path | None = None) -> dict:
+    name, email = name.strip(), email.strip().lower()
+    if not name:
+        raise ValueError("Enter your name.")
+    if not _EMAIL_RE.match(email):
+        raise ValueError("Enter a valid email address, like you@studio.in.")
+    if len(password) < 8:
+        raise ValueError("Use a password of at least 8 characters.")
+    p = _users_path(path)
+    with _USERS_LOCK:
+        users = _load_users(p)
+        if email in users:
+            raise ValueError("An account with this email already exists. Sign in instead.")
+        salt = os.urandom(16)
+        users[email] = {"name": name, "salt": salt.hex(), "hash": _hash_password(password, salt),
+                        "created": datetime.now(timezone.utc).strftime("%Y-%m-%d")}
+        _save_users(p, users)
+        return _public_user(email, users[email])
+
+
+def verify_user(email: str, password: str, path: Path | None = None) -> dict | None:
+    email = email.strip().lower()
+    u = _load_users(_users_path(path)).get(email)
+    if not u:
+        _hash_password(password, b"timing-pad")  # same cost whether or not the email exists
+        return None
+    if not hmac.compare_digest(u["hash"], _hash_password(password, bytes.fromhex(u["salt"]))):
+        return None
+    return _public_user(email, u)
+
+
+def change_password(email: str, current: str, new: str, path: Path | None = None) -> None:
+    if not verify_user(email, current, path):
+        raise ValueError("Your current password is not right.")
+    if len(new) < 8:
+        raise ValueError("Use a new password of at least 8 characters.")
+    p = _users_path(path)
+    with _USERS_LOCK:
+        users = _load_users(p)
+        salt = os.urandom(16)
+        users[email].update(salt=salt.hex(), hash=_hash_password(new, salt))
+        _save_users(p, users)
+
+
+def get_user(email: str, path: Path | None = None) -> dict | None:
+    u = _load_users(_users_path(path)).get(email)
+    return _public_user(email, u) if u else None
 
 BRAND_SAFE_MAP = [
     ("ବାଣୀ", "Vaani"),
@@ -205,7 +319,7 @@ def list_speakers():
     for wav in sorted(ENROLLED_DIR.glob("*_ref.wav")):
         stem = wav.stem[:-4] if wav.stem.endswith("_ref") else wav.stem
         meta_p = ENROLLED_DIR / f"{stem}.json"
-        ref_text, name = "", stem.replace("_", " ").title()
+        ref_text, name, meta = "", stem.replace("_", " ").title(), {}
         if meta_p.exists():
             try:
                 meta = json.loads(meta_p.read_text(encoding="utf-8"))
@@ -213,7 +327,8 @@ def list_speakers():
                 name = meta.get("name") or name  # an Odia name keeps its script; the id is only for files
             except Exception:
                 pass
-        items.append({"id": stem, "name": name, "wav": str(wav), "ref_text": ref_text})
+        items.append({"id": stem, "name": name, "wav": str(wav), "ref_text": ref_text,
+                      "gender": meta.get("gender"), "duration_s": meta.get("duration_s"), "snr_db": meta.get("snr_db")})
     return items
 
 
@@ -916,6 +1031,80 @@ $('genBtn').onclick = async () => {
 """
 
 
+EXPRESSIONS_DIR = ROOT / "data" / "expressions"
+_EXPR_RE = re.compile(r"(\[(?:laughs(?:\s+warmly)?|chuckles?|short\s+pause|pause|sighs?)\])", re.IGNORECASE)
+
+
+def parse_expression_segments(text: str) -> list[tuple[str, str]]:
+    """Split script into ('speech', text) and ('tag', normalized_tag) segments."""
+    out = []
+    for part in _EXPR_RE.split(text):
+        part = part.strip()
+        if not part:
+            continue
+        low = part.lower()
+        if low.startswith("[") and low.endswith("]"):
+            if "chuckle" in low:
+                out.append(("tag", "chuckle"))
+            elif "laugh" in low:
+                out.append(("tag", "laugh"))
+            elif "short" in low:
+                out.append(("tag", "short_pause"))
+            elif "pause" in low:
+                out.append(("tag", "pause"))
+            elif "sigh" in low:
+                out.append(("tag", "sigh"))
+        else:
+            out.append(("speech", part))
+    return out
+
+
+def _render_expression_clip(tag: str, sr: int, target_rms: float, seed: int) -> np.ndarray:
+    """Return a real human vocalization or natural pause matching the speech RMS."""
+    if tag == "short_pause":
+        return np.zeros(int(sr * 0.45), dtype=np.float32)
+    if tag == "pause":
+        return np.zeros(int(sr * 0.75), dtype=np.float32)
+    folder = EXPRESSIONS_DIR / ("sigh" if tag == "sigh" else "laugh")
+    clips = sorted(folder.glob("*.wav")) if folder.exists() else []
+    if not clips:
+        return np.zeros(int(sr * 0.40), dtype=np.float32)
+    pick = clips[abs(seed) % len(clips)]
+    arr, clip_sr = sf.read(str(pick), dtype="float32")
+    if arr.ndim > 1:
+        arr = arr.mean(axis=1)
+    if clip_sr != sr:
+        n_out = int(len(arr) * sr / clip_sr)
+        arr = np.interp(np.linspace(0, len(arr) - 1, n_out), np.arange(len(arr)), arr).astype(np.float32)
+    max_s = 1.0 if tag == "chuckle" else (1.2 if tag == "sigh" else 1.55)
+    arr = arr[:int(sr * max_s)]
+    rms = float(np.sqrt(np.mean(arr ** 2))) if len(arr) else 0.0
+    if rms > 1e-4 and target_rms > 1e-4:
+        gain = (target_rms * (0.75 if tag == "chuckle" else 0.90)) / rms
+        arr = np.clip(arr * min(gain, 3.0), -0.95, 0.95).astype(np.float32)
+    fade = min(int(sr * 0.03), len(arr) // 4)
+    if fade > 0:
+        arr[:fade] *= np.linspace(0.0, 1.0, fade, dtype=np.float32)
+        arr[-fade:] *= np.linspace(1.0, 0.0, fade, dtype=np.float32)
+    return arr
+
+
+def _stitch_audio(chunks: list[np.ndarray], sr: int) -> np.ndarray:
+    if not chunks:
+        return np.zeros(int(sr * 0.1), dtype=np.float32)
+    if len(chunks) == 1:
+        return chunks[0]
+    fade = int(sr * 0.02)
+    out = chunks[0].copy()
+    for nxt in chunks[1:]:
+        if fade > 0 and len(out) > fade and len(nxt) > fade:
+            out[-fade:] = out[-fade:] * np.linspace(1.0, 0.0, fade, dtype=np.float32) + nxt[:fade] * np.linspace(0.0, 1.0, fade, dtype=np.float32)
+            out = np.concatenate([out, nxt[fade:]])
+        else:
+            out = np.concatenate([out, nxt])
+    return out
+
+
 STUDIO_UI_DIR = ROOT / "studio_ui"
 _UI_ROUTES = {
     "/": "studio.html",
@@ -928,11 +1117,24 @@ _UI_ROUTES = {
     "/developers": "developers.html",
     "/settings": "settings.html",
 }
+NOT_FOUND_HTML = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F5EFE6"><title>Page not found · Vaani Studio</title>
+<link rel="stylesheet" href="/ui/vaani.css"></head>
+<body><header class="v-doc-top"><a class="v-brand" href="/" aria-label="Vaani Studio home">Vaani</a></header>
+<main class="v-doc" id="main"><h1 class="v-h1">This page doesn’t exist</h1>
+<p class="v-sub">The link may be out of date. Everything in the Studio is reachable from the sidebar.</p>
+<p><a class="v-btn primary" href="/">Go to the Studio</a></p></main></body></html>"""
+_UI_STATIC = {
+    "/ui/studio_bridge.js": "application/javascript; charset=utf-8",
+    "/ui/vaani.css": "text/css; charset=utf-8",
+    "/ui/material-symbols.woff2": "font/woff2",
+}
 
 
 def _list_takes() -> list[dict]:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    files = sorted(OUT_DIR.glob("take_*.wav"), key=lambda p: p.stat().st_mtime, reverse=True)[:12]
+    files = sorted(OUT_DIR.glob("take_*.wav"), key=lambda p: p.stat().st_mtime, reverse=True)[:50]
     now = time.time()
     out = []
     for f in files:
@@ -943,8 +1145,15 @@ def _list_takes() -> list[dict]:
         except Exception:
             pass
         age_m = max(0, int((now - f.stat().st_mtime) // 60))
-        ago = f"{age_m}m ago" if age_m < 60 else f"{age_m // 60}h ago"
-        out.append({"name": f.name, "url": f"/takes/{f.name}", "sec": sec, "ago": ago})
+        ago = ("just now" if age_m < 1 else f"{age_m}m ago" if age_m < 60
+               else f"{age_m // 60}h ago" if age_m < 1440 else f"{age_m // 1440}d ago")
+        meta = {}
+        try:  # what the take says and who says it, saved beside the WAV (takes made before this have none)
+            meta = json.loads(f.with_suffix(".json").read_text(encoding="utf-8"))
+        except (FileNotFoundError, ValueError):
+            pass
+        out.append({"name": f.name, "url": f"/takes/{f.name}", "sec": sec, "ago": ago,
+                    "text": meta.get("text", ""), "speaker": meta.get("speaker_name", "")})
     return out
 
 
@@ -962,39 +1171,82 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
+        if ctype.startswith("font/"):
+            self.send_header("Cache-Control", "public, max-age=604800")  # 4 MB icon font: fetch once a week
+        elif not ctype.startswith("audio/"):
+            self.send_header("Cache-Control", "no-cache")  # pages, CSS, JS and API: always the current version
         self.end_headers()
         self._safe_write(data)
 
     def _json(self, obj, code=200):
         self._send_bytes(json.dumps(obj, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8", code)
 
+    def _session_email(self) -> str | None:
+        jar = http.cookies.SimpleCookie(self.headers.get("Cookie") or "")
+        tok = jar[SESSION_COOKIE].value if SESSION_COOKIE in jar else ""
+        email = _SESSIONS.get(_tok_key(tok)) if tok else None
+        return email if email and get_user(email) else None
+
+    def _redirect(self, to: str, cookie: str | None = None):
+        self.send_response(302)
+        self.send_header("Location", to)
+        if cookie:
+            self.send_header("Set-Cookie", cookie)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def _start_session(self, user: dict):
+        tok = secrets.token_urlsafe(32)
+        with _USERS_LOCK:
+            _SESSIONS[_tok_key(tok)] = user["email"]
+            _save_sessions()
+        body = json.dumps({"user": user}, ensure_ascii=False).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Set-Cookie", f"{SESSION_COOKIE}={tok}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self._safe_write(body)
+
     def do_GET(self):
         try:
             clean_path = self.path.split("?", 1)[0]
+            email = self._session_email()
+            if clean_path == "/login":
+                if email:
+                    self._redirect("/")
+                else:
+                    self._send_bytes((STUDIO_UI_DIR / "login.html").read_bytes(), "text/html; charset=utf-8")
+                return
+            if clean_path == "/privacy":  # readable before signing up
+                self._send_bytes((STUDIO_UI_DIR / "privacy.html").read_bytes(), "text/html; charset=utf-8")
+                return
+            if clean_path == "/favicon.ico":  # no icon yet: answer quietly instead of logging a 404
+                self.send_response(204)
+                self.end_headers()
+                return
+            if not email and not clean_path.startswith("/ui/"):
+                if clean_path.startswith("/api/") or clean_path.startswith(("/takes/", "/enrolled/")):
+                    self._json({"error": "Sign in to use Vaani Studio."}, 401)
+                else:
+                    self._redirect("/login")
+                return
+            if clean_path == "/api/me":
+                self._json({"user": get_user(email)})
+                return
             if clean_path in _UI_ROUTES:
                 page_file = STUDIO_UI_DIR / _UI_ROUTES[clean_path]
                 raw = page_file.read_bytes() if page_file.exists() else HTML.encode("utf-8")
+                raw = raw.replace(b"<!--SHELL-->", (STUDIO_UI_DIR / "_shell.html").read_bytes(), 1)
                 self._send_bytes(raw, "text/html; charset=utf-8")
-            elif clean_path == "/ui/studio_bridge.js":
-                js_file = STUDIO_UI_DIR / "studio_bridge.js"
-                if not js_file.exists():
+            elif clean_path in _UI_STATIC:
+                f = STUDIO_UI_DIR / clean_path[len("/ui/"):]
+                if not f.exists():
                     self.send_error(404)
                     return
-                self._send_bytes(js_file.read_bytes(), "application/javascript; charset=utf-8")
-            elif clean_path == "/ui/studio.css":
-                css_file = STUDIO_UI_DIR / "studio.css"
-                if not css_file.exists():
-                    self.send_error(404)
-                    return
-                self._send_bytes(css_file.read_bytes(), "text/css; charset=utf-8")
-            elif clean_path == "/ui/material-symbols.woff2":
-                font_file = STUDIO_UI_DIR / "material-symbols.woff2"
-                if not font_file.exists():
-                    self.send_error(404)
-                    return
-                self._send_bytes(font_file.read_bytes(), "font/woff2")
+                self._send_bytes(f.read_bytes(), _UI_STATIC[clean_path])
             elif clean_path == "/api/speakers":
-                self._json(list_speakers())
+                self._json([{k: v for k, v in s.items() if k != "wav"} for s in list_speakers()])
             elif clean_path == "/api/credits":
                 self._json(get_credit_status())
             elif clean_path == "/api/takes":
@@ -1014,7 +1266,7 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
                     return
                 self._send_bytes(fpath.read_bytes(), "audio/wav")
             else:
-                self.send_error(404)
+                self._send_bytes(NOT_FOUND_HTML.encode("utf-8"), "text/html; charset=utf-8", 404)
         except (BrokenPipeError, ConnectionResetError):
             pass
 
@@ -1031,6 +1283,46 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
         return json.loads(self.rfile.read(ln).decode("utf-8"))
 
     def do_POST(self):
+        if self.path in ("/api/login", "/api/signup"):
+            try:
+                req = self._read_json()
+                if req is None:
+                    return
+                if self.path == "/api/signup":
+                    user = create_user(req.get("name") or "", req.get("email") or "", req.get("password") or "")
+                else:
+                    user = verify_user(req.get("email") or "", req.get("password") or "")
+                    if not user:
+                        self._json({"error": "That email and password don't match. Check them and try again."}, 401)
+                        return
+                self._start_session(user)
+            except ValueError as e:
+                self._json({"error": str(e)}, 400)
+            return
+        email = self._session_email()
+        if not email:
+            self._json({"error": "Sign in to use Vaani Studio."}, 401)
+            return
+        if self.path == "/api/logout":
+            jar = http.cookies.SimpleCookie(self.headers.get("Cookie") or "")
+            if SESSION_COOKIE in jar:
+                with _USERS_LOCK:
+                    _SESSIONS.pop(_tok_key(jar[SESSION_COOKIE].value), None)
+                    _save_sessions()
+            self.send_response(204)
+            self.send_header("Set-Cookie", f"{SESSION_COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0")
+            self.end_headers()
+            return
+        if self.path == "/api/password":
+            try:
+                req = self._read_json()
+                if req is None:
+                    return
+                change_password(email, req.get("current") or "", req.get("new") or "")
+                self._json({"ok": True})
+            except ValueError as e:
+                self._json({"error": str(e)}, 400)
+            return
         if self.path == "/api/enroll":
             try:
                 req = self._read_json()
@@ -1047,14 +1339,15 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
                 req = self._read_json()
                 if req is None:
                     return
-                packs = int(req.get("packs", 1))
-                credits = add_topup_credits(packs=packs)
-                self._json({
-                    "credits": credits,
-                    "added": packs * TOPUP_PACK_CREDITS,
-                    "amount_inr": packs * TOPUP_PACK_PRICE_INR,
-                    "mode": "local_upi_stub",
-                })
+                if "pack" in req:
+                    if req["pack"] not in TOPUP_PACKS:
+                        raise ValueError("Choose one of the paragraph packs.")
+                    added, amount = TOPUP_PACKS[req["pack"]]
+                else:
+                    packs = int(req.get("packs", 1))
+                    added, amount = packs * TOPUP_PACK_CREDITS, packs * TOPUP_PACK_PRICE_INR
+                credits = add_topup_credits(paragraphs=added)
+                self._json({"credits": credits, "added": added, "amount_inr": amount, "mode": "local_upi_stub"})
             except ValueError as e:
                 self._json({"error": str(e)}, 400)
             except Exception as e:
@@ -1104,22 +1397,37 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
             if seed < 0:
                 seed = int(time.time() * 1000) % 100000
             t0 = time.perf_counter()
-            with _GEN_LOCK:
-                # generate() drops **kwargs such as seed= when a generation_config is given: seed torch itself
-                torch.manual_seed(seed)
-                w = model.generate(
-                    text=text,
-                    language=req.get("language", "ory"),
-                    ref_audio=ref_path,
-                    ref_text=ref_text,
-                    speed=float(req.get("speed", 1.0)),
-                    generation_config=cfg,
-                )[0]
-            w = w.detach().cpu().numpy() if hasattr(w, "detach") else np.asarray(w)
-            w = w.squeeze().astype(np.float32)
+            segments = parse_expression_segments(text)
+            if not segments:
+                segments = [("speech", text)]
             sr = model.sampling_rate
+            speech_audio = {}
+            with _GEN_LOCK:
+                for idx, (kind, val) in enumerate(segments):
+                    if kind == "speech":
+                        torch.manual_seed(seed + idx)
+                        seg_w = model.generate(
+                            text=val,
+                            language=req.get("language", "ory"),
+                            ref_audio=ref_path,
+                            ref_text=ref_text,
+                            speed=float(req.get("speed", 1.0)),
+                            generation_config=cfg,
+                        )[0]
+                        seg_w = seg_w.detach().cpu().numpy() if hasattr(seg_w, "detach") else np.asarray(seg_w)
+                        speech_audio[idx] = seg_w.squeeze().astype(np.float32)
+            ref_rms = float(np.sqrt(np.mean(next(iter(speech_audio.values())) ** 2))) if speech_audio else 0.06
+            chunks = [
+                speech_audio[idx] if kind == "speech" else _render_expression_clip(val, sr, ref_rms, seed + idx)
+                for idx, (kind, val) in enumerate(segments)
+            ]
+            w = _stitch_audio(chunks, sr)
             out_name = f"take_{uuid.uuid4().hex[:10]}.wav"
             sf.write(str(OUT_DIR / out_name), w, sr)
+            spk_name = "" if req.get("custom_wav_b64") else next((s["name"] for s in list_speakers() if s["id"] == req.get("speaker")), "")
+            (OUT_DIR / out_name).with_suffix(".json").write_text(
+                json.dumps({"text": text, "speaker_name": spk_name, "language": req.get("language", "ory")}, ensure_ascii=False),
+                encoding="utf-8")
             took = round(time.perf_counter() - t0, 2)
             sec = round(len(w) / sr, 2)
             updated_credits = consume_credit()
@@ -1145,6 +1453,7 @@ class StudioServer(http.server.ThreadingHTTPServer):
 
 
 def main():
+    _SESSIONS.update(_load_sessions())
     srv = StudioServer(("127.0.0.1", PORT), StudioHandler)
     url = f"http://127.0.0.1:{PORT}/"
     print(f"Vaani Voice Studio listening on {url}", flush=True)
