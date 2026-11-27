@@ -307,48 +307,169 @@
       syncCredits();
     }
 
-    // 3D GLSL Shader Orb in Neural Voice Synthesis card
+    // Official ElevenLabs UI Orb (ported from elevenlabs/ui/orb.tsx)
     const genBtn = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Generate Odia Audio'));
     const synthCard = genBtn?.closest('div.rounded-2xl, div.bg-surface-container');
-    let setOrbActive = () => {};
+    let setOrbState = () => {};
     if (synthCard && window.THREE) {
       const iconWrap = synthCard.querySelector('.w-12, .rounded-xl, .bg-primary');
       if (iconWrap) {
-        iconWrap.innerHTML = '<canvas id="vaani-orb" width="56" height="56" style="width:52px;height:52px;display:block"></canvas>';
+        iconWrap.innerHTML = '<canvas id="vaani-orb" width="64" height="64" style="width:56px;height:56px;display:block;border-radius:9999px"></canvas>';
         iconWrap.style.background = 'transparent'; iconWrap.style.padding = '0';
         const canvas = document.getElementById('vaani-orb');
-        const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+        const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.setSize(56, 56, false);
-        const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
-        cam.position.z = 3.0;
-        const uniforms = { uTime: { value: 0 }, uEnergy: { value: 0.18 }, uA: { value: new THREE.Color('#1e2935') }, uB: { value: new THREE.Color('#7895b2') }, uC: { value: new THREE.Color('#a9dfff') } };
+        const scene = new THREE.Scene();
+        const cam = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+        cam.position.z = 8.6;
+
+        // Procedural fallback noise texture + ElevenLabs CDN perlin-noise.png
+        const noiseSize = 128, noiseData = new Uint8Array(noiseSize * noiseSize * 4);
+        for (let i = 0; i < noiseData.length; i += 4) {
+          const v = Math.floor(Math.random() * 255);
+          noiseData[i] = noiseData[i + 1] = noiseData[i + 2] = v; noiseData[i + 3] = 255;
+        }
+        const perlinTex = new THREE.DataTexture(noiseData, noiseSize, noiseSize, THREE.RGBAFormat);
+        perlinTex.wrapS = THREE.RepeatWrapping; perlinTex.wrapT = THREE.RepeatWrapping; perlinTex.needsUpdate = true;
+        new THREE.TextureLoader().setCrossOrigin('anonymous').load(
+          'https://storage.googleapis.com/eleven-public-cdn/images/perlin-noise.png',
+          tex => { tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; mat.uniforms.uPerlinTexture.value = tex; }
+        );
+
+        function splitmix32(a) {
+          return function () {
+            a |= 0; a = (a + 0x9e3779b9) | 0;
+            let t = a ^ (a >>> 16); t = Math.imul(t, 0x21f0aaad);
+            t = t ^ (t >>> 15); t = Math.imul(t, 0x735a2d97);
+            return ((t = t ^ (t >>> 15)) >>> 0) / 4294967296;
+          };
+        }
+        const rnd = splitmix32(424242);
+        const offsets = new Float32Array(Array.from({ length: 7 }, () => rnd() * Math.PI * 2));
+
+        const uniforms = {
+          uColor1: { value: new THREE.Color('#7895B2') },
+          uColor2: { value: new THREE.Color('#A9DFFF') },
+          uOffsets: { value: offsets },
+          uPerlinTexture: { value: perlinTex },
+          uTime: { value: 0 },
+          uAnimation: { value: 0.1 },
+          uInverted: { value: 0 },
+          uInputVolume: { value: 0 },
+          uOutputVolume: { value: 0.3 },
+          uOpacity: { value: 0 },
+        };
+
         const mat = new THREE.ShaderMaterial({
           uniforms, transparent: true,
-          vertexShader: `uniform float uTime, uEnergy; varying vec3 vN, vP; varying float vD;
-            void main(){ vec3 p=position; float w=sin(p.x*3.5+uTime*(1.4+uEnergy*3.0))*cos(p.y*3.2-uTime*1.6);
-            float d=w*(0.05+uEnergy*0.14); p+=normal*d; vN=normalize(normalMatrix*normal); vP=(modelViewMatrix*vec4(p,1.)).xyz; vD=d;
-            gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
-          fragmentShader: `uniform vec3 uA, uB, uC; uniform float uTime, uEnergy; varying vec3 vN, vP; varying float vD;
-            void main(){ float f=pow(1.-max(dot(normalize(-vP),normalize(vN)),0.),2.2);
-            vec3 c=mix(mix(uA,uB,.5+.5*sin(vD*16.+uTime)),uC,f*(.55+uEnergy*.4)); gl_FragColor=vec4(c,.96); }`
+          vertexShader: `
+            varying vec2 vUv;
+            void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+          `,
+          fragmentShader: `
+            uniform float uTime, uAnimation, uInverted, uInputVolume, uOutputVolume, uOpacity;
+            uniform float uOffsets[7];
+            uniform vec3 uColor1, uColor2;
+            uniform sampler2D uPerlinTexture;
+            varying vec2 vUv;
+            const float PI = 3.14159265358979323846;
+
+            bool drawOval(vec2 polarUv, vec2 polarCenter, float a, float b, bool reverseGradient, float softness, out vec4 color) {
+              vec2 p = polarUv - polarCenter;
+              float oval = (p.x * p.x) / (a * a) + (p.y * p.y) / (b * b);
+              float edge = smoothstep(1.0, 1.0 - softness, oval);
+              if (edge > 0.0) {
+                float gradient = reverseGradient ? (1.0 - (p.x / a + 1.0) / 2.0) : ((p.x / a + 1.0) / 2.0);
+                gradient = mix(0.5, gradient, 0.1);
+                color = vec4(vec3(gradient), 0.85 * edge);
+                return true;
+              }
+              return false;
+            }
+            vec3 colorRamp(float g, vec3 c1, vec3 c2, vec3 c3, vec3 c4) {
+              if (g < 0.33) return mix(c1, c2, g * 3.0);
+              else if (g < 0.66) return mix(c2, c3, (g - 0.33) * 3.0);
+              return mix(c3, c4, (g - 0.66) * 3.0);
+            }
+            vec2 hash2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
+            float noise2D(vec2 p) {
+              vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+              float n = mix(mix(dot(hash2(i), f), dot(hash2(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0)), u.x),
+                            mix(dot(hash2(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0)), dot(hash2(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0)), u.x), u.y);
+              return 0.5 + 0.5 * n;
+            }
+            float sharpRing(vec3 d, float time) {
+              float n = mix(noise2D(vec2(d.x, time) * 5.0), noise2D(vec2(d.y, time) * 5.0), d.z);
+              return 1.0 + (n - 0.5) * 2.5 * 0.3 * 1.5;
+            }
+            float smoothRing(vec3 d, float time) {
+              float n = mix(noise2D(vec2(d.x, time) * 6.0), noise2D(vec2(d.y, time) * 6.0), d.z);
+              return 0.9 + (n - 0.5) * 5.0 * 0.2;
+            }
+            float flow(vec3 d, float time) {
+              return mix(texture2D(uPerlinTexture, vec2(time, d.x / 2.0)).r, texture2D(uPerlinTexture, vec2(time, d.y / 2.0)).r, d.z);
+            }
+            void main() {
+              vec2 uv = vUv * 2.0 - 1.0;
+              float radius = length(uv);
+              float theta = atan(uv.y, uv.x);
+              if (theta < 0.0) theta += 2.0 * PI;
+              vec3 decomposed = vec3(theta / (2.0 * PI), mod(theta / (2.0 * PI) + 0.5, 1.0) + 1.0, abs(theta / PI - 1.0));
+              float noise = flow(decomposed, radius * 0.03 - uAnimation * 0.2) - 0.5;
+              theta += noise * mix(0.08, 0.25, uOutputVolume);
+              vec4 color = vec4(1.0);
+              float orig[7]; orig[0]=0.0; orig[1]=0.5*PI; orig[2]=PI; orig[3]=1.5*PI; orig[4]=2.0*PI; orig[5]=2.5*PI; orig[6]=3.0*PI;
+              for (int i = 0; i < 7; i++) {
+                float c = orig[i] + 0.5 * sin(uTime / 20.0 + uOffsets[i]);
+                float n = texture2D(uPerlinTexture, vec2(mod(c + uTime * 0.05, 1.0), 0.5)).r;
+                float a = 0.5 + n * 0.3, b = n * mix(3.5, 2.5, uInputVolume);
+                float distT = min(abs(theta - c), min(abs(theta + 2.0 * PI - c), abs(theta - 2.0 * PI - c)));
+                vec4 oc;
+                if (drawOval(vec2(distT, radius), vec2(0.0), a, b, mod(float(i), 2.0) == 1.0, 0.6, oc)) {
+                  color.rgb = mix(color.rgb, oc.rgb, oc.a); color.a = max(color.a, oc.a);
+                }
+              }
+              float r1 = sharpRing(decomposed, uTime * 0.1), r2 = smoothRing(decomposed, uTime * 0.1);
+              float a1 = (radius + uInputVolume * 0.15 >= r1) ? mix(0.2, 0.6, uInputVolume) : 0.0;
+              float a2 = smoothstep(r2 - 0.05, r2 + 0.05, radius + uInputVolume * 0.2) * mix(0.15, 0.45, uInputVolume);
+              color.rgb = 1.0 - (1.0 - color.rgb) * (1.0 - max(a1, a2));
+              float lum = mix(color.r, 1.0 - color.r, uInverted);
+              color.rgb = colorRamp(lum, vec3(0.0), uColor1, uColor2, vec3(1.0));
+              color.a *= uOpacity;
+              gl_FragColor = color;
+            }
+          `
         });
-        const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 4), mat);
-        scene.add(orb);
-        let targetE = 0.18, curE = 0.18;
-        setOrbActive = on => { targetE = on ? 1.0 : 0.18; };
+
+        scene.add(new THREE.Mesh(new THREE.CircleGeometry(3.5, 64), mat));
+        let agentState = null, curIn = 0, curOut = 0.3, animSpeed = 0.1;
+        setOrbState = st => { agentState = st; };
         const clk = new THREE.Clock();
+        const clamp01 = n => Math.min(1, Math.max(0, n));
         (function loop() {
           requestAnimationFrame(loop);
-          const dt = clk.getDelta();
-          uniforms.uTime.value += dt;
-          curE += (targetE - curE) * 0.1;
-          uniforms.uEnergy.value = curE;
-          orb.rotation.y += dt * (0.4 + curE * 1.8);
-          orb.rotation.x += dt * 0.2;
+          const dt = Math.min(0.05, clk.getDelta());
+          uniforms.uTime.value += dt * 0.5;
+          if (uniforms.uOpacity.value < 1) uniforms.uOpacity.value = Math.min(1, uniforms.uOpacity.value + dt * 2);
+          const t = uniforms.uTime.value * 2;
+          let tIn = 0, tOut = 0.3;
+          if (agentState === 'talking') {
+            tIn = clamp01(0.65 + Math.sin(t * 4.8) * 0.22);
+            tOut = clamp01(0.75 + Math.sin(t * 3.6) * 0.22);
+          } else if (agentState === 'thinking') {
+            tIn = clamp01(0.38 + 0.07 * Math.sin(t * 0.7) + 0.05 * Math.sin(t * 2.1) * Math.sin(t * 0.37 + 1.2));
+            tOut = clamp01(0.48 + 0.12 * Math.sin(t * 1.05 + 0.6));
+          }
+          curIn += (tIn - curIn) * 0.2; curOut += (tOut - curOut) * 0.2;
+          animSpeed += (0.1 + (1 - Math.pow(curOut - 1, 2)) * 0.9 - animSpeed) * 0.12;
+          uniforms.uAnimation.value += dt * animSpeed;
+          uniforms.uInputVolume.value = curIn; uniforms.uOutputVolume.value = curOut;
           renderer.render(scene, cam);
         })();
       }
     }
+    const setOrbActive = on => setOrbState(on ? 'talking' : null);
 
     // Interactive Real Audio Waveform Player
     const playerTitle = [...document.querySelectorAll('*')].find(el => el.children.length === 0 && el.textContent.includes('Generated Audio'));
@@ -436,7 +557,7 @@
         if (!text) return toast('Enter an Odia or mixed paragraph first.', true);
         genBtn.disabled = true;
         genBtn.textContent = 'Synthesizing Odia Audio…';
-        setOrbActive(true);
+        setOrbState('thinking');
         try {
           const r = await fetch('/api/generate', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
