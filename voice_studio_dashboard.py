@@ -332,6 +332,41 @@ def list_speakers():
     return items
 
 
+# Local services (Vaani Kisan's phone line) speak with a saved voice through /api/service/*. The caller
+# is software on this machine, not a Studio user, so no credits are charged; it must come from
+# loopback and send the token kept in ~/.vaani/service_token (created on first start).
+SERVICE_TOKEN_PATH = Path.home() / ".vaani" / "service_token"
+SERVICE_MAX_CHARS = 600  # one spoken line, not a paragraph
+
+
+def service_token() -> str:
+    if SERVICE_TOKEN_PATH.exists():
+        return SERVICE_TOKEN_PATH.read_text(encoding="utf-8").strip()
+    SERVICE_TOKEN_PATH.parent.mkdir(parents=True, exist_ok=True)
+    tok = secrets.token_urlsafe(32)
+    SERVICE_TOKEN_PATH.write_text(tok, encoding="utf-8")
+    return tok
+
+
+def speak_line(text: str, speaker_id: str, language: str) -> tuple[bytes, float]:
+    """One line in a saved voice: WAV bytes and seconds. Raises KeyError for an unknown voice."""
+    spk = next((s for s in list_speakers() if s["id"] == speaker_id), None)
+    if not spk:
+        raise KeyError(speaker_id)
+    from omnivoice.models.omnivoice import OmniVoiceGenerationConfig
+    model = _get_model()
+    cfg = OmniVoiceGenerationConfig(num_step=28, guidance_scale=2.2, position_temperature=5.0, class_temperature=0.20)
+    with _GEN_LOCK:
+        torch.manual_seed(0)  # same line, same voice, same audio: callers can cache it
+        w = model.generate(text=text, language=language, ref_audio=spk["wav"], ref_text=spk["ref_text"] or None,
+                           speed=1.0, generation_config=cfg)[0]
+    w = w.detach().cpu().numpy() if hasattr(w, "detach") else np.asarray(w)
+    w = trim_leading_breath(np.clip(w.squeeze().astype(np.float32), -0.98, 0.98), model.sampling_rate)
+    bio = io.BytesIO()
+    sf.write(bio, w, model.sampling_rate, format="WAV", subtype="PCM_16")
+    return bio.getvalue(), len(w) / model.sampling_rate
+
+
 # Enrollment (quality checks + speaker fingerprint) needs onnxruntime, which lives in the app's Python, not this one.
 ENROLL_SCRIPT = """
 import json, sys
@@ -1120,6 +1155,37 @@ def _render_expression_clip(
     return np.zeros(int(sr * 0.18), dtype=np.float32)
 
 
+def trim_leading_breath(w: np.ndarray, sr: int) -> np.ndarray:
+    """Strip pre-speech inhale/breath noise (typically 0.02-0.05 RMS) before real speech onset."""
+    if len(w) < int(sr * 0.25):
+        return w
+    hop = max(1, int(sr * 0.01))
+    win = max(hop, int(sr * 0.02))
+    frames = np.array([
+        float(np.sqrt(np.mean(w[i:i + win] ** 2)))
+        for i in range(0, len(w) - win + 1, hop)
+    ], dtype=np.float32)
+    if len(frames) < 4:
+        return w
+    speech_rms = float(np.percentile(frames, 90))
+    if speech_rms < 0.05:
+        return w
+    thresh = max(0.055, 0.32 * speech_rms)
+    onset_idx = None
+    for i in range(len(frames) - 1):
+        if frames[i] >= thresh and frames[i + 1] >= thresh:
+            onset_idx = i
+            break
+    if onset_idx is None:
+        return w
+    start = max(0, onset_idx * hop - int(sr * 0.025))
+    out = w[start:].copy()
+    fade = min(int(sr * 0.015), len(out) // 4)
+    if fade > 0:
+        out[:fade] *= np.linspace(0.0, 1.0, fade, dtype=np.float32)
+    return out
+
+
 def _stitch_audio(chunks: list[np.ndarray], sr: int) -> np.ndarray:
     if not chunks:
         return np.zeros(int(sr * 0.1), dtype=np.float32)
@@ -1239,9 +1305,21 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self._safe_write(body)
 
+    def _service_ok(self) -> bool:
+        """A local service call: loopback address and the right token. Answers 403 otherwise."""
+        sent = (self.headers.get("Authorization") or "").removeprefix("Bearer ").strip()
+        ok = self.client_address[0] in ("127.0.0.1", "::1") and bool(sent) and hmac.compare_digest(sent, service_token())
+        if not ok:
+            self._json({"error": "Local service token required."}, 403)
+        return ok
+
     def do_GET(self):
         try:
             clean_path = self.path.split("?", 1)[0]
+            if clean_path == "/api/service/voices":
+                if self._service_ok():
+                    self._json([{k: s[k] for k in ("id", "name", "gender")} for s in list_speakers()])
+                return
             email = self._session_email()
             if clean_path == "/login":
                 if email:
@@ -1314,6 +1392,28 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
         return json.loads(self.rfile.read(ln).decode("utf-8"))
 
     def do_POST(self):
+        if self.path == "/api/service/speak":
+            if not self._service_ok():
+                return
+            try:
+                ln = int(self.headers.get("Content-Length", "0"))
+                req = json.loads(self.rfile.read(min(ln, 8192)).decode("utf-8")) if 0 < ln <= 8192 else {}
+                text = (req.get("text") or "").strip()
+                if not text or len(text) > SERVICE_MAX_CHARS:
+                    self._json({"error": f"Send one line of 1 to {SERVICE_MAX_CHARS} characters."}, 400)
+                    return
+                wav, sec = speak_line(text, str(req.get("speaker") or ""), str(req.get("language") or "ory"))
+                self.send_response(200)
+                self.send_header("Content-Type", "audio/wav")
+                self.send_header("Content-Length", str(len(wav)))
+                self.send_header("X-Audio-Seconds", f"{sec:.2f}")
+                self.end_headers()
+                self._safe_write(wav)
+            except KeyError:
+                self._json({"error": "No saved voice with that id."}, 404)
+            except Exception as e:
+                self._json({"error": f"Speech failed: {e}"}, 500)
+            return
         if self.path in ("/api/login", "/api/signup"):
             try:
                 req = self._read_json()
@@ -1461,7 +1561,8 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
                             generation_config=seg_cfg,
                         )[0]
                         seg_w = seg_w.detach().cpu().numpy() if hasattr(seg_w, "detach") else np.asarray(seg_w)
-                        speech_audio[idx] = np.clip(seg_w.squeeze().astype(np.float32) * gain, -0.98, 0.98)
+                        seg_w = trim_leading_breath(seg_w.squeeze().astype(np.float32), sr)
+                        speech_audio[idx] = np.clip(seg_w * gain, -0.98, 0.98)
                         cur_mood = "neutral"
             ref_rms = float(np.sqrt(np.mean(next(iter(speech_audio.values())) ** 2))) if speech_audio else 0.06
             spk_id = None if req.get("custom_wav_b64") else req.get("speaker")
@@ -1505,6 +1606,7 @@ class StudioServer(http.server.ThreadingHTTPServer):
 
 def main():
     _SESSIONS.update(_load_sessions())
+    service_token()  # create it now, so local services can read it before their first call
     srv = StudioServer(("127.0.0.1", PORT), StudioHandler)
     url = f"http://127.0.0.1:{PORT}/"
     print(f"Vaani Voice Studio listening on {url}", flush=True)

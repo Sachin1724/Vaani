@@ -108,20 +108,17 @@ def test_auto_learn_collection_and_retrain_threshold(tmp_path):
     assert not should_auto_retrain(threshold=2, state_path=sp)
 
 
-def test_post_update_changelog_triggers_once():
+def test_post_update_changelog_triggers_once(monkeypatch):
+    import vaani.main as vmain
     from vaani.main import check_post_update_changelog
 
-    class _Cfg(dict):
-        def get(self, k, d=""):
-            return super().get(k, d)
-        def set(self, k, v):
-            self[k] = v
-
-    fresh = _Cfg()
+    monkeypatch.setattr(vmain, "save_config", lambda cfg: None)  # keep the real config file untouched
+    # The app's config is a plain dict (config.load_config), so test with one, not a stand-in class
+    fresh = {}
     assert not check_post_update_changelog(fresh, "1.7.1")
     assert fresh["last_seen_version"] == "1.7.1"
 
-    upgraded = _Cfg(last_seen_version="1.7.0")
+    upgraded = {"last_seen_version": "1.7.0"}
     assert check_post_update_changelog(upgraded, "1.7.1") is True
     assert not check_post_update_changelog(upgraded, "1.7.1")
 
@@ -138,3 +135,22 @@ def test_named_pack_adds_exact_paragraphs(tmp_path):
     added, _ = vsd.TOPUP_PACKS["popular"]
     s = vsd.add_topup_credits(paragraphs=added, now=t0, path=store)
     assert s["paid_credits"] == 50
+
+
+def test_trim_leading_breath_removes_inhale():
+    import numpy as np
+
+    sr = 24000
+    # 0.40s silence + 0.40s low-level inhale breath (rms ~0.045) + 0.60s speech (amp 0.5)
+    t_inhale = np.linspace(0, 0.4, int(0.4 * sr), endpoint=False, dtype=np.float32)
+    inhale = 0.06 * np.sin(2 * np.pi * 180 * t_inhale).astype(np.float32)
+    t_speech = np.linspace(0, 0.6, int(0.6 * sr), endpoint=False, dtype=np.float32)
+    speech = 0.5 * np.sin(2 * np.pi * 220 * t_speech).astype(np.float32)
+    wav = np.concatenate([np.zeros(int(0.4 * sr), dtype=np.float32), inhale, speech])
+
+    trimmed = vsd.trim_leading_breath(wav, sr)
+    # Leading silence and inhale should be trimmed, leaving ~0.6s of speech (+ <=25ms margin)
+    assert len(trimmed) < int(0.65 * sr)
+    assert len(trimmed) >= int(0.58 * sr)
+    # Smooth fade-in at sample 0 avoids click
+    assert abs(float(trimmed[0])) < 1e-4
