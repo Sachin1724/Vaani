@@ -348,20 +348,28 @@ def service_token() -> str:
     return tok
 
 
-def speak_line(text: str, speaker_id: str, language: str) -> tuple[bytes, float]:
+def speak_line(text: str, speaker_id: str, language: str, speed: float = 1.0, mood: str = "neutral") -> tuple[bytes, float]:
     """One line in a saved voice: WAV bytes and seconds. Raises KeyError for an unknown voice."""
     spk = next((s for s in list_speakers() if s["id"] == speaker_id), None)
     if not spk:
         raise KeyError(speaker_id)
     from omnivoice.models.omnivoice import OmniVoiceGenerationConfig
     model = _get_model()
-    cfg = OmniVoiceGenerationConfig(num_step=28, guidance_scale=2.2, position_temperature=5.0, class_temperature=0.20)
+    sp_mul, ct_d, pt_d, gain = MOOD_PROFILES.get(mood, MOOD_PROFILES["neutral"])
+    eff_speed = max(0.75, min(1.30, float(speed) * sp_mul))
+    cfg = OmniVoiceGenerationConfig(
+        num_step=32 if mood != "neutral" else 28,
+        guidance_scale=2.4 if mood != "neutral" else 2.2,
+        position_temperature=max(0.0, min(8.0, 5.0 + pt_d)),
+        class_temperature=max(0.0, min(1.0, 0.20 + ct_d)),
+    )
     with _GEN_LOCK:
         torch.manual_seed(0)  # same line, same voice, same audio: callers can cache it
         w = model.generate(text=text, language=language, ref_audio=spk["wav"], ref_text=spk["ref_text"] or None,
-                           speed=1.0, generation_config=cfg)[0]
+                           speed=eff_speed, generation_config=cfg)[0]
     w = w.detach().cpu().numpy() if hasattr(w, "detach") else np.asarray(w)
     w = trim_leading_breath(np.clip(w.squeeze().astype(np.float32), -0.98, 0.98), model.sampling_rate)
+    w = np.clip(w * gain, -0.98, 0.98)
     bio = io.BytesIO()
     sf.write(bio, w, model.sampling_rate, format="WAV", subtype="PCM_16")
     return bio.getvalue(), len(w) / model.sampling_rate
@@ -1402,7 +1410,13 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
                 if not text or len(text) > SERVICE_MAX_CHARS:
                     self._json({"error": f"Send one line of 1 to {SERVICE_MAX_CHARS} characters."}, 400)
                     return
-                wav, sec = speak_line(text, str(req.get("speaker") or ""), str(req.get("language") or "ory"))
+                wav, sec = speak_line(
+                    text,
+                    str(req.get("speaker") or ""),
+                    str(req.get("language") or "ory"),
+                    speed=float(req.get("speed") or 1.0),
+                    mood=str(req.get("mood") or "neutral"),
+                )
                 self.send_response(200)
                 self.send_header("Content-Type", "audio/wav")
                 self.send_header("Content-Length", str(len(wav)))
