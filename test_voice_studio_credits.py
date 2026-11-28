@@ -78,10 +78,13 @@ def test_mood_tags_and_reactive_detection():
 
 
 def test_plagiarism_free_command_matching():
-    from vaani.engine.local_llm import edit_command, PLAGIARISM_FREE_SYSTEM
+    from vaani.engine.local_llm import edit_command, PLAGIARISM_FREE_SYSTEM, normalize_indian_elongations
     assert edit_command("make it plagiarism free") == "make it plagiarism free"
     assert edit_command("paraphrase this") == "paraphrase this"
     assert "plagiarism-free" in PLAGIARISM_FREE_SYSTEM
+    assert normalize_indian_elongations("join the meeeting on screeen and pleeease beleeve me") == "join the meeting on screen and please believe me"
+    assert normalize_indian_elongations("meet the refree and commitee") == "meet the referee and committee"
+
 
 
 

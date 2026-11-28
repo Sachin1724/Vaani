@@ -45,6 +45,19 @@ HINDI_HINGLISH_PAIRS = [
     ("haan theek hai main abhi pull request merge kar deta hoon", "हाँ ठीक है, मैं अभी pull request merge कर देता हूँ।"),
 ]
 
+INDIAN_HOMOPHONE_PAIRS = [
+    ("please take a sit on the chair", "Please take a seat on the chair."),
+    ("i will live for office at 9 am", "I will leave for office at 9 AM."),
+    ("i fill very happy today", "I feel very happy today."),
+    ("he is very week after fever", "He is very weak after fever."),
+    ("send me the excel shit on whatsapp", "Send me the Excel sheet on WhatsApp."),
+    ("the meeeting will start in five minutes", "The meeting will start in five minutes."),
+    ("check the screeen and share the speeech", "Check the screen and share the speech."),
+    ("we need to keep piece in the team", "We need to keep peace in the team."),
+    ("she chose a good carrier in software", "She chose a good career in software."),
+    ("this is a chip phone with good battery", "This is a cheap phone with good battery."),
+]
+
 
 def find_qwen05_base() -> str:
     snaps = glob.glob(os.path.expanduser("~/.cache/huggingface/hub/models--Qwen--Qwen2.5-0.5B-Instruct/snapshots/*"))
@@ -93,7 +106,7 @@ def load_examples(tok, max_len: int = 224) -> list:
                     rows.append((msgs[0]["content"], msgs[1]["content"], msgs[2]["content"]))
 
     for _ in range(40):
-        for raw_in, target in HINDI_HINGLISH_PAIRS:
+        for raw_in, target in HINDI_HINGLISH_PAIRS + INDIAN_HOMOPHONE_PAIRS:
             rows.append((POLISH_SYSTEM, polish_prompt(raw_in), target))
             rows.append((MIRA_SYSTEM.format(style="smart_clean"), f"Raw speech: {raw_in}", target))
 
