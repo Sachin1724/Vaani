@@ -105,6 +105,29 @@ def load_examples(tok, max_len: int = 224) -> list:
                 if len(msgs) >= 3:
                     rows.append((msgs[0]["content"], msgs[1]["content"], msgs[2]["content"]))
 
+    auto_p = ROOT / "data" / "mira_auto_learned.jsonl"
+    if auto_p.exists():
+        auto_rows = [json.loads(l) for l in open(auto_p, encoding="utf-8") if l.strip()]
+        for _ in range(4):
+            for obj in auto_rows:
+                msgs = obj.get("messages", [])
+                if len(msgs) >= 3:
+                    rows.append((msgs[0]["content"], msgs[1]["content"], msgs[2]["content"]))
+
+    clips_manifest = Path.home() / ".vaani" / "training_clips" / "manifest.jsonl"
+    if clips_manifest.exists():
+        for line in open(clips_manifest, encoding="utf-8"):
+            if not line.strip():
+                continue
+            try:
+                rec = json.loads(line)
+                raw_s, cor_s = (rec.get("raw") or "").strip(), (rec.get("corrected") or "").strip()
+                if raw_s and cor_s and raw_s != cor_s:
+                    rows.append((POLISH_SYSTEM, polish_prompt(raw_s), cor_s))
+                    rows.append((MIRA_SYSTEM.format(style="smart_clean"), f"Raw speech: {raw_s}", cor_s))
+            except Exception:
+                pass
+
     for _ in range(40):
         for raw_in, target in HINDI_HINGLISH_PAIRS + INDIAN_HOMOPHONE_PAIRS:
             rows.append((POLISH_SYSTEM, polish_prompt(raw_in), target))
@@ -164,6 +187,10 @@ def collate(batch, pad_id: int):
 
 
 def main():
+    from vaani.engine.auto_learn import mark_retrained, should_auto_retrain
+    if "--auto" in sys.argv and not should_auto_retrain():
+        print("[MIRA V2] Auto-retrain skipped: below correction threshold.")
+        return
     base = find_qwen05_base()
     print(f"[MIRA V2] Base model: {base}")
     tok = AutoTokenizer.from_pretrained(base)
@@ -240,6 +267,7 @@ def main():
     ]
     subprocess.run(cmd, check=True)
     _write_status("done", history[-1]["loss"] if history else 0.0, epochs)
+    mark_retrained()
     import shutil
     for tf in ("tokenizer.json", "tokenizer_config.json", "vocab.json", "merges.txt"):
         src_tf = MERGED_DIR / tf

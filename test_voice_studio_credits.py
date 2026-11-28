@@ -86,6 +86,29 @@ def test_plagiarism_free_command_matching():
     assert normalize_indian_elongations("meet the refree and commitee") == "meet the referee and committee"
 
 
+def test_auto_learn_collection_and_retrain_threshold(tmp_path):
+    from vaani.engine.auto_learn import mark_retrained, record_correction, should_auto_retrain
+
+    jp = tmp_path / "auto_learned.jsonl"
+    sp = tmp_path / "state.json"
+
+    r1 = record_correction("take a sit", "Take a seat.", threshold=2, jsonl_path=jp, state_path=sp)
+    assert r1["recorded"] and r1["pending_count"] == 1 and not r1["should_retrain"]
+
+    # Duplicate correction is ignored
+    r_dup = record_correction("take a sit", "Take a seat.", threshold=2, jsonl_path=jp, state_path=sp)
+    assert not r_dup["recorded"] and r_dup["pending_count"] == 1
+
+    r2 = record_correction("meeeting at 5", "Meeting at 5.", threshold=2, jsonl_path=jp, state_path=sp)
+    assert r2["recorded"] and r2["pending_count"] == 2 and r2["should_retrain"]
+    assert should_auto_retrain(threshold=2, state_path=sp)
+    assert len(jp.read_text(encoding="utf-8").splitlines()) == 4  # 2 pairs x 2 prompt styles
+
+    mark_retrained(state_path=sp)
+    assert not should_auto_retrain(threshold=2, state_path=sp)
+
+
+
 
 
 

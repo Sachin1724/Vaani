@@ -760,6 +760,11 @@ class OpenFlowApp(QObject):
             except ImportError:
                 from engine.odia_mix import learn as learn_odia_mix
             learn_odia_mix(heard, fixed)
+        try:
+            from engine.auto_learn import record_correction
+        except ImportError:
+            from vaani.engine.auto_learn import record_correction
+        record_correction(orig_text, edited_text, category="subtitle_edit")
         self.formatter.set_dictionary([e for e in self.db.get_dictionary() if e.get("category") != "snippet"])
 
         def save_clip():
@@ -1137,6 +1142,11 @@ class OpenFlowApp(QObject):
             except ImportError:
                 from engine.odia_mix import learn as learn_odia_mix
             learn_odia_mix(heard, fixed)
+        try:
+            from engine.auto_learn import record_correction
+        except ImportError:
+            from vaani.engine.auto_learn import record_correction
+        record_correction(orig_text, edited_text, category="subtitle_edit")
         self.formatter.set_dictionary([e for e in self.db.get_dictionary() if e.get("category") != "snippet"])
 
         def save_clip():
