@@ -77,6 +77,14 @@ def test_mood_tags_and_reactive_detection():
     assert vsd.detect_sentence_mood("ବହୁତ ଦୁଃଖ ଲାଗୁଛେ...") == "sad"
 
 
+def test_plagiarism_free_command_matching():
+    from vaani.engine.local_llm import edit_command, PLAGIARISM_FREE_SYSTEM
+    assert edit_command("make it plagiarism free") == "make it plagiarism free"
+    assert edit_command("paraphrase this") == "paraphrase this"
+    assert "plagiarism-free" in PLAGIARISM_FREE_SYSTEM
+
+
+
 
 
 def test_named_pack_adds_exact_paragraphs(tmp_path):
