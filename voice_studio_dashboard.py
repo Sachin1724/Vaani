@@ -1101,13 +1101,6 @@ def parse_expression_segments(text: str) -> list[tuple[str, str]]:
     return out
 
 
-_EXPR_PROMPTS = {
-    "laugh": ("ହା ହା ହା ହା!", 0.45, 6.2, 1.12, 0.88),
-    "chuckle": ("ହେ ହେ ହେ!", 0.38, 5.8, 1.08, 0.75),
-    "sigh": ("ଆଃ...", 0.22, 4.2, 0.80, 0.70),
-}
-
-
 def _render_expression_clip(
     tag: str,
     sr: int,
@@ -1118,41 +1111,13 @@ def _render_expression_clip(
     ref_text: str | None = None,
     speaker_id: str | None = None,
 ) -> np.ndarray:
-    """Derive pauses or in-voice laughs/chuckles/sighs from the speaker's own voice signature."""
+    """Render natural conversational pauses for expression tags without forced syllable artifacts."""
     if tag == "short_pause":
-        return np.zeros(int(sr * 0.45), dtype=np.float32)
+        return np.zeros(int(sr * 0.35), dtype=np.float32)
     if tag == "pause":
-        return np.zeros(int(sr * 0.75), dtype=np.float32)
-    if tag not in _EXPR_PROMPTS or model is None or not ref_path:
-        return np.zeros(int(sr * 0.40), dtype=np.float32)
-
-    prompt_txt, ct, pt, spd, gain_mul = _EXPR_PROMPTS[tag]
-    cache_path = (ENROLLED_DIR / f"{speaker_id}_expr_{tag}.wav") if speaker_id else None
-    arr = None
-    if cache_path and cache_path.exists():
-        arr, clip_sr = sf.read(str(cache_path), dtype="float32")
-        if clip_sr != sr:
-            n_out = int(len(arr) * sr / clip_sr)
-            arr = np.interp(np.linspace(0, len(arr) - 1, n_out), np.arange(len(arr)), arr).astype(np.float32)
-    else:
-        from omnivoice.models.omnivoice import OmniVoiceGenerationConfig
-        cfg = OmniVoiceGenerationConfig(num_step=24, guidance_scale=2.0, position_temperature=pt, class_temperature=ct)
-        torch.manual_seed(seed)
-        w = model.generate(text=prompt_txt, language="ory", ref_audio=ref_path, ref_text=ref_text, speed=spd, generation_config=cfg)[0]
-        arr = (w.detach().cpu().numpy() if hasattr(w, "detach") else np.asarray(w)).squeeze().astype(np.float32)
-        if cache_path:
-            cache_path.parent.mkdir(parents=True, exist_ok=True)
-            sf.write(str(cache_path), arr, sr)
-
-    rms = float(np.sqrt(np.mean(arr ** 2))) if len(arr) else 0.0
-    if rms > 1e-4 and target_rms > 1e-4:
-        gain = (target_rms * gain_mul) / rms
-        arr = np.clip(arr * min(gain, 2.5), -0.95, 0.95).astype(np.float32)
-    fade = min(int(sr * 0.025), len(arr) // 4)
-    if fade > 0:
-        arr[:fade] *= np.linspace(0.0, 1.0, fade, dtype=np.float32)
-        arr[-fade:] *= np.linspace(1.0, 0.0, fade, dtype=np.float32)
-    return arr
+        return np.zeros(int(sr * 0.60), dtype=np.float32)
+    # Laugh/chuckle/sigh cues translate to a brief natural breath pause so OmniVoice never speaks fake 'ha ha' syllables
+    return np.zeros(int(sr * 0.18), dtype=np.float32)
 
 
 def _stitch_audio(chunks: list[np.ndarray], sr: int) -> np.ndarray:
