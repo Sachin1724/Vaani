@@ -1928,6 +1928,7 @@ class FloatingPill(QWidget):
     sig_tone_changed = pyqtSignal(str)
     sig_model_changed = pyqtSignal(str)
     sig_open_dashboard = pyqtSignal()
+    sig_open_changelog = pyqtSignal()
     sig_update_requested = pyqtSignal()
     sig_hide_idle_changed = pyqtSignal(bool)
     sig_paste_last = pyqtSignal()
@@ -2635,7 +2636,7 @@ class FloatingPill(QWidget):
         self.btn_update.setFixedHeight(40)
         self.btn_update.setFont(self._font(10, QFont.Weight.DemiBold))
         self._style(self.btn_update, lambda: f"""
-            QPushButton {{ background: {INK}; color: {BG}; border: none; border-radius: 12px; }}
+            QPushButton {{ background: {INK}; color: {BG}; border: none; border-radius: 20px; padding: 0 18px; }}
             QPushButton:hover {{ background: {INK_HOVER}; }}
             QPushButton:pressed {{ background: {INK_PRESS}; }}
             QPushButton:disabled {{ background: {FG_FAINT}; color: {BG}; }}
@@ -2643,6 +2644,20 @@ class FloatingPill(QWidget):
         self.btn_update.hide()
         self.btn_update.clicked.connect(self._on_update_clicked)
         lay.addWidget(self.btn_update)
+
+        self.btn_changelog = QPushButton("Updated · Changelog", self)
+        self.btn_changelog.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_changelog.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.btn_changelog.setFixedHeight(40)
+        self.btn_changelog.setFont(self._font(10, QFont.Weight.DemiBold))
+        self._style(self.btn_changelog, lambda: f"""
+            QPushButton {{ background: {INK}; color: {BG}; border: none; border-radius: 20px; padding: 0 18px; }}
+            QPushButton:hover {{ background: {INK_HOVER}; }}
+            QPushButton:pressed {{ background: {INK_PRESS}; }}
+        """)
+        self.btn_changelog.hide()
+        self.btn_changelog.clicked.connect(lambda: (self.collapse_to_capsule(), self.sig_open_changelog.emit()))
+        lay.addWidget(self.btn_changelog)
 
         self.cb_hide_idle_hud = Switch("", self)
         self.cb_hide_idle_hud.setChecked(self.hide_when_idle)
@@ -3113,6 +3128,15 @@ class FloatingPill(QWidget):
         self.btn_update.setText("Downloading update...")
         self.btn_update.setEnabled(False)
         self.sig_update_requested.emit()
+
+    def show_just_updated(self, version: str = ""):
+        """Show a capsule-style post-update changelog button in the HUD."""
+        label = f"Updated to v{version} · Changelog" if version else "Updated · Changelog"
+        self.btn_changelog.setText(label)
+        self.btn_changelog.show()
+        self._fit_hud()
+        if not self.is_expanded_hud and self.isVisible():
+            self.show_message(label, duration_ms=3500)
 
     def show_update_available(self, version: str = ""):
         """Reveals the install button in the settings panel."""
