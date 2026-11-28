@@ -1305,13 +1305,17 @@ class MainWindow(QMainWindow):
         g, _ = self._section(body, "System")
         self.cb_autostart = self._switch(g, "Open at login", "autostart", False)
         self.btn_check_update = _btn("Check for Updates", small=True, slot=self._on_check_update_clicked)
+        self.btn_changelog = _btn("Changelog", small=True, slot=self._on_changelog_clicked)
         self.btn_install_update = _btn("Install", "primary", True, lambda: self.sig_request_install_update.emit())
         self.btn_install_update.hide()
+        self._latest_notes = self.config.get("pending_update_notes", "") if hasattr(self.config, "get") else ""
+        self._latest_version = __version__
         buttons = QWidget()
         bl = QHBoxLayout(buttons)
         bl.setContentsMargins(0, 0, 0, 0)
         bl.setSpacing(8)
         bl.addWidget(self.btn_install_update)
+        bl.addWidget(self.btn_changelog)
         bl.addWidget(self.btn_check_update)
         self.update_status_label = g.add(f"Version {__version__}", buttons)
         self.update_status_label.setText("")
@@ -1538,11 +1542,48 @@ class MainWindow(QMainWindow):
         self.btn_check_update.setEnabled(False)
 
     def show_update_available(self, version: str, notes: str = ""):
+        self._latest_version = version
+        if notes:
+            self._latest_notes = notes
         self.btn_check_update.setEnabled(True)
         self.update_status_label.setText(f"Update available: <b>v{version}</b>")
         self.update_status_label.show()
         self.btn_install_update.setText(f"Install v{version}")
         self.btn_install_update.show()
+
+    def show_just_updated(self, version: str):
+        self._latest_version = version
+        self.btn_changelog.setText(f"Updated to v{version} · Changelog")
+        self.update_status_label.setText(f"Updated to <b>v{version}</b>")
+        self.update_status_label.show()
+
+    def _on_changelog_clicked(self):
+        import webbrowser
+        from PyQt6.QtWidgets import QDialog, QTextBrowser
+        dlg = QDialog(self)
+        dlg.setWindowTitle(f"Vaani v{self._latest_version} — What's New")
+        dlg.resize(520, 380)
+        lay = QVBoxLayout(dlg)
+        lay.setContentsMargins(18, 18, 18, 18)
+        lay.setSpacing(12)
+        lay.addWidget(_label(f"Vaani v{self._latest_version} — Changes & Fixes", "PageTitle"))
+        view = QTextBrowser(dlg)
+        notes = (self._latest_notes or "").strip() or (
+            "• MIRA V2 multilingual + Sambalpuri dialect recognition & cleanup\n"
+            "• Indian-English vowel & homophone word corrections\n"
+            "• Closed-loop auto-learning from corrections for fine-tuning\n"
+            "• Vaani Voice Studio with reactive sentence mood & 1,500-char quota\n"
+            "• Stability, subtitle editor, and Play Store / installer improvements"
+        )
+        view.setPlainText(notes)
+        lay.addWidget(view)
+        row = QHBoxLayout()
+        row.addStretch(1)
+        row.addWidget(_btn("Open Web Changelog", "primary", True,
+                           lambda: webbrowser.open("https://sachin1724.github.io/Vaani/changelog.html")))
+        row.addWidget(_btn("Close", small=True, slot=dlg.accept))
+        lay.addLayout(row)
+        dlg.exec()
 
     def show_up_to_date(self, version: str = ""):
         self.btn_check_update.setEnabled(True)

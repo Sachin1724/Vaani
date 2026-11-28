@@ -336,6 +336,9 @@ class OpenFlowApp(QObject):
         self.floating_pill.sig_update_requested.connect(lambda: self.updater.start_download_async())
         self._manual_update_check = False
         self.updater.sig_checking.connect(lambda: self.floating_pill.set_version_status(f"v{__version__} · checking…"))
+        if check_post_update_changelog(self.config, __version__):
+            self.main_window.show_just_updated(__version__)
+            QTimer.singleShot(1800, lambda: webbrowser.open("https://sachin1724.github.io/Vaani/changelog.html"))
         self.main_window.sig_request_check_update.connect(self._check_updates_manually)
         self.floating_pill.set_version_status(f"v{__version__}")
         self.main_window.sig_request_install_update.connect(lambda: self.updater.start_download_async())
@@ -1697,6 +1700,8 @@ class OpenFlowApp(QObject):
 
     def _on_update_available(self, version: str, rel_url: str, dl_url: str, notes: str):
         self._manual_update_check = False
+        if notes:
+            self.config.set("pending_update_notes", notes)
         self.floating_pill.set_version_status(f"v{__version__} · v{version} available")
         self.main_window.show_update_available(version, notes)
         self.floating_pill.show_update_available(version)
@@ -1826,6 +1831,15 @@ def _ask_running_instance_to_show() -> bool:
             return True
         time.sleep(0.25)
     return False
+
+
+def check_post_update_changelog(config, current_version: str) -> bool:
+    """Return True once right after an app update completes so we show the new version changelog."""
+    last = (config.get("last_seen_version", "") or "").strip()
+    if last == current_version:
+        return False
+    config.set("last_seen_version", current_version)
+    return bool(last)
 
 
 def main():

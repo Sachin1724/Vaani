@@ -108,6 +108,25 @@ def test_auto_learn_collection_and_retrain_threshold(tmp_path):
     assert not should_auto_retrain(threshold=2, state_path=sp)
 
 
+def test_post_update_changelog_triggers_once():
+    from vaani.main import check_post_update_changelog
+
+    class _Cfg(dict):
+        def get(self, k, d=""):
+            return super().get(k, d)
+        def set(self, k, v):
+            self[k] = v
+
+    fresh = _Cfg()
+    assert not check_post_update_changelog(fresh, "1.7.1")
+    assert fresh["last_seen_version"] == "1.7.1"
+
+    upgraded = _Cfg(last_seen_version="1.7.0")
+    assert check_post_update_changelog(upgraded, "1.7.1") is True
+    assert not check_post_update_changelog(upgraded, "1.7.1")
+
+
+
 
 
 
