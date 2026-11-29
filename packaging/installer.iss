@@ -4,7 +4,7 @@
 
 #define MyAppName "Vaani"
 #define MyDisplayName "Vaani"  ; shown in the wizard and Apps list; folder and shortcuts keep MyAppName
-#define MyAppVersion "1.8.6"
+#define MyAppVersion "1.8.7"
 #define MyAppPublisher "Vaani"
 #define MyAppURL "https://sachin1724.github.io/Vaani/"
 #define MyAppExeName "Vaani.exe"
