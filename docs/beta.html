@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vaani for Android — Beta</title>
 <meta name="description" content="Private, on-device voice typing for Android. Offline Odia speech model, floating capsule, audio never leaves your device.">
-<link rel="icon" href="img/android-icon.png">
+<link rel="icon" href="img/brand/favicon.png" type="image/png">
 <link rel="preload" href="fonts/MonaSansVF-opsz-wght.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* Mona Sans — SIL OFL 1.1, github.com/github/mona-sans · see fonts/OFL.txt */
@@ -22,18 +22,18 @@
 
 :root{
   /* canvas + ink */
-  --bg:#e9edec;
-  --section:#f2f5f3;
-  --text:#000;
-  --text-muted:#595959;        /* #666 on #e9edec is 4.3:1 — fails AA for 16px */
-  --inverse:#000;
-  --inverse-text:#e9edec;
+  --bg:#F5EFE6;
+  --section:#EDE5D8;
+  --text:#1E2A36;
+  --text-muted:#5C646A;        /* #666 on #e9edec is 4.3:1 — fails AA for 16px */
+  --inverse:#1E2A36;
+  --inverse-text:#F5EFE6;
 
   /* accents (extracted) */
-  --green:#5fed83;             /* neon block */
-  --green-deep:#08872b;        /* filled button / hover */
-  --violet:#ae85ff;            /* block */
-  --rule:#b6bfb8;
+  --green:#7895B2;             /* neon block */
+  --green-deep:#1E2A36;        /* filled button / hover */
+  --violet:#E8DFCA;            /* block */
+  --rule:rgba(30,42,54,.16);
 
   /* type */
   --sans:"Mona Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
@@ -126,18 +126,18 @@ section{padding-block:64px}
 /* colour blocks — one colour leads per section */
 .block{padding:48px 0}
 .block .wrap>.stack{max-width:62ch}
-.block--green{background:var(--green);color:#000}
-.block--violet{background:var(--violet);color:#000}
+.block--green{background:var(--green);color:#1E2A36}
+.block--violet{background:var(--violet);color:#1E2A36}
 .block--black{background:var(--inverse);color:var(--inverse-text)}
 .block--black .eyebrow,.block--black .meta{color:var(--rule)}
 .block--black .btn--outline{color:var(--green);border-color:var(--green)}
-.block--black .btn--outline:hover{background:var(--green);color:#000}
+.block--black .btn--outline:hover{background:var(--green);color:#1E2A36}
 
 /* steps */
 ol.steps{list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:16px;max-width:56ch}
-ol.steps li{counter-increment:s;display:flex;gap:16px;align-items:baseline}
+ol.steps li{counter-increment:s;display:block;position:relative;padding-left:40px}
 ol.steps li::before{
-  content:counter(s);flex:0 0 auto;
+  content:counter(s);position:absolute;left:0;top:-2px;
   font:480 .875rem/1 var(--mono);
   background:#fff;border:1px solid var(--rule);border-radius:var(--r-sm);padding:7px 10px;
 }
@@ -168,7 +168,7 @@ footer a{color:var(--green)}
 
 <header>
   <div class="wrap">
-    <a class="brand" href="index.html"><img src="img/android-icon.png" alt="" width="32" height="32">Vaani</a>
+    <a class="brand" href="index.html"><img src="img/brand/mark-nav.png" alt="" width="43" height="28">Vaani</a>
     <nav>
       <a href="index.html">Desktop</a>
       <a href="changelog.html">Versions</a>

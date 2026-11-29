@@ -47,3 +47,8 @@ alm/odia_finetune/.venv*/
 *.bak
 assets/old_logo/
 data/sambalpuri_captain/
+
+# design-check output
+docs/landing/.taste-skill/
+docs/landing/shots/
+docs/.shots/

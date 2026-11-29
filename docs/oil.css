@@ -35,3 +35,6 @@
 .dev-links a:active { transform: scale(.97); }
 @media (max-width: 640px) { .dev-in { grid-template-columns: 1fr; } .dev-mark { width: 56px; height: 56px; font-size: 24px; } }
 @media (prefers-reduced-motion: reduce) { .dev-links a { transition: none; } }
+/* the Vaani ribbon mark in the nav (img/brand/mark-nav.png, keeps its own colours) */
+.sn-logo { height: 28px; width: auto; flex: none; display: block; }
+@media (max-width: 640px) { .sn-logo { height: 24px; } }
