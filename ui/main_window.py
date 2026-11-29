@@ -1639,7 +1639,81 @@ class MainWindow(QMainWindow):
         self.update_status_label.setText("")
         self.ver_label = None
         self._wire_settings()
+        self._section_menu(root)
         return root
+
+    def _section_menu(self, root: QWidget):
+        """A menu of the page's sections on its left: a click scrolls to one, and the highlight follows the scroll."""
+        area = root.findChild(QScrollArea)
+        if area is None:
+            return
+        heads = [h for h in area.widget().findChildren(QLabel, "SectionHeader") if h.text().strip()]
+        if len(heads) < 3:
+            return
+        lay = root.layout()
+        idx = lay.indexOf(area)
+        lay.takeAt(idx)
+        row = QHBoxLayout()
+        row.setSpacing(24)
+        menu = QFrame(root)
+        menu.setObjectName("SectionMenu")
+        menu.setFixedWidth(168)
+        mv = QVBoxLayout(menu)
+        mv.setContentsMargins(0, 0, 0, 0)
+        mv.setSpacing(2)
+        ind = motion.NavIndicator(menu)
+        btns = []
+        pinned = {"i": None, "end": None}  # a clicked section stays lit until the page is scrolled elsewhere
+
+        def go(i, h):
+            bar = area.verticalScrollBar()
+            end = max(0, min(h.mapTo(area.widget(), h.rect().topLeft()).y() - 4, bar.maximum()))
+            pinned["i"], pinned["end"] = i, end
+            a = motion._anim(bar, b"value", bar.value(), end, 320, bar)
+            a.start() if motion.animations_enabled() else bar.setValue(end)
+            bar._jump = a
+            spy()
+
+        for h in heads:
+            b = QPushButton(h.text().title(), menu)
+            b.setProperty("nav", "true")
+            b.setCheckable(True)
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.clicked.connect(lambda _=False, i=len(btns), hh=h: go(i, hh))
+            mv.addWidget(b)
+            btns.append(b)
+        mv.addStretch()
+
+        def spy(_=None):
+            bar = area.verticalScrollBar()
+            jumping = getattr(bar, "_jump", None) is not None and bar._jump.state() == bar._jump.State.Running
+            if pinned["i"] is not None and (jumping or bar.value() == pinned["end"]):
+                cur = pinned["i"]
+                for i, b in enumerate(btns):
+                    b.setChecked(i == cur)
+                ind.move_to(btns[cur], animate=menu.isVisible())
+                return
+            pinned["i"] = None
+            top = bar.value() + 24
+            cur = 0
+            for i, h in enumerate(heads):
+                if h.mapTo(area.widget(), h.rect().topLeft()).y() <= top:
+                    cur = i
+            if area.verticalScrollBar().value() >= area.verticalScrollBar().maximum() - 2:
+                cur = len(heads) - 1  # the last sections can never reach the top
+            for i, b in enumerate(btns):
+                b.setChecked(i == cur)
+            ind.move_to(btns[cur], animate=menu.isVisible())
+
+        area.verticalScrollBar().valueChanged.connect(spy)
+        QTimer.singleShot(0, spy)
+        def on_show(e):
+            QFrame.showEvent(menu, e)
+            QTimer.singleShot(0, spy)
+        menu.showEvent = on_show
+        row.addWidget(menu, 0, Qt.AlignmentFlag.AlignTop)
+        row.addWidget(area, 1)
+        lay.insertLayout(idx, row, 1)
 
     def _refresh_system_stack(self):
         g = self.stack_group
