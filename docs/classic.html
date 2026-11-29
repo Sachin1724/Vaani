@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vaani — Free, Private &amp; Unlimited Local Voice Dictation for Windows | Wispr Flow Alternative</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&display=swap" rel="stylesheet">
+
 <meta name="description" content="Free, private, zero-limit local AI voice dictation and meeting intelligence for Windows, with a Dynamic Island capsule. 100% offline, GPU & NPU-accelerated (sub-150ms latency), push-to-talk anywhere.">
 <meta name="keywords" content="voice dictation, speech to text, wispr flow alternative, free voice dictation, local ai, push to talk, windows dictation, npu voice typing, copilot+ pc, intel ai boost, faster whisper, offline speech to text, whisper ai, cuda transcription, meeting notes ai, open source voice typing, ctranslate2, openvino">
 <meta name="author" content="Sachidananda">
@@ -136,7 +140,7 @@
   --radius: 24px;
   --accent: #7895B2;
   --pad: max(clamp(20px, 3.4vw, 48px), calc((100vw - 1440px) / 2));
-  --font: 'General Sans', 'Inter', 'Segoe UI Variable Text', 'Segoe UI', -apple-system, 'Helvetica Neue', sans-serif;
+  --font: 'Geist', 'Inter', 'Segoe UI Variable Text', 'Segoe UI', -apple-system, 'Helvetica Neue', sans-serif;
   --step-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
   --step-body: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
   --step-lead: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
@@ -808,7 +812,7 @@ section[id] { scroll-margin-top: 24px; }
     <li><a href="research.html">Research</a></li>
     <li><a href="mira.html">MIRA</a></li>
     <li><a href="changelog.html">Changelog</a></li>
-    <li><a class="sn-cta" href="https://github.com/Sachin1724/Vaani/releases/latest/download/Vaani-Setup.exe">Download</a></li>
+    <li><a class="sn-cta" href="https://github.com/Sachin1724/Vaani/releases/latest/download/Vaani-Setup.exe">Download for Windows</a></li>
   </ul>
 </div></nav>
 
@@ -1717,13 +1721,21 @@ draw(still.matches ? 6 : 0);
   </div>
 </section>
 
-<footer class="foot">
-  <div class="name" aria-hidden="true"><b>Vaani</b></div>
-  <a class="get-pill" href="https://github.com/Sachin1724/Vaani/releases/latest/download/Vaani-Setup.exe"><span>Download for Windows (.exe)</span>
-    <svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 42L42 14M20 14h22v22"/></svg></a>
-  <div class="links">
-    <p>Voice dictation that stays on your computer.</p>
-    <ul><li><a href="changelog.html">Versions</a></li><li><a href="#island">Island</a></li><li><a href="#dashboard">Dashboard</a></li><li><a href="#android">Android</a></li><li><a href="research.html">Research</a></li><li><a href="app.html">Windows app</a></li><li><a href="android.html">Android app</a></li><li><a href="mira.html">MIRA</a></li><li><a href="#meetings">Meetings</a></li><li><a href="#faq">Questions</a></li><li><a href="https://github.com/Sachin1724/Vaani">Source</a></li></ul>
+<footer class="sf">
+  <div class="sf-in">
+    <div class="sf-top">
+      <div><h2 class="sf-h">Get Vaani for Windows</h2><p class="sf-p">Free, no account. Windows 10 or 11, 64-bit.</p></div>
+      <a class="sf-cta" href="https://github.com/Sachin1724/Vaani/releases/latest/download/Vaani-Setup.exe">Download for Windows</a>
+    </div>
+    <p class="sf-word" aria-hidden="true">Vaani</p>
+    <div class="sf-cols">
+      <p class="sf-lede">Voice typing and voice tools for Odia and Indian English, made in Odisha by Sachidananda.</p>
+      <div><h3>Apps</h3><ul><li><a href="index.html">Home</a></li><li><a href="app.html">Windows</a></li><li><a href="android.html">Android</a></li><li><a href="products.html">Products</a></li></ul></div>
+      <div><h3>Research</h3><ul><li><a href="research.html">Method</a></li><li><a href="mira.html">MIRA model card</a></li></ul></div>
+      <div><h3>Releases</h3><ul><li><a href="changelog.html">Changelog</a></li><li><a href="https://github.com/Sachin1724/Vaani/releases">All versions</a></li></ul></div>
+      <div><h3>Code</h3><ul><li><a href="https://github.com/Sachin1724/Vaani">GitHub</a></li><li><a href="https://github.com/Sachin1724/Vaani/blob/main/LICENSE">MIT licence</a></li></ul></div>
+    </div>
+    <div class="sf-legal"><span>&copy; 2026 Vaani</span><span>Product names and logos are trademarks of their owners</span></div>
   </div>
 </footer>
 

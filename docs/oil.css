@@ -1,8 +1,8 @@
 /* Shared by every page: the skip link and the site nav with the capsule mark (from app.html).
    Own class names (sn-*) so they never collide with a page's .nav or .btn. */
-.skip { position: fixed; left: 16px; top: -60px; z-index: 100; background: #1E2A36; color: #F5EFE6; padding: 12px 18px; border-radius: 999px; font: 500 15px/1 'General Sans', 'Segoe UI', sans-serif; text-decoration: none; transition: top .2s; }
+.skip { position: fixed; left: 16px; top: -60px; z-index: 100; background: #1E2A36; color: #F5EFE6; padding: 12px 18px; border-radius: 999px; font: 500 15px/1 'Geist', 'Segoe UI', sans-serif; text-decoration: none; transition: top .2s; }
 .skip:focus { top: 12px; }
-.sn { position: fixed; inset: 0 0 auto; z-index: 60; background: rgba(245, 239, 230, .9); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); font-family: 'General Sans', 'Segoe UI Variable Text', 'Segoe UI', -apple-system, sans-serif; }
+.sn { position: fixed; inset: 0 0 auto; z-index: 60; background: #F5EFE6; border-bottom: 1px solid rgba(30, 42, 54, .12); font-family: 'Geist', 'Segoe UI Variable Text', 'Segoe UI', -apple-system, sans-serif; }
 .sn-in { max-width: 1392px; margin-inline: auto; padding-inline: clamp(20px, 4vw, 56px); display: flex; align-items: center; justify-content: space-between; gap: 20px; height: 72px; }
 .sn-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: #1E2A36; font-weight: 600; font-size: 18px; letter-spacing: -0.01em; }
 .sn-mark { width: 54px; height: 24px; border-radius: 999px; background: #7895B2; display: flex; align-items: center; justify-content: center; gap: 2px; flex: none; }
@@ -10,7 +10,7 @@
 .sn ul { display: flex; align-items: center; gap: 26px; margin: 0; padding: 0; list-style: none; font-size: 15px; }
 .sn ul a:not(.sn-cta) { text-decoration: none; color: #4A5868; transition: color .2s; }
 .sn ul a:not(.sn-cta):hover, .sn ul a[aria-current] { color: #1E2A36; }
-.sn-cta { display: inline-flex; align-items: center; min-height: 42px; padding: 0 20px; border-radius: 999px; background: #3E5A78; color: #fff; text-decoration: none; font-weight: 500; font-size: 15px; transition: background-color .2s, transform .1s ease-out; }
+.sn-cta { display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; border-radius: 999px; background: #4A6A8C; color: #fff; text-decoration: none; font-weight: 500; font-size: 15px; transition: background-color .2s, transform .1s ease-out; }
 .sn-cta:hover { background: #1E2A36; }
 .sn-cta:active { transform: scale(.97); }
 :target, [id] { scroll-margin-top: 88px; }
@@ -24,7 +24,7 @@
 @media (prefers-reduced-motion: reduce) { .skip, .sn-cta, .sn ul a { transition: none; } }
 
 /* the developer, above every footer */
-.dev { background: #E8DFCA; color: #1E2A36; padding-block: clamp(48px, 6vw, 80px); font-family: 'General Sans', 'Segoe UI Variable Text', 'Segoe UI', -apple-system, sans-serif; }
+.dev { background: #E8DFCA; color: #1E2A36; padding-block: clamp(48px, 6vw, 80px); font-family: 'Geist', 'Segoe UI Variable Text', 'Segoe UI', -apple-system, sans-serif; }
 .dev-in { max-width: 1392px; margin-inline: auto; padding-inline: clamp(20px, 4vw, 56px); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(20px, 3vw, 36px); align-items: start; }
 .dev-mark { width: 72px; height: 72px; border-radius: 50%; background: #7895B2; color: #1E2A36; display: grid; place-items: center; font-weight: 600; font-size: 30px; letter-spacing: -0.02em; }
 .dev h2 { margin: 0; font-weight: 500; font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.4rem); line-height: 1.1; letter-spacing: -0.03em; }
@@ -38,3 +38,23 @@
 /* the Vaani ribbon mark in the nav (img/brand/mark-nav.png, keeps its own colours) */
 .sn-logo { height: 28px; width: auto; flex: none; display: block; }
 @media (max-width: 640px) { .sn-logo { height: 24px; } }
+
+/* the site footer, as on the home page: the main action, the name set large, the links */
+.sf { background: #1E2A36; color: #F5EFE6; font-family: 'Geist', 'Segoe UI', -apple-system, sans-serif; padding-block: clamp(64px, 8vw, 112px) 40px; }
+.sf-in { max-width: 1280px; margin-inline: auto; padding-inline: clamp(20px, 4vw, 80px); }
+.sf-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; }
+.sf-h { margin: 0; font-weight: 500; font-size: clamp(1.8rem, 1.2rem + 2vw, 3rem); letter-spacing: -0.035em; line-height: 1.05; }
+.sf-p { margin: 10px 0 0; font-size: 18px; color: #F5EFE6; }
+.sf-cta { display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border-radius: 999px; background: #4A6A8C; color: #fff; text-decoration: none; font-weight: 500; font-size: 16px; transition: background-color .2s, transform .1s ease-out; }
+.sf-cta:hover { background: #5B7FA4; }
+.sf-cta:active { transform: scale(.97); }
+.sf-word { margin: clamp(48px, 6vw, 88px) 0 clamp(40px, 5vw, 64px); font-weight: 500; font-size: clamp(64px, 12vw, 176px); line-height: 1; letter-spacing: -0.045em; color: #F5EFE6; }
+.sf-cols { display: grid; grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr)); gap: 24px; }
+.sf-lede { margin: 0; font-size: 18px; line-height: 1.5; max-width: 30ch; }
+.sf h3 { margin: 0 0 14px; font-size: 14px; font-weight: 500; color: #A3A4A5; }
+.sf ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.sf ul a { color: #F5EFE6; text-decoration: none; font-size: 15px; background-image: linear-gradient(currentColor, currentColor); background-size: 0 1px; background-repeat: no-repeat; background-position: 0 100%; transition: background-size .25s ease-out; }
+.sf ul a:hover { background-size: 100% 1px; }
+.sf-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 56px; padding-top: 24px; border-top: 1px solid rgba(245, 239, 230, .14); font-size: 14px; color: #A3A4A5; }
+@media (max-width: 860px) { .sf-cols { grid-template-columns: 1fr 1fr; } .sf-lede { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: reduce) { .sf-cta, .sf ul a { transition: none; } }
