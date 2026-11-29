@@ -216,6 +216,14 @@ class Database:
         return [{"date": (start + timedelta(days=i)).isoformat(), "words": int(got.get((start + timedelta(days=i)).isoformat(), 0))}
                 for i in range(days)]
 
+    def get_app_usage(self, limit: int = 6) -> List[Dict[str, Any]]:
+        """Apps by words dictated into them, most first: [{"app": "chrome.exe", "words": 812, "count": 40}]."""
+        with self._get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT COALESCE(NULLIF(target_app, ''), 'unknown.exe') AS app, COALESCE(SUM(word_count), 0) AS w, "
+                           "COUNT(*) AS n FROM history GROUP BY app ORDER BY w DESC LIMIT ?", (limit,))
+            return [{"app": r[0], "words": int(r[1]), "count": int(r[2])} for r in cursor.fetchall()]
+
     def get_dictionary(self) -> List[Dict[str, Any]]:
         with self._get_connection() as conn:
             cursor = conn.cursor()

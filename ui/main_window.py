@@ -24,7 +24,7 @@ try:
     from ..engine.formatter import TextFormatter
     from .styles import main_qss, COLORS
     from .floating_pill import Switch
-    from . import motion, app_icons
+    from . import motion, app_icons, insights
 except (ImportError, ValueError):
     from config import load_config, save_config, get_asset_path
     from database import Database
@@ -34,7 +34,7 @@ except (ImportError, ValueError):
     from engine.formatter import TextFormatter
     from ui.styles import main_qss, COLORS
     from ui.floating_pill import Switch
-    from ui import motion, app_icons
+    from ui import motion, app_icons, insights
 
 
 # Windows virtual-key codes -> names GlobalHotkeyManager understands
@@ -381,6 +381,7 @@ def _logo_label(height: int, parent=None):
 
 # 24-unit line icons for the sidebar (stroke only, drawn in the theme's ink)
 _NAV_ICONS = {
+    8: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",                                # Home: four tiles
     0: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z",                                  # History: clock
     1: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3",   # Meeting Notes: mic
     2: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7",                           # Vocabulary: book
@@ -676,8 +677,8 @@ class Waveform(QWidget):
         p.drawRect(QRectF(self._x(self.pos) - 1, 0, 2, h))
 
 
-NAV = [("Dictate", [("History", 0), ("Meeting Notes", 1), ("Vocabulary", 2)]), ("Tools", [("Transcribe", 7)]),
-       ("Library", [("Model Library", 3)]), ("Preferences", [("Settings", 4)]), ("Insights", [("Analytics", 5)])]
+NAV = [("Home", 8), ("History", 0), ("Insights", 5), ("Meeting Notes", 1), ("Vocabulary", 2), ("Transcribe", 7),
+       ("Model Library", 3)]
 COL_W = 880  # content column; wider windows keep it readable instead of stretching rows
 
 
@@ -740,7 +741,7 @@ class MainWindow(QMainWindow):
         self.stack = QStackedWidget(self)
         for page in (self._create_history_tab(), self._create_meetings_tab(), self._create_dictionary_tab(),
                      self._create_models_tab(), self._create_settings_tab(), self._create_stats_tab(),
-                     self._create_about_tab(), self._create_tools_tab()):
+                     self._create_about_tab(), self._create_tools_tab(), self._create_home_tab()):
             self.stack.addWidget(page)
         outer.addWidget(self._build_sidebar())
 
@@ -761,9 +762,15 @@ class MainWindow(QMainWindow):
         dl_lay.addWidget(self.dl_bar, 1)
         self.dl_box.hide()
         right.addWidget(self.dl_box)
-        right.addWidget(self.stack, 1)
+        panel = QFrame(self)
+        panel.setObjectName("ContentPanel")  # the pages sit in one rounded panel, inset from the window edge
+        pl = QVBoxLayout(panel)
+        pl.setContentsMargins(0, 0, 0, 0)
+        pl.addWidget(self.stack)
+        right.addWidget(panel, 1)
+        right.setContentsMargins(0, 12, 12, 12)
         outer.addLayout(right, 1)
-        self.select_page(0)
+        self.select_page(8)
 
     def _build_sidebar(self) -> QFrame:
         bar = QFrame(self)
@@ -798,11 +805,11 @@ class MainWindow(QMainWindow):
             self._nav_btns[idx] = b
             v.addWidget(b)
 
-        for caption, items in NAV:
-            v.addWidget(_label(caption.upper(), "NavCaption"))
-            for text, idx in items:
-                nav(text, idx)
+        v.addSpacing(6)
+        for text, idx in NAV:
+            nav(text, idx)
         v.addStretch()
+        nav("Settings", 4)
         nav("About", 6)
         self.hotkey_badge_text = _label("", "HotkeyHint")
         self._update_hotkey_badge()
@@ -819,7 +826,7 @@ class MainWindow(QMainWindow):
         self.stack.currentWidget().setFocus()
         if changed:
             motion.page_enter(self.stack.currentWidget())
-            if i == 5:
+            if i in (5, 8):
                 self.refresh_stats(animate=True)
 
     def showEvent(self, e):
@@ -975,11 +982,8 @@ class MainWindow(QMainWindow):
                 "Try other words." if query else "Hold your hotkey in any app and start talking. Every line lands here."))
             self.history_list.addStretch(1)
             return
-        cards = [self._history_card(r) for r in rows]
-        for c in cards:
-            self.history_list.addWidget(c)
-        self.history_list.addStretch(1)  # cards sit at the top, each as tall as its text
-        motion.stagger_rows(cards)
+        self.history_list.addWidget(insights.dictation_groups(rows, self._copy_text))
+        self.history_list.addStretch(1)  # rows sit at the top, each as tall as its text
 
     def _fill_recent_apps(self):
         """The last six apps you dictated into, each with its own icon and name; a click shows only that app."""
@@ -1016,6 +1020,82 @@ class MainWindow(QMainWindow):
             b.setToolTip(f"Show only {app_icons.app_name(exe)}")
             self.recent_apps.addWidget(b)
         self.recent_apps.addStretch()
+
+    # -- home -----------------------------------------------------------------
+
+    def _create_home_tab(self) -> QWidget:
+        root, body, self._home_sub = self._page(self._greeting(), "")
+        top = QHBoxLayout()
+        top.setSpacing(16)
+        # what Vaani is doing now, and the way to start
+        now = QFrame(self)
+        now.setObjectName("Card")
+        nv = QVBoxLayout(now)
+        nv.setContentsMargins(22, 20, 22, 20)
+        nv.setSpacing(8)
+        nv.addWidget(_label("Speak anywhere", "CardTitle"))
+        self.home_hint = _label("", "CardMeta", wrap=True)
+        nv.addWidget(self.home_hint)
+        nv.addStretch()
+        nv.addWidget(_btn("Open History", small=True, slot=lambda: self.select_page(0)), 0, Qt.AlignmentFlag.AlignLeft)
+        top.addWidget(now, 3)
+        # the three figures, large
+        stats = QFrame(self)
+        stats.setObjectName("Card")
+        sv = QVBoxLayout(stats)
+        sv.setContentsMargins(22, 18, 22, 18)
+        sv.setSpacing(4)
+        self.home_words, self.home_wpm, self.home_streak = (QLabel("0") for _ in range(3))
+        for lbl, unit in ((self.home_words, "total words"), (self.home_wpm, "wpm"), (self.home_streak, "day streak")):
+            row = QHBoxLayout()
+            row.setSpacing(8)
+            lbl.setObjectName("HomeFigure")
+            row.addWidget(lbl)
+            row.addWidget(_label(unit, "HomeUnit"), 0, Qt.AlignmentFlag.AlignBottom)
+            row.addStretch()
+            sv.addLayout(row)
+        top.addWidget(stats, 2)
+        body.addLayout(top)
+        self.home_list = QVBoxLayout()
+        self.home_list.setSpacing(0)
+        body.addLayout(self.home_list)
+        return root
+
+    @staticmethod
+    def _greeting() -> str:
+        import getpass
+        h = time.localtime().tm_hour
+        part = "Good morning" if h < 12 else "Good afternoon" if h < 17 else "Good evening"
+        name = ""
+        try:  # the Windows display name ("Sachin Mallick"), first word; else the account name
+            import ctypes
+            buf, size = ctypes.create_unicode_buffer(256), ctypes.c_ulong(256)
+            if ctypes.windll.secur32.GetUserNameExW(3, buf, ctypes.byref(size)) and buf.value.strip():
+                name = buf.value.split()[0]
+        except Exception:
+            pass
+        if not name:
+            try:
+                name = getpass.getuser().split()[0].title()
+            except Exception:
+                name = ""
+        return f"{part}, {name}" if name else part
+
+    def refresh_home(self):
+        if not hasattr(self, "home_list"):
+            return
+        self.home_hint.setText(f"Hold {self.hotkey_badge_text.text().replace('Hold ', '').replace(' to speak', '') or 'your hotkey'} "
+                               "in any app, talk, and let go. Vaani types it where your cursor is, on this PC.")
+        while self.home_list.count():
+            w = self.home_list.takeAt(0).widget()
+            if w:
+                w.hide()
+                w.deleteLater()
+        rows = self.db.get_history(limit=60)
+        if rows:
+            self.home_list.addWidget(insights.dictation_groups(rows, self._copy_text, limit_days=3))
+        else:
+            self.home_list.addWidget(self._empty_state("Nothing dictated yet", "Your dictations will appear here, grouped by day."))
 
     def _empty_state(self, title: str, line: str) -> QWidget:
         w = QWidget()
@@ -1728,37 +1808,43 @@ class MainWindow(QMainWindow):
     # -- analytics ----------------------------------------------------------
 
     def _create_stats_tab(self) -> QWidget:
-        root, body, _ = self._page("Analytics", "Your dictation so far, kept on this PC.")
+        root, body, _ = self._page("Insights", "Your dictation so far, kept on this PC.")
         grid = QGridLayout()
         grid.setSpacing(12)
+        self.card_wpm = self._make_metric_card("Words per minute", "–")
+        self.card_words = self._make_metric_card("Total words dictated", "0")
         self.card_dictations = self._make_metric_card("Dictations", "0")
-        self.card_words = self._make_metric_card("Words spoken", "0")
         self.card_saved = self._make_metric_card("Typing time saved", "0 hrs")
-        self.card_speed = self._make_metric_card("Effective speed", "–")
-        for i, c in enumerate((self.card_dictations, self.card_words, self.card_saved, self.card_speed)):
-            grid.addWidget(c, i // 2, i % 2)
+        for i, c in enumerate((self.card_wpm, self.card_words, self.card_dictations, self.card_saved)):
+            grid.addWidget(c, 0, i)
         body.addLayout(grid)
 
-        chart_card = QFrame(self)
-        chart_card.setObjectName("Card")
-        cv = QVBoxLayout(chart_card)
-        cv.setContentsMargins(20, 18, 20, 16)
-        cv.setSpacing(10)
-        cv.addWidget(_label("Words a day, last 14 days", "CardTitle"))
-        self.words_chart = WordsChart(chart_card)
-        cv.addWidget(self.words_chart)
-        body.addWidget(chart_card)
+        apps_card = QFrame(self)
+        apps_card.setObjectName("Card")
+        av = QVBoxLayout(apps_card)
+        av.setContentsMargins(22, 18, 22, 20)
+        av.setSpacing(14)
+        self.apps_title = _label("Apps you dictate into", "CardTitle")
+        av.addWidget(self.apps_title)
+        self.app_bars = insights.AppBars(apps_card)
+        av.addWidget(self.app_bars)
+        body.addWidget(apps_card)
 
-        hw_info = hardware.detect()
-        gpu_label = hw_info.get("gpu_name") or ("NVIDIA GPU" if hw_info.get("cuda_ok") else "CPU / Local Hardware")
-        g, _ = self._section(body, "Why Vaani")
-        for title, detail in [
-            ("No usage limits", f"Runs 100% locally on your computer with your {gpu_label}. No monthly minute quotas or tier limits."),
-            ("Fully private", "Zero audio or clipboard data is sent over the internet. Everything stays on your local disk."),
-            ("Low latency", "Using faster-whisper CTranslate2 float16, dictation finishes in about 100-200 milliseconds."),
-            ("Free", "No subscriptions, credit card prompts, or paywalls."),
-        ]:
-            g.add(title, None, detail)
+        streak_card = QFrame(self)
+        streak_card.setObjectName("Card")
+        kv = QVBoxLayout(streak_card)
+        kv.setContentsMargins(22, 18, 22, 20)
+        kv.setSpacing(12)
+        head = QHBoxLayout()
+        self.streak_title = _label("0 day streak", "InsightTitle")
+        head.addWidget(self.streak_title)
+        head.addStretch()
+        self.streak_longest = _label("", "SectionHeader")
+        head.addWidget(self.streak_longest, 0, Qt.AlignmentFlag.AlignVCenter)
+        kv.addLayout(head)
+        self.heatmap = insights.StreakHeatmap(streak_card)
+        kv.addWidget(self.heatmap)
+        body.addWidget(streak_card)
         return root
 
     def _make_metric_card(self, title: str, value: str) -> QFrame:
@@ -1776,17 +1862,28 @@ class MainWindow(QMainWindow):
         stats = self.db.get_stats()
         minutes = stats["total_duration_seconds"] / 60.0
         wpm = round(stats["total_words"] / minutes) if minutes > 0 and stats["total_words"] else 0
-        figures = ((self.card_dictations, stats["total_dictations"], lambda v: f"{round(v):,}"),
+        days = self.db.get_daily_words(140)
+        cur, longest = insights.streak(days)
+        figures = ((self.card_wpm, wpm, lambda v: f"{round(v)}" if v else "–"),
                    (self.card_words, stats["total_words"], lambda v: f"{round(v):,}"),
-                   (self.card_saved, stats["time_saved_hours"], lambda v: f"{v:.2f} hrs"),
-                   (self.card_speed, wpm, lambda v: f"{round(v)} WPM" if v else "–"))
+                   (self.card_dictations, stats["total_dictations"], lambda v: f"{round(v):,}"),
+                   (self.card_saved, stats["time_saved_hours"], lambda v: f"{v:.1f} hrs"))
         for card, end, fmt in figures:
             lbl = card.findChild(QLabel, "MetricValue")
             motion.count_up(lbl, end, fmt) if animate else lbl.setText(fmt(end))
-        if hasattr(self, "words_chart"):
-            self.words_chart.set_days(self.db.get_daily_words(14), animate)
-
-    # -- updates ------------------------------------------------------------
+        if hasattr(self, "home_words"):
+            for lbl, end in ((self.home_words, stats["total_words"]), (self.home_wpm, wpm), (self.home_streak, cur)):
+                motion.count_up(lbl, end) if animate else lbl.setText(f"{end:,}")
+        self.streak_title.setText(f"{cur} day streak")
+        self.streak_longest.setText(f"LONGEST STREAK · {longest} DAYS")
+        self.heatmap.set_days(days)
+        apps = self.db.get_app_usage(6)
+        self.apps_title.setText(f"Apps you dictate into · {len(apps)}")
+        self.app_bars.set_apps(apps)
+        if animate:
+            self.heatmap.grow()
+            self.app_bars.grow()
+        self.refresh_home()
 
     def _on_check_update_clicked(self):
         self.show_update_checking()

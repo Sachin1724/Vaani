@@ -32,14 +32,14 @@ THEMES = {
 COLORS = dict(THEMES["light"])  # the active theme; main_qss() updates it
 
 MAIN_WINDOW_QSS = """
-QMainWindow, QWidget#Content {{ background-color: {bg_dark}; }}
+QMainWindow, QWidget#Content {{ background-color: {bg_sidebar}; }}  /* the frame; pages sit in the inset panel */
 QWidget {{ color: {text_main}; font-family: {font}; font-size: 13px; }}
 QLabel {{ background: transparent; }}
 QScrollArea, QScrollArea > QWidget > QWidget {{ background: transparent; border: none; }}
 QToolTip {{ background: {bg_card}; color: {text_main}; border: 1px solid {border_glass}; padding: 4px 8px; }}
 
 /* Sidebar */
-QFrame#Sidebar {{ background-color: {bg_sidebar}; border: none; border-right: 1px solid {border_glass}; }}
+QFrame#Sidebar {{ background-color: {bg_sidebar}; border: none; }}
 QLabel#AppName {{ font-size: 15px; font-weight: 600; }}
 QLabel#NavCaption {{ color: {text_muted}; font-size: 11px; font-weight: 600; padding: 12px 10px 4px 10px; }}
 QLabel#HotkeyHint {{ color: {text_muted}; font-size: 11.5px; padding: 6px 10px; }}
@@ -66,6 +66,10 @@ QLabel#CardText {{ font-family: 'Inter', 'Nirmala UI'; font-size: 14px; color: {
 QLabel#CardMeta {{ font-size: 12.5px; color: {text_muted}; }}
 QLabel#CardTitle {{ font-size: 15px; font-weight: 600; }}
 QLabel#AppChip {{ background: {tint_strong}; color: {text_main}; border-radius: 13px; font-size: 12px; font-weight: 600; }}
+QFrame#ContentPanel {{ background-color: {bg_dark}; border: 1px solid {border_glass}; border-radius: 18px; }}
+QLabel#HomeFigure {{ font-family: Georgia, 'Times New Roman'; font-size: 30px; color: {text_main}; }}
+QLabel#HomeUnit {{ font-size: 14px; color: {text_secondary}; padding-bottom: 5px; }}
+QLabel#InsightTitle {{ font-family: {display}; font-size: 22px; font-weight: 600; }}
 QLabel#EmptyTitle {{ font-family: {display}; font-size: 18px; font-weight: 600; }}
 QWidget#Toast {{ background: {primary}; border-radius: 18px; }}
 QLabel#ToastText {{ color: {primary_text}; font-size: 13px; font-weight: 500; }}
