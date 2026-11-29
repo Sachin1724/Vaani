@@ -96,6 +96,16 @@ def test_card_hover_survives_a_fade_replacing_its_shadow():
     assert hover.fx is not None and card.graphicsEffect() is hover.fx
 
 
+
+def test_greeting_uses_only_the_name_given():
+    import tempfile as _t
+    from vaani.ui import main_window as mw
+    w = mw.MainWindow(Database(os.path.join(_t.mkdtemp(), "g.db")), {"theme": "light", "user_name": ""})
+    assert "," not in w._greeting()          # no name typed: no name shown
+    w.config["user_name"] = "Asha"
+    assert w._greeting().endswith(", Asha")
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

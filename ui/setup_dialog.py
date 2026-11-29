@@ -1,7 +1,7 @@
 import os
 import threading
 from PyQt6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QPushButton, QProgressBar
+    QDialog, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QPushButton, QProgressBar, QLineEdit
 )
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QFont, QIcon
@@ -71,6 +71,14 @@ class SetupDialog(QDialog):
         header_row.addLayout(header_text)
         header_row.addStretch()
         lay.addLayout(header_row)
+
+        name_lbl = QLabel("What should Vaani call you? (optional)")
+        name_lbl.setStyleSheet(f"color: {COLORS['text_secondary']};")
+        lay.addWidget(name_lbl)
+        self.name = QLineEdit()
+        self.name.setPlaceholderText("Your first name, or leave it empty")
+        self.name.setText(self.config.get("user_name", ""))
+        lay.addWidget(self.name)
 
         desc = QLabel("Choose your language. The speech model downloads once, then everything runs offline.")
         desc.setWordWrap(True)
@@ -177,5 +185,6 @@ class SetupDialog(QDialog):
         self.config["model_size"] = self.hw["model_size"] if size == "auto" else size
         self.config["compute_type"] = "auto"
         self.config["autostart"] = self.cb_start.isChecked()
+        self.config["user_name"] = self.name.text().strip()
         self.config["setup_done"] = True
         self.accept()

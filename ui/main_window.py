@@ -1025,6 +1025,7 @@ class MainWindow(QMainWindow):
 
     def _create_home_tab(self) -> QWidget:
         root, body, self._home_sub = self._page(self._greeting(), "")
+        self._home_title = root.findChild(QLabel, "PageTitle")
         top = QHBoxLayout()
         top.setSpacing(16)
         # what Vaani is doing now, and the way to start
@@ -1061,29 +1062,17 @@ class MainWindow(QMainWindow):
         body.addLayout(self.home_list)
         return root
 
-    @staticmethod
-    def _greeting() -> str:
-        import getpass
+    def _greeting(self) -> str:
+        """Good morning/afternoon/evening, with the name you gave Vaani (none unless you typed one)."""
         h = time.localtime().tm_hour
         part = "Good morning" if h < 12 else "Good afternoon" if h < 17 else "Good evening"
-        name = ""
-        try:  # the Windows display name ("Sachin Mallick"), first word; else the account name
-            import ctypes
-            buf, size = ctypes.create_unicode_buffer(256), ctypes.c_ulong(256)
-            if ctypes.windll.secur32.GetUserNameExW(3, buf, ctypes.byref(size)) and buf.value.strip():
-                name = buf.value.split()[0]
-        except Exception:
-            pass
-        if not name:
-            try:
-                name = getpass.getuser().split()[0].title()
-            except Exception:
-                name = ""
+        name = (self.config.get("user_name") or "").strip()
         return f"{part}, {name}" if name else part
 
     def refresh_home(self):
         if not hasattr(self, "home_list"):
             return
+        self._home_title.setText(self._greeting())
         self.home_hint.setText(f"Hold {self.hotkey_badge_text.text().replace('Hold ', '').replace(' to speak', '') or 'your hotkey'} "
                                "in any app, talk, and let go. Vaani types it where your cursor is, on this PC.")
         while self.home_list.count():
@@ -1700,6 +1689,12 @@ class MainWindow(QMainWindow):
         except (ImportError, ValueError):
             from __init__ import __version__
         g, _ = self._section(body, "System")
+        self.name_input = QLineEdit(self)
+        self.name_input.setPlaceholderText("Optional")
+        self.name_input.setFixedWidth(232)
+        self.name_input.setText(self.config.get("user_name", ""))
+        self.name_input.editingFinished.connect(self._on_name_changed)
+        g.add("Your name", self.name_input, "Home greets you with it. Kept on this PC; leave it empty for no name.")
         self.cb_autostart = self._switch(g, "Open at login", "autostart", False)
         self.btn_check_update = _btn("Check for Updates", small=True, slot=self._on_check_update_clicked)
         self.btn_changelog = _btn("Changelog", small=True, slot=self._on_changelog_clicked)
@@ -1905,6 +1900,13 @@ class MainWindow(QMainWindow):
         self.sig_capsule_size.emit()
         if not (self.width_slider.isSliderDown() or self.height_slider.isSliderDown()):
             save_config(self.config)
+
+    def _on_name_changed(self):
+        name = self.name_input.text().strip()
+        if name != (self.config.get("user_name") or ""):
+            self.config["user_name"] = name
+            save_config(self.config)
+            self.refresh_home()
 
     def _on_theme_changed(self, theme: str):
         self.config["theme"] = theme

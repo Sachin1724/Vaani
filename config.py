@@ -39,6 +39,7 @@ DEFAULT_CONFIG = {
     "paste_last_hotkey": "<alt>+<shift>+v",  # paste the last dictation again
     "instruct_hotkey": "<alt>+<shift>+i",    # next dictation is an instruction for the selected text
     "app_tones": {},                     # per-app tone override, e.g. {"slack.exe": "chat", "outlook.exe": "email"}
+    "user_name": "",                     # what Home calls you; only what you typed in Setup or Settings, never read from Windows
     "battery_aware": True,               # on battery or Battery Saver, "Automatic" runs on the NPU or CPU instead of the GPU
     "keep_model_in_memory": True,        # Keep AI model resident in RAM/VRAM; eliminates 10-min idle warm-up delays
     "font_family": "Poppins",
