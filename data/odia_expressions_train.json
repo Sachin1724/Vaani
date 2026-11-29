@@ -1,0 +1,392 @@
+[
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\sigh\\sigh_01.wav",
+    "text": "[sigh]",
+    "kind": "sigh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\sigh\\sigh_02.wav",
+    "text": "[sigh]",
+    "kind": "sigh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\laugh\\laugh_01.wav",
+    "text": "[laugh]",
+    "kind": "laugh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\sigh\\sigh_03.wav",
+    "text": "[sigh]",
+    "kind": "sigh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\sigh\\sigh_04.wav",
+    "text": "[sigh]",
+    "kind": "sigh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\sigh\\sigh_05.wav",
+    "text": "[sigh]",
+    "kind": "sigh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\laugh\\laugh_02.wav",
+    "text": "[laugh]",
+    "kind": "laugh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\laugh\\laugh_03.wav",
+    "text": "[laugh]",
+    "kind": "laugh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\sigh\\sigh_06.wav",
+    "text": "[sigh]",
+    "kind": "sigh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\sigh\\sigh_07.wav",
+    "text": "[sigh]",
+    "kind": "sigh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\sigh\\sigh_08.wav",
+    "text": "[sigh]",
+    "kind": "sigh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\sigh\\sigh_09.wav",
+    "text": "[sigh]",
+    "kind": "sigh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\sigh\\sigh_10.wav",
+    "text": "[sigh]",
+    "kind": "sigh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\sigh\\sigh_11.wav",
+    "text": "[sigh]",
+    "kind": "sigh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\sigh\\sigh_12.wav",
+    "text": "[sigh]",
+    "kind": "sigh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\laugh\\laugh_04.wav",
+    "text": "[laugh]",
+    "kind": "laugh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\sigh\\sigh_13.wav",
+    "text": "[sigh]",
+    "kind": "sigh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\sigh\\sigh_14.wav",
+    "text": "[sigh]",
+    "kind": "sigh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\laugh\\laugh_05.wav",
+    "text": "[laugh]",
+    "kind": "laugh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\sigh\\sigh_15.wav",
+    "text": "[sigh]",
+    "kind": "sigh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\laugh\\laugh_06.wav",
+    "text": "[laugh]",
+    "kind": "laugh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\laugh\\laugh_07.wav",
+    "text": "[laugh]",
+    "kind": "laugh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\laugh\\laugh_08.wav",
+    "text": "[laugh]",
+    "kind": "laugh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\laugh\\laugh_09.wav",
+    "text": "[laugh]",
+    "kind": "laugh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\laugh\\laugh_10.wav",
+    "text": "[laugh]",
+    "kind": "laugh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\laugh\\laugh_11.wav",
+    "text": "[laugh]",
+    "kind": "laugh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\laugh\\laugh_12.wav",
+    "text": "[laugh]",
+    "kind": "laugh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\laugh\\laugh_13.wav",
+    "text": "[laugh]",
+    "kind": "laugh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\laugh\\laugh_14.wav",
+    "text": "[laugh]",
+    "kind": "laugh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\expressions\\laugh\\laugh_15.wav",
+    "text": "[laugh]",
+    "kind": "laugh"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 02 2026-06-28 17-03-04.wav",
+    "text": "아매에 석가 루켈로 줘.",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 03 2026-06-28 17-04-20.wav",
+    "text": "इन्दू मही पडू छे",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 04 2026-06-28 17-04-55.wav",
+    "text": "भगवान के सबे प्राथ्ना कर्शन।",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 05 2026-06-28 17-05-20.wav",
+    "text": "Usaha sundar git ga?",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 06 2026-06-28 17-05-44.wav",
+    "text": "ઉરમી નોઈ પાખે બસીચે",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 07 2026-06-28 17-06-10.wav",
+    "text": "रुसी ग्यान बांटसन",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 08 2026-06-28 17-06-28.wav",
+    "text": "इटा मोर कॉलम्",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 09 2026-06-28 17-07-21.wav",
+    "text": "आईश्वारिया बहुत लोग के आकरसित करे",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 10 2026-06-28 17-07-50.wav",
+    "text": "ओडिया आमर मात्रु भासा",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 11 2026-06-28 17-08-33.wav",
+    "text": "अउसा दो बेले खाओ.",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 12 2026-06-28 17-14-14.wav",
+    "text": "काओ गवाच उपरे बसी छे",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 13 2026-06-28 17-15-00.wav",
+    "text": "खरादिने पाएंदर कर",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 14 2026-06-28 17-15-13.wav",
+    "text": "गाई घास खैसी?",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 15 2026-06-28 17-15-36.wav",
+    "text": "घर्टा बहुत सुन्दर",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 17 2026-06-28 17-20-55.wav",
+    "text": "چندρα ராத்தினேன் திசே.",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 18 2026-06-28 17-17-48.wav",
+    "text": "차트로만의 먼드의 퍼슨.",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 19 2026-06-28 17-18-11.wav",
+    "text": "자야 하지. 그 사체.",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 20 2026-06-28 17-18-52.wav",
+    "text": "जोर्ना रे पाणी सफा.",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 21 2026-06-28 17-19-19.wav",
+    "text": "ज्यानी लोग सराल हैसन।",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 22 2026-06-28 17-20-21.wav",
+    "text": "लिया पक्खी कथा कहे",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 23 2026-06-28 17-19-50.wav",
+    "text": "다 그런 거 만들 꽤 나지.",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 24 2026-06-28 17-21-36.wav",
+    "text": "डाक्तर रोगी के देखुजन",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 25 2026-06-28 17-22-47.wav",
+    "text": "도울 러 삽드 수울러 가야.",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 26 2026-06-29 00-13-17.wav",
+    "text": "नो बरस बरे से आई ला.",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 27 2026-06-29 00-13-58.wav",
+    "text": "넘에게는 따라쳐.",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 28 2026-06-29 00-14-15.wav",
+    "text": "थन्डा पवन बहुचे.",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 29 2026-06-29 00-14-36.wav",
+    "text": "दिया जलू छे",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 30 2026-06-29 00-15-00.wav",
+    "text": "धन सबो किछी नो है.",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 31 2026-06-29 00-15-26.wav",
+    "text": "नई दिरे दिरे बहुचे.",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 32 2026-06-29 00-15-57.wav",
+    "text": "뺏기만의 어르신.",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 33 2026-06-29 00-16-26.wav",
+    "text": "फुलर बासना मनोहर",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 34 2026-06-29 00-16-47.wav",
+    "text": "बरसा आरां भला",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 36 2026-06-29 00-17-02.wav",
+    "text": "마가나라 늦어.",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 37 2026-06-29 00-17-24.wav",
+    "text": "쥬박만에 내쉬라 법이 시하다.",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 38 2026-06-29 00-17-42.wav",
+    "text": "러지야뜰에 깨비 아름해봐.",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 39 2026-06-29 00-18-15.wav",
+    "text": "라타 먹이자는 잔루제.",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 40 2026-06-29 00-18-46.wav",
+    "text": "छुआता हसु छे.",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 41 2026-06-29 00-19-09.wav",
+    "text": "सोडरस खाना सरीर में भल",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 42 2026-06-29 00-19-58.wav",
+    "text": "शुरुजा पूरा दिगु उठे.",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 43 2026-06-29 00-20-12.wav",
+    "text": "हाती बहुत बोर थी सी",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 44 2026-06-29 00-20-24.wav",
+    "text": "हमा गोटे महान गोण",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 45 2026-06-29 00-20-39.wav",
+    "text": "ग्यान होचे सकती.",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 46 2026-06-29 00-20-54.wav",
+    "text": "तुम्हें आसबो की?",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 47 2026-06-29 00-21-56.wav",
+    "text": "아하. 깨땐 순DAR 드릴수야.",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 48 2026-06-29 00-22-15.wav",
+    "text": "봐. 또 왜 짓띠가 너.",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 49 2026-06-29 00-22-31.wav",
+    "text": "इकाम्टा किये कौला",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording 50 2026-06-29 00-22-45.wav",
+    "text": "सबे मिसी करी गच लगा",
+    "kind": "sambalpuri"
+  },
+  {
+    "audio": "C:\\Users\\sachi\\Music\\rea\\vaani\\data\\sambalpuri_captain\\recording01 2026-06-28 17-00-59.wav",
+    "text": "अजय आजी स्कूल के गॉला",
+    "kind": "sambalpuri"
+  }
+]

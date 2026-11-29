@@ -1,0 +1,182 @@
+[
+  {
+    "file": "sigh/sigh_01.wav",
+    "kind": "sigh",
+    "dur_s": 2.2,
+    "label": "sigh"
+  },
+  {
+    "file": "sigh/sigh_02.wav",
+    "kind": "sigh",
+    "dur_s": 2.2,
+    "label": "sigh"
+  },
+  {
+    "file": "laugh/laugh_01.wav",
+    "kind": "laugh",
+    "dur_s": 2.2,
+    "label": "laughter"
+  },
+  {
+    "file": "sigh/sigh_03.wav",
+    "kind": "sigh",
+    "dur_s": 2.2,
+    "label": "sigh"
+  },
+  {
+    "file": "sigh/sigh_04.wav",
+    "kind": "sigh",
+    "dur_s": 2.2,
+    "label": "sigh"
+  },
+  {
+    "file": "sigh/sigh_05.wav",
+    "kind": "sigh",
+    "dur_s": 2.2,
+    "label": "sigh"
+  },
+  {
+    "file": "laugh/laugh_02.wav",
+    "kind": "laugh",
+    "dur_s": 1.86,
+    "label": "laughter"
+  },
+  {
+    "file": "laugh/laugh_03.wav",
+    "kind": "laugh",
+    "dur_s": 2.2,
+    "label": "laughter"
+  },
+  {
+    "file": "sigh/sigh_06.wav",
+    "kind": "sigh",
+    "dur_s": 2.2,
+    "label": "sigh"
+  },
+  {
+    "file": "sigh/sigh_07.wav",
+    "kind": "sigh",
+    "dur_s": 2.2,
+    "label": "sigh"
+  },
+  {
+    "file": "sigh/sigh_08.wav",
+    "kind": "sigh",
+    "dur_s": 2.2,
+    "label": "sigh"
+  },
+  {
+    "file": "sigh/sigh_09.wav",
+    "kind": "sigh",
+    "dur_s": 2.2,
+    "label": "sigh"
+  },
+  {
+    "file": "sigh/sigh_10.wav",
+    "kind": "sigh",
+    "dur_s": 2.2,
+    "label": "sigh"
+  },
+  {
+    "file": "sigh/sigh_11.wav",
+    "kind": "sigh",
+    "dur_s": 2.2,
+    "label": "sigh"
+  },
+  {
+    "file": "sigh/sigh_12.wav",
+    "kind": "sigh",
+    "dur_s": 2.2,
+    "label": "sigh"
+  },
+  {
+    "file": "laugh/laugh_04.wav",
+    "kind": "laugh",
+    "dur_s": 2.2,
+    "label": "laughter"
+  },
+  {
+    "file": "sigh/sigh_13.wav",
+    "kind": "sigh",
+    "dur_s": 2.2,
+    "label": "sigh"
+  },
+  {
+    "file": "sigh/sigh_14.wav",
+    "kind": "sigh",
+    "dur_s": 2.2,
+    "label": "sigh"
+  },
+  {
+    "file": "laugh/laugh_05.wav",
+    "kind": "laugh",
+    "dur_s": 2.2,
+    "label": "laughter"
+  },
+  {
+    "file": "sigh/sigh_15.wav",
+    "kind": "sigh",
+    "dur_s": 2.2,
+    "label": "sigh"
+  },
+  {
+    "file": "laugh/laugh_06.wav",
+    "kind": "laugh",
+    "dur_s": 2.2,
+    "label": "laughter"
+  },
+  {
+    "file": "laugh/laugh_07.wav",
+    "kind": "laugh",
+    "dur_s": 2.2,
+    "label": "laughter"
+  },
+  {
+    "file": "laugh/laugh_08.wav",
+    "kind": "laugh",
+    "dur_s": 2.2,
+    "label": "laughter"
+  },
+  {
+    "file": "laugh/laugh_09.wav",
+    "kind": "laugh",
+    "dur_s": 2.2,
+    "label": "laughter"
+  },
+  {
+    "file": "laugh/laugh_10.wav",
+    "kind": "laugh",
+    "dur_s": 2.2,
+    "label": "laughter"
+  },
+  {
+    "file": "laugh/laugh_11.wav",
+    "kind": "laugh",
+    "dur_s": 2.2,
+    "label": "laughter"
+  },
+  {
+    "file": "laugh/laugh_12.wav",
+    "kind": "laugh",
+    "dur_s": 2.2,
+    "label": "laughter"
+  },
+  {
+    "file": "laugh/laugh_13.wav",
+    "kind": "laugh",
+    "dur_s": 2.2,
+    "label": "laughter"
+  },
+  {
+    "file": "laugh/laugh_14.wav",
+    "kind": "laugh",
+    "dur_s": 2.2,
+    "label": "laughter"
+  },
+  {
+    "file": "laugh/laugh_15.wav",
+    "kind": "laugh",
+    "dur_s": 2.2,
+    "label": "laughter"
+  }
+]

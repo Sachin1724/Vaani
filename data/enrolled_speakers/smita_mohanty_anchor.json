@@ -4,7 +4,7 @@
   "gender": "female",
   "f0_median": 219.2,
   "snr_db": 36.8,
-  "duration_s": 20.0,
+  "duration_s": 9.13,
   "enrolled_at": "2026-11-08T00:24:29.355690",
   "sample_path": "C:\\Users\\sachi\\Music\\rea\\openflow\\data\\enrolled_speakers\\smita_mohanty_anchor_ref.wav",
   "latent_64": [
@@ -586,5 +586,7 @@
     -0.023700948804616928,
     0.034349992871284485,
     -0.026867441833019257
-  ]
+  ],
+  "text": "କେମିତି ଅନୁଭବ ହୁଏ। ଫାଷ୍ଟ ଅଫ୍ ଅଲ୍ ମାନେ ସେ ବହୁତ ବଡ଼ ବ୍ଲେସିଂସ୍ ସେଇଟା। ଥାଙ୍କ ୟୁ ସୋ ମଚ୍।",
+  "text_source": "Gemini transcription of the trimmed 9.1 s clip, 2026-11-28 (full 20 s clip kept as smita_mohanty_anchor_ref_full.wav)"
 }
