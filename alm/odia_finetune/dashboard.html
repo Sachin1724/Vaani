@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121211">
+<title>Odia Fine-Tune Monitor</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #121211; --surface: #1a1a19; --surface-2: #222220; --line: #2e2e2b; --grid: #2a2a27;
+  --text: #f0efec; --text-2: #c3c2b7; --muted: #8f8e86;
+  --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70;
+  --good: #0ca30c; --warning: #fab219; --critical: #d03b3b;
+  --ring: #6da7ec; --radius: 12px;
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans Oriya", "Nirmala UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body { padding: 20px 16px 48px; }
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 16px; }
+.num, td, .kpi b, .stage .count { font-variant-numeric: tabular-nums; }
+h1, h2 { margin: 0; text-wrap: balance; }
+h1 { font-size: 1.35rem; letter-spacing: -0.01em; font-weight: 650; }
+h2 { font-size: .95rem; font-weight: 600; color: var(--text); }
+.sub { color: var(--text-2); font-size: .86rem; }
+.muted { color: var(--muted); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; min-width: 0; }
+.card > header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.skip { position: absolute; left: -999px; } .skip:focus { left: 16px; top: 8px; background: var(--surface-2); padding: 6px 10px; border-radius: 8px; color: var(--text); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* top bar */
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px; background: var(--surface-2);
+  border: 1px solid var(--line); font-size: .82rem; color: var(--text-2); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.pill[data-s=live] .dot { background: var(--good); box-shadow: 0 0 0 0 rgba(12,163,12,.6); animation: pulse 2s ease-out infinite; }
+.pill[data-s=stalled] .dot { background: var(--warning); }
+.pill[data-s=offline] .dot { background: var(--critical); }
+.pill[data-s=finished] .dot { background: var(--series-1); }
+@keyframes pulse { to { box-shadow: 0 0 0 8px rgba(12,163,12,0); } }
+
+/* hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr); gap: 24px; align-items: center; }
+.big { font-size: clamp(2.2rem, 5vw, 3.2rem); font-weight: 680; line-height: 1.05; letter-spacing: -0.025em; }
+.overall { height: 12px; border-radius: 999px; background: var(--surface-2); display: flex; gap: 2px; overflow: hidden; margin: 12px 0 8px; }
+.overall span { display: block; height: 100%; background: var(--grid); position: relative; overflow: hidden; }
+.overall span i { position: absolute; inset: 0 auto 0 0; background: var(--series-1); transition: width .4s ease-out; }
+.overall span[data-s=done] i { background: var(--good); }
+.stages { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.stage { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.stage[data-s=running] { border-color: var(--series-1); }
+.stage .name { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: .86rem; }
+.stage .count { font-size: 1.05rem; font-weight: 620; margin-top: 4px; }
+.stage .meta { font-size: .76rem; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stage .bar { height: 4px; border-radius: 4px; background: var(--grid); margin: 8px 0 6px; overflow: hidden; }
+.stage .bar i { display: block; height: 100%; border-radius: 4px; background: var(--series-1); transition: width .4s ease-out; }
+.stage[data-s=done] .bar i { background: var(--good); }
+.ico { width: 14px; height: 14px; flex: none; }
+
+/* kpis */
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.kpi .label { font-size: .8rem; color: var(--text-2); }
+.kpi b { display: block; font-size: 1.7rem; font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; margin: 2px 0; }
+.kpi .meta { font-size: .8rem; color: var(--muted); }
+.meter { height: 4px; border-radius: 4px; background: var(--grid); margin-top: 8px; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--series-1); border-radius: 4px; transition: width .4s ease-out; }
+
+.grid2 { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; }
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .8rem; color: var(--text-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.sw.box { height: 10px; width: 10px; border-radius: 3px; }
+.tip { position: absolute; pointer-events: none; background: #0c0c0b; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px;
+  font-size: .78rem; color: var(--text); white-space: nowrap; opacity: 0; transition: opacity .12s; z-index: 2; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+.tip.on { opacity: 1; }
+.empty { color: var(--muted); font-size: .85rem; padding: 24px 0; text-align: center; }
+
+/* data composition */
+.stack { display: flex; gap: 2px; height: 14px; border-radius: 4px; overflow: hidden; margin: 6px 0 12px; }
+.stack i { display: block; height: 100%; }
+
+table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+th { text-align: left; font-weight: 550; color: var(--text-2); font-size: .76rem; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+td { padding: 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+td.r, th.r { text-align: right; }
+.scroll { overflow-x: auto; }
+.ck { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, Consolas, monospace; font-size: .78rem; }
+.tag { display: inline-flex; align-items: center; gap: 4px; font-size: .74rem; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--text-2); white-space: nowrap; }
+.tag.best { border-color: var(--good); color: var(--text); }
+.tag.warn { border-color: var(--warning); }
+.tx td { font-size: .9rem; }
+.odia { font-family: "Noto Sans Oriya", "Nirmala UI", "Kalinga", system-ui, sans-serif; }
+pre { margin: 0; background: #0e0e0d; border: 1px solid var(--grid); border-radius: 8px; padding: 12px; font: .76rem/1.55 ui-monospace, Consolas, monospace;
+  color: var(--text-2); overflow-x: auto; white-space: pre; max-height: 240px; }
+.err { border-color: var(--critical); }
+
+@media (max-width: 980px) { .hero, .grid2 { grid-template-columns: minmax(0, 1fr); } .stages { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .stages, .kpis { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap" id="main">
+  <div class="top">
+    <div>
+      <h1>Odia Fine-Tune Monitor</h1>
+      <div class="sub">Chatterbox T3 · <span id="stageTitle">English-mix stage</span></div>
+    </div>
+    <div class="pill" id="live" data-s="offline" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="liveText">Connecting…</span></div>
+  </div>
+
+  <section class="card hero" aria-labelledby="h-progress">
+    <div>
+      <h2 id="h-progress" class="sub" style="font-weight:500">Time Left</h2>
+      <div class="big num" id="eta">—</div>
+      <div class="sub" id="finish">Estimating…</div>
+      <div class="overall" id="overall" role="progressbar" aria-label="Overall pipeline progress" aria-valuemin="0" aria-valuemax="100"></div>
+      <div class="sub"><span class="num" id="pct">0%</span> of estimated pipeline time done</div>
+    </div>
+    <div class="stages" id="stages"></div>
+  </section>
+
+  <section class="kpis" aria-label="Key numbers">
+    <div class="card kpi"><div class="label">Data Trained This Epoch</div><b id="k-seen">—</b><div class="meta" id="k-seen-m">—</div><div class="meter"><i id="k-seen-bar" style="width:0"></i></div></div>
+    <div class="card kpi"><div class="label">Training Loss (smoothed)</div><b id="k-loss">—</b><div class="meta" id="k-loss-m">Starts with stage 4</div></div>
+    <div class="card kpi"><div class="label">Best Odia CER</div><b id="k-cer">—</b><div class="meta" id="k-cer-m">—</div></div>
+    <div class="card kpi"><div class="label">GPU</div><b id="k-gpu">—</b><div class="meta" id="k-gpu-m">—</div><div class="meter"><i id="k-gpu-bar" style="width:0"></i></div></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card" aria-labelledby="h-loss">
+      <header><h2 id="h-loss">Loss by Optimizer Update</h2>
+        <div class="legend"><span><i class="sw" style="background:var(--series-1)"></i>This run (English mix)</span><span><i class="sw" style="background:var(--muted)"></i>Previous run (Odia only)</span></div></header>
+      <div class="chart" id="lossChart"></div>
+    </section>
+    <section class="card" aria-labelledby="h-cer">
+      <header><h2 id="h-cer">Odia CER by Checkpoint</h2><span class="sub">Lower is better · pass limit 0.20</span></header>
+      <div class="chart" id="cerChart"></div>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section class="card" aria-labelledby="h-ck">
+      <header><h2 id="h-ck">Checkpoints</h2><span class="sub" id="ck-sub"></span></header>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Checkpoint</th><th scope="col">Saved</th><th scope="col" class="r">Size</th><th scope="col" class="r">CER</th><th scope="col" class="r">SNR</th><th scope="col" class="r">Floor</th><th scope="col" class="r" title="Similarity of cloned paragraphs to their reference voice">Clone</th><th scope="col">Status</th></tr></thead>
+        <tbody id="ckRows"></tbody></table></div>
+    </section>
+    <section class="card" aria-labelledby="h-data">
+      <header><h2 id="h-data">Training Mix</h2><span class="sub num" id="mix-total"></span></header>
+      <div class="stack" id="stack" role="img" aria-label="Training mix composition"></div>
+      <table><tbody id="mixRows"></tbody></table>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="h-tx">
+    <header><h2 id="h-tx">What the Best Checkpoint Said</h2><span class="sub" id="tx-sub">Whisper transcript of each test sentence</span></header>
+    <div class="scroll"><table class="tx"><thead><tr><th scope="col">Asked to say</th><th scope="col">Heard back</th><th scope="col" class="r">CER</th><th scope="col" class="r">Length</th></tr></thead><tbody id="txRows"></tbody></table></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-log">
+    <header><h2 id="h-log">Live Log</h2><span class="sub" id="logFile" translate="no"></span></header>
+    <pre id="log">Waiting for data…</pre>
+  </section>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const nf = new Intl.NumberFormat();
+const nf3 = new Intl.NumberFormat(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const tf = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+const dtf = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const dur = (s) => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+  return h ? `${h} h ${m} min` : m ? `${m} min` : `${s} s`; };
+const ICON = {
+  done: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="var(--good)"/><path d="M4.8 8.3l2.1 2.1 4.3-4.6" stroke="#0c0c0b" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  running: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" stroke="var(--grid)" stroke-width="2" fill="none"/><path d="M8 1.8a6.2 6.2 0 0 1 6.2 6.2" stroke="var(--series-1)" stroke-width="2" fill="none" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" from="0 8 8" to="360 8 8" dur="1.2s" repeatCount="indefinite"/></path></svg>',
+  pending: '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" stroke="var(--muted)" stroke-width="1.6" fill="none" stroke-dasharray="2.5 2.5"/></svg>',
+};
+const STATE_LABEL = { done: "Done", running: "Running", pending: "Waiting" };
+let last = null, lastOk = 0, sizes = {};
+
+/* ---------- charts (plain SVG, sized by ResizeObserver: no layout reads during render) ---------- */
+const ro = new ResizeObserver((es) => { for (const e of es) sizes[e.target.id] = e.contentRect.width; if (last) drawCharts(last); });
+["lossChart", "cerChart"].forEach((id) => ro.observe($(id)));
+
+function ema(pts, a = 0.08) { let v = null; return pts.map(([x, y]) => [x, v = v == null ? y : v + a * (y - v)]); }
+function niceTicks(lo, hi, n = 4) { const step = Math.pow(10, Math.floor(Math.log10((hi - lo) / n || 1)));
+  const s = [1, 2, 5, 10].map((k) => k * step).find((k) => (hi - lo) / k <= n) || step * 10;
+  const out = []; for (let v = Math.ceil(lo / s) * s; v <= hi + 1e-9; v += s) out.push(+v.toFixed(6)); return out; }
+
+function lossChart(d) {
+  const el = $("lossChart"), W = sizes.lossChart || 600, H = 260, P = { l: 44, r: 92, t: 10, b: 28 };
+  const cur = d.loss, prev = d.loss_prev;
+  if (!cur.length && !prev.length) { el.innerHTML = '<div class="empty">No training steps logged yet.</div>'; return; }
+  const all = cur.concat(prev), totalUpd = d.stages[3].total;
+  const xMax = Math.max(totalUpd, ...all.map((p) => p[0])), ys = all.map((p) => p[1]);
+  const yLo = Math.max(0, Math.floor(Math.min(...ys) * 10) / 10 - 0.1), yHi = Math.ceil(Math.max(...ys) * 10) / 10 + 0.1;
+  const X = (v) => P.l + (v / xMax) * (W - P.l - P.r), Y = (v) => P.t + (1 - (v - yLo) / (yHi - yLo || 1)) * (H - P.t - P.b);
+  const path = (pts) => pts.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+  const curE = ema(cur), prevE = ema(prev);
+  let g = "";
+  for (const t of niceTicks(yLo, yHi)) g += `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${P.l - 8}" y="${Y(t) + 4}" text-anchor="end" fill="var(--muted)" font-size="11">${t.toFixed(1)}</text>`;
+  for (const t of niceTicks(0, xMax, 5)) g += `<text x="${X(t)}" y="${H - 8}" text-anchor="middle" fill="var(--muted)" font-size="11">${nf.format(t)}</text>`;
+  g += `<line x1="${P.l}" x2="${W - P.r}" y1="${H - P.b}" y2="${H - P.b}" stroke="var(--line)"/>`;
+  if (totalUpd && cur.length) g += `<line x1="${X(totalUpd)}" x2="${X(totalUpd)}" y1="${P.t}" y2="${H - P.b}" stroke="var(--line)" stroke-dasharray="3 3"/><text x="${X(totalUpd) - 4}" y="${P.t + 10}" text-anchor="end" fill="var(--muted)" font-size="11">epoch end</text>`;
+  if (prev.length) { const e = prevE.at(-1); g += `<path d="${path(prevE)}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4"/>
+      <text x="${X(e[0]) + 6}" y="${Y(e[1]) + 4}" fill="var(--text-2)" font-size="11">Previous ${e[1].toFixed(2)}</text>`; }
+  if (cur.length) { const e = curE.at(-1); g += `<path d="${path(cur)}" fill="none" stroke="var(--series-1)" stroke-opacity=".28" stroke-width="1"/>
+      <path d="${path(curE)}" fill="none" stroke="var(--series-1)" stroke-width="2"/>
+      <circle cx="${X(e[0])}" cy="${Y(e[1])}" r="4" fill="var(--series-1)" stroke="var(--surface)" stroke-width="2"/>
+      <text x="${X(e[0]) + 8}" y="${Y(e[1]) + 4}" fill="var(--text)" font-size="11">This run ${e[1].toFixed(2)}</text>`; }
+  else g += `<text x="${(P.l + W - P.r) / 2}" y="${P.t + 24}" text-anchor="middle" fill="var(--muted)" font-size="12">This run's curve starts with stage 4 (Train)</text>`;
+  g += `<g id="lx" style="display:none"><line y1="${P.t}" y2="${H - P.b}" stroke="var(--text-2)" stroke-width="1"/><circle r="4" fill="var(--series-1)" stroke="var(--surface)" stroke-width="2"/></g>
+       <rect x="${P.l}" y="${P.t}" width="${W - P.l - P.r}" height="${H - P.t - P.b}" fill="transparent" id="lhit"/>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Training loss per optimizer update. ${cur.length ? `This run at update ${cur.at(-1)[0]}, smoothed loss ${curE.at(-1)[1].toFixed(2)}.` : "This run has not started."} Previous run ended at ${prev.length ? prevE.at(-1)[1].toFixed(2) : "n/a"}.">${g}</svg><div class="tip" id="ltip"></div>`;
+  const hit = $("lhit"), cross = $("lx"), tip = $("ltip"), svg = el.querySelector("svg");
+  const series = cur.length ? [cur, curE, "This run"] : [prev, prevE, "Previous run"];
+  hit.addEventListener("pointermove", (ev) => {
+    const r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) * (W / r.width);
+    const step = ((x - P.l) / (W - P.l - P.r)) * xMax; const [raw, sm, name] = series;
+    let i = 0, best = Infinity; raw.forEach((p, k) => { const dd = Math.abs(p[0] - step); if (dd < best) { best = dd; i = k; } });
+    const px = X(raw[i][0]), py = Y(sm[i][1]);
+    cross.style.display = ""; cross.querySelector("line").setAttribute("x1", px); cross.querySelector("line").setAttribute("x2", px);
+    cross.querySelector("circle").setAttribute("cx", px); cross.querySelector("circle").setAttribute("cy", py);
+    tip.innerHTML = `<b>${name}</b> · update ${nf.format(raw[i][0])}<br>Loss ${raw[i][1].toFixed(3)} · smoothed ${sm[i][1].toFixed(3)}`;
+    tip.style.left = Math.min(px * r.width / W + 12, r.width - 190) + "px"; tip.style.top = (py * r.width / W - 10) + "px"; tip.classList.add("on");
+  });
+  hit.addEventListener("pointerleave", () => { cross.style.display = "none"; tip.classList.remove("on"); });
+}
+
+function cerChart(d) {
+  const el = $("cerChart"), W = sizes.cerChart || 400, rows = d.checkpoints.filter((c) => c.cer != null);
+  if (!rows.length) { el.innerHTML = '<div class="empty">No checkpoint evaluated yet.</div>'; return; }
+  const BH = 18, GAP = 26, P = { l: 8, r: 56, t: 8, b: 26 }, H = P.t + rows.length * (BH + GAP) + P.b;
+  const xMax = Math.max(0.25, ...rows.map((r) => r.cer)) * 1.1, X = (v) => P.l + (v / xMax) * (W - P.l - P.r);
+  let g = "";
+  for (const t of niceTicks(0, xMax, 4)) g += `<line x1="${X(t)}" x2="${X(t)}" y1="${P.t}" y2="${H - P.b}" stroke="var(--grid)"/><text x="${X(t)}" y="${H - 8}" text-anchor="middle" fill="var(--muted)" font-size="11">${t.toFixed(2)}</text>`;
+  rows.forEach((r, i) => {
+    const y = P.t + i * (BH + GAP) + 14, isBest = r.name === d.best, w = Math.max(4, X(r.cer) - P.l);
+    g += `<text x="${P.l}" y="${y - 4}" fill="var(--text-2)" font-size="11">${esc(label(r))}${isBest ? " · Best" : ""}</text>
+      <g class="bar" data-i="${i}"><rect x="${P.l}" y="${y}" width="${w}" height="${BH}" rx="4" fill="var(--series-1)" fill-opacity="${isBest ? 1 : .55}"/>
+      <rect x="0" y="${y - 16}" width="${W}" height="${BH + 20}" fill="transparent"/></g>
+      <text x="${P.l + w + 6}" y="${y + 13}" fill="var(--text)" font-size="12">${nf3.format(r.cer)}</text>`;
+  });
+  g += `<line x1="${X(.2)}" x2="${X(.2)}" y1="${P.t}" y2="${H - P.b}" stroke="var(--warning)" stroke-dasharray="4 3"/><text x="${X(.2) + 4}" y="${H - P.b - 4}" fill="var(--text-2)" font-size="11">limit</text>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Character error rate for ${rows.length} evaluated checkpoints, best ${d.best}">${g}</svg><div class="tip" id="ctip"></div>`;
+  const tip = $("ctip"), svg = el.querySelector("svg");
+  el.querySelectorAll(".bar").forEach((b) => {
+    b.addEventListener("pointermove", (ev) => { const r = rows[+b.dataset.i], box = svg.getBoundingClientRect();
+      tip.innerHTML = `<b>${esc(label(r))}</b><br>CER ${nf3.format(r.cer)} · SNR ${r.snr} dB · floor ${r.floor} dB`;
+      tip.style.left = Math.min(ev.clientX - box.left + 12, box.width - 220) + "px"; tip.style.top = (ev.clientY - box.top - 40) + "px"; tip.classList.add("on"); });
+    b.addEventListener("pointerleave", () => tip.classList.remove("on"));
+  });
+}
+
+function label(c) { const m = c.name.match(/upd(\d+)_(\d+)(f?)/), m2 = c.name.match(/upd(\d+)\./);
+  if (c.name.includes("_final")) return "Run 1 final";
+  if (m) return `${c.stage || "Run " + tf.format(new Date(+m[1] * 1000))} · ${m[3] ? "final" : "update " + (+m[2])}`;
+  if (m2) return `Run 1 · update ${m2[1]}`; return c.name; }
+
+function drawCharts(d) { lossChart(d); cerChart(d); }
+
+/* ---------- page ---------- */
+function render(d) {
+  last = d;
+  // overall: weight each stage by its expected time
+  const w = d.stages.map((s) => s.state === "done" ? 1 : Math.max(1, s.total * s.rate));
+  const p = d.stages.map((s) => s.state === "done" ? 1 : Math.min(1, s.done / (s.total || 1)));
+  const tot = w.reduce((a, b) => a + b, 0), doneW = w.reduce((a, v, i) => a + v * p[i], 0);
+  const finished = d.stages.every((s) => s.state === "done"), pct = finished ? 100 : Math.floor((doneW / tot) * 100);
+  $("overall").innerHTML = d.stages.map((s, i) => `<span data-s="${s.state}" style="flex:${w[i] / tot}" title="${esc(s.name)}"><i style="width:${p[i] * 100}%"></i></span>`).join("");
+  $("overall").setAttribute("aria-valuenow", pct); $("pct").textContent = pct + "%";
+  $("eta").textContent = finished ? "Done" : dur(d.eta);
+  $("finish").textContent = finished ? "Every stage finished." : `Finishes around ${tf.format(new Date((d.now + d.eta) * 1000))} · estimate updates as each stage runs`;
+
+  $("stages").innerHTML = d.stages.map((s, i) => `<div class="stage" data-s="${s.state}">
+      <div class="name">${ICON[s.state]}<span>${i + 1}. ${esc(s.name)}</span></div>
+      <div class="count">${s.total > 1 ? `${nf.format(s.done)}<span class="muted"> / ${nf.format(s.total)}</span>` : STATE_LABEL[s.state]}</div>
+      <div class="bar"><i style="width:${(s.state === "done" ? 1 : s.done / (s.total || 1)) * 100}%"></i></div>
+      <div class="meta">${s.state === "done" ? "Done" : s.state === "running" ? `${dur(s.eta)} left` + (s.total > 1 && s.rate ? ` · ${s.rate.toFixed(1)} s/${s.unit.replace(/s$/, "")}` : "") : `Waiting · ~${dur(s.eta)}`}</div>
+      <div class="meta" title="${esc(s.detail)}">${esc(s.detail)}</div></div>`).join("");
+
+  const dd = d.data, tr = d.stages[3];
+  $("k-seen").textContent = `${nf.format(dd.seen)}`;
+  $("k-seen-m").textContent = `of ${nf.format(dd.mix_items)} samples · ${nf.format(Math.max(0, dd.mix_items - dd.seen))} left`;
+  $("k-seen-bar").style.width = (dd.seen / dd.mix_items * 100) + "%";
+  if (d.loss.length) { const e = ema(d.loss).at(-1)[1], first = ema(d.loss.slice(0, 20)).at(-1)[1];
+    $("k-loss").textContent = e.toFixed(3); $("k-loss-m").textContent = `update ${nf.format(tr.done)} · ${e <= first ? "down" : "up"} ${Math.abs(e - first).toFixed(2)} since start`; }
+  else if (d.loss_prev.length) { $("k-loss").textContent = "—"; $("k-loss-m").textContent = `Previous run ended at ${ema(d.loss_prev).at(-1)[1].toFixed(3)}`; }
+  const best = d.checkpoints.find((c) => c.name === d.best);
+  $("k-cer").textContent = best ? nf3.format(best.cer) : "—";
+  $("k-cer-m").textContent = best ? `${label(best)} · ${Math.round((1 - best.cer) * 100)}% characters right` : "No eval yet";
+  if (d.gpu) { $("k-gpu").textContent = `${Math.round(d.gpu.util)}%`; $("k-gpu-bar").style.width = d.gpu.util + "%";
+    $("k-gpu-m").textContent = `${nf.format(Math.round(d.gpu.mem))} / ${nf.format(d.gpu.mem_total)} MB · ${Math.round(d.gpu.temp)} °C${d.gpu.power ? ` · ${Math.round(d.gpu.power)} W` : ""}`; }
+  else $("k-gpu-m").textContent = "nvidia-smi unavailable";
+
+  $("ckRows").innerHTML = d.checkpoints.slice().reverse().map((c) => `<tr>
+      <td><div class="ck" title="${esc(c.name)}" translate="no">${esc(c.name)}</div><div class="muted" style="font-size:.76rem">${esc(label(c))}</div></td>
+      <td>${dtf.format(new Date(c.mtime * 1000))}</td><td class="r">${c.gb.toFixed(2)} GB</td>
+      <td class="r">${c.cer == null ? "—" : nf3.format(c.cer)}</td><td class="r">${c.snr ?? "—"}</td><td class="r">${c.floor ?? "—"}</td><td class="r">${c.clone_sim == null ? "—" : c.clone_sim.toFixed(3) + (c.clone_collapse ? ` <span class="tag warn">${c.clone_collapse} pulled</span>` : "")}</td>
+      <td>${c.name === d.best ? '<span class="tag best">' + ICON.done + 'Best</span>' : c.cer == null ? '<span class="tag">Not evaluated</span>' : c.cer < .2 && !c.capped ? '<span class="tag">Pass</span>' : '<span class="tag warn">Fail</span>'}</td></tr>`).join("");
+  $("ck-sub").textContent = `${d.checkpoints.length} on disk`;
+
+  if (d.title) $("stageTitle").textContent = d.title;
+  const COLORS = ["var(--series-1)", "var(--series-2)", "var(--series-3)"];
+  const parts = dd.parts ? dd.parts.map((p, i) => [p[0], p[1], COLORS[i], p[2]]) : [["Odia (random subset)", dd.odia_used, "var(--series-1)", `of ${nf.format(dd.odia)} Odia clips`],
+                 ["English clips ×3", dd.english * 3, "var(--series-2)", `${nf.format(dd.english)} / 420 generated`],
+                 ["Odia + English mixes ×3", dd.mixed * 3, "var(--series-3)", `${nf.format(dd.mixed)} / 400 built`]];
+  const sum = parts.reduce((a, p) => a + p[1], 0) || 1;
+  $("stack").innerHTML = parts.map((p) => `<i style="flex:${p[1] / sum};background:${p[2]}" title="${p[0]}"></i>`).join("");
+  $("mixRows").innerHTML = parts.map((p) => `<tr><td><span class="legend"><span><i class="sw box" style="background:${p[2]}"></i>${p[0]}</span></span><div class="muted" style="font-size:.76rem">${p[3]}</div></td><td class="r num">${nf.format(p[1])}</td><td class="r muted num">${Math.round(p[1] / sum * 100)}%</td></tr>`).join("");
+  $("mix-total").textContent = `${nf.format(dd.mix_items)} samples / epoch`;
+
+  const rows = best?.rows || [];
+  $("txRows").innerHTML = rows.length ? rows.map((r, i) => `<tr><td class="odia">${esc(d.eval_texts[i] || "")}</td><td class="odia">${esc(r.hyp)}</td><td class="r">${nf3.format(r.cer)}</td><td class="r">${r.sec} s</td></tr>`).join("")
+    : '<tr><td colspan="4" class="muted">No transcripts yet.</td></tr>';
+  $("tx-sub").textContent = best ? `${label(best)} · transcribed by the speech recognizer` : "";
+
+  $("logFile").textContent = d.log.file; $("log").textContent = d.log.lines.join("\n") || "(empty)";
+  drawCharts(d);
+
+  // live state: data fresh + pipeline process alive
+  const s = finished ? "finished" : d.pipeline_alive ? "live" : "stalled";
+  $("live").dataset.s = s;
+  $("liveText").textContent = { finished: "Finished", live: "Live · updates every 5 s", stalled: "Pipeline not running · rerun run_mix.sh" }[s];
+}
+
+async function poll() {
+  try {
+    const r = await fetch("/api/status", { cache: "no-store" }); const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    lastOk = Date.now(); render(d);
+  } catch (e) {
+    $("live").dataset.s = "offline";
+    $("liveText").textContent = lastOk ? `Lost connection ${dur((Date.now() - lastOk) / 1000)} ago · is dashboard.py running?` : "Can't reach dashboard.py · start it with: python dashboard.py";
+  }
+  setTimeout(poll, 5000);
+}
+poll();
+</script>
+</body>
+</html>
