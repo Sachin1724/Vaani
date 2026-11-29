@@ -1,0 +1,102 @@
+{
+  "01.wav": {
+    "text": "ଗୋଟେ ପେପରୋନି ପିଜା",
+    "note": "order, one item",
+    "seconds": 4.03
+  },
+  "02.wav": {
+    "text": "ଦୁଇଟା ଚିକେନ ବିରିୟାନୀ ଆଉ ଗୋଟେ ଡାଏଟ୍ କୋକ୍",
+    "note": "order, several items",
+    "seconds": 4.13
+  },
+  "03.wav": {
+    "text": "ଏକ ମସାଲା ଦୋସା ଆଉ ଦୁଇଟା ଫ୍ରେଞ୍ଚ ଫ୍ରାଇ",
+    "note": "order, several items",
+    "seconds": 5.04
+  },
+  "04.wav": {
+    "text": "ପେପରୋନି ପିଜା ବଡ଼ କରିଦିଅ",
+    "note": "edit: change size",
+    "seconds": 2.89
+  },
+  "05.wav": {
+    "text": "ବିରିୟାନୀ କାଟିଦିଅ",
+    "note": "edit: remove",
+    "seconds": 2.0
+  },
+  "06.wav": {
+    "text": "ଆଉ ପାଞ୍ଚଟା ଡାଏଟ୍ କୋକ୍ ଯୋଡ଼ିଦିଅ",
+    "note": "edit: add",
+    "seconds": 2.96
+  },
+  "07.wav": {
+    "text": "ଏତିକି",
+    "note": "confirm the order",
+    "seconds": 1.2
+  },
+  "08.wav": {
+    "text": "ହଁ",
+    "note": "yes",
+    "seconds": 1.43
+  },
+  "09.wav": {
+    "text": "ନା",
+    "note": "no",
+    "seconds": 1.66
+  },
+  "10.wav": {
+    "text": "ସ୍ମିତା",
+    "note": "a name",
+    "seconds": 1.3
+  },
+  "11.wav": {
+    "text": "ବି ପି ୟୁ ଟି ମହାନଦୀ ହଲ ଅଫ ରେସିଡେନ୍ସ",
+    "note": "an address",
+    "seconds": 3.61
+  },
+  "12.wav": {
+    "text": "ସାତ ଦୁଇ ଚାରି ଚାରି",
+    "note": "OTP digits, spoken as Odia words",
+    "seconds": 2.0
+  },
+  "13.wav": {
+    "text": "ଏକ ଦୁଇ ତିନି ଚାରି",
+    "note": "OTP digits, spoken as Odia words",
+    "seconds": 2.21
+  },
+  "14.wav": {
+    "text": "ଗୋଟେ ଭେଜ୍ ବିରିୟାନୀ ଏବଂ",
+    "note": "unfinished on purpose: stop on 'ଏବଂ' (and), then press ENTER",
+    "seconds": 2.0
+  },
+  "15.wav": {
+    "text": "Please speak in English. I want one chicken burger",
+    "note": "English",
+    "seconds": 2.83
+  },
+  "16.wav": {
+    "text": "Two diet coke please",
+    "note": "English",
+    "seconds": 1.79
+  },
+  "17.wav": {
+    "text": "ହଁ ଆଜ୍ଞା ଠିକ୍ ଅଛି",
+    "note": "yes, longer",
+    "seconds": 1.72
+  },
+  "18.wav": {
+    "text": "ମୋର ନାମ ସ୍ମିତା",
+    "note": "a name inside a sentence",
+    "seconds": 1.9
+  },
+  "19.wav": {
+    "text": "ଗୋଟେ ପିଜା ଏବଂ ଗୋଟେ ବର୍ଗର",
+    "note": "two items with 'and'",
+    "seconds": 2.24
+  },
+  "20.wav": {
+    "text": "(two people at once) ଗୋଟେ ପିଜା / one burger",
+    "note": "OVERLAP: you and another person talk at the same time",
+    "seconds": 2.24
+  }
+}
