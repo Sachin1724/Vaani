@@ -1256,86 +1256,165 @@ class MainWindow(QMainWindow):
     # -- vocabulary ---------------------------------------------------------
 
     def _create_dictionary_tab(self) -> QWidget:
-        root, body, _ = self._page("Vocabulary & Snippets",
-                                   "Add names, custom terms, and shortcuts like \"my address\" that expand automatically.", scroll=False)
+        self._vocab_add_btn = _btn("Add new", "primary", slot=lambda: self._show_vocab_form(True))
+        root, body, _ = self._page("Vocabulary", "Names, terms and snippets Vaani writes your way.", scroll=True,
+                                   actions=[self._vocab_add_btn])
 
-        form = Group()
-        self.dict_category = self._combo([
-            ("Word or phrase", "general"),
-            ("Snippet (expands after formatting)", "snippet"),
-        ], "general", width=260)
+        # the banner: what this page is for, once; its x hides it for good
+        if not self.config.get("vocab_banner_dismissed"):
+            banner = QFrame(self)
+            banner.setObjectName("Banner")
+            bv = QVBoxLayout(banner)
+            bv.setContentsMargins(26, 22, 18, 22)
+            bv.setSpacing(8)
+            top = QHBoxLayout()
+            top.addWidget(_label("Vaani spells it your way.", "BannerTitle"))
+            top.addStretch()
+            close = QPushButton("\u2715", banner)
+            close.setObjectName("BannerClose")
+            close.setCursor(Qt.CursorShape.PointingHandCursor)
+            close.setToolTip("Hide this")
+            top.addWidget(close, 0, Qt.AlignmentFlag.AlignTop)
+            bv.addLayout(top)
+            bv.addWidget(_label("Fix a word once, or add it here, and names, places and your own terms come out right in "
+                                "every dictation. Snippets turn a short phrase into a whole line.", "BannerText", wrap=True))
+
+            def dismiss():
+                self.config["vocab_banner_dismissed"] = True
+                save_config(self.config)
+                banner.hide()
+            close.clicked.connect(dismiss)
+            body.addWidget(banner)
+
+        # the add form, opened by Add new
+        self.vocab_form = QFrame(self)
+        self.vocab_form.setObjectName("Card")
+        fv = QVBoxLayout(self.vocab_form)
+        fv.setContentsMargins(20, 18, 20, 18)
+        fv.setSpacing(12)
+        fv.addWidget(_label("New entry", "CardTitle"))
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(12)
+        grid.setVerticalSpacing(10)
+        self.dict_category = self._combo([("Word or phrase", "general"), ("Snippet", "snippet")], "general", width=200)
         self.dict_phrase = QLineEdit(self)
-        self.dict_phrase.setPlaceholderText("e.g. pi torch  or  my address")
+        self.dict_phrase.setPlaceholderText("When I say  (e.g. pi torch, my address)")
         self.dict_replace = QLineEdit(self)
-        self.dict_replace.setPlaceholderText("e.g. PyTorch  or  12 MG Road, Bhubaneswar")
-        for e in (self.dict_phrase, self.dict_replace):
-            e.setMinimumWidth(240)
+        self.dict_replace.setPlaceholderText("Write  (e.g. PyTorch, 12 MG Road, Bhubaneswar)")
         self.dict_case = Switch("", self)
-        form.add("Type", self.dict_category)
-        form.add("When I say", self.dict_phrase)
-        form.add("Write", self.dict_replace)
-        form.add("Match case", self.dict_case)
-        body.addWidget(form)
-        add_row = QHBoxLayout()
-        add_row.addStretch()
-        add_row.addWidget(_btn("Add Entry", "primary", slot=self._add_dictionary_word))
-        body.addSpacing(8)
-        body.addLayout(add_row)
-        body.addSpacing(16)
+        grid.addWidget(self.dict_category, 0, 0)
+        grid.addWidget(self.dict_phrase, 0, 1)
+        grid.addWidget(self.dict_replace, 0, 2)
+        grid.setColumnStretch(1, 1)
+        grid.setColumnStretch(2, 1)
+        fv.addLayout(grid)
+        frow = QHBoxLayout()
+        frow.addWidget(self.dict_case)
+        frow.addWidget(_label("Match case", "RowSub"))
+        frow.addStretch()
+        frow.addWidget(_btn("Cancel", small=True, slot=lambda: self._show_vocab_form(False)))
+        frow.addWidget(_btn("Add", "primary", True, slot=self._add_dictionary_word))
+        fv.addLayout(frow)
+        self.dict_replace.returnPressed.connect(self._add_dictionary_word)
+        self.vocab_form.hide()
+        body.addWidget(self.vocab_form)
 
-        self.dict_table = QTableWidget(0, 5, self)
-        self.dict_table.setHorizontalHeaderLabels(["ID", "Type", "When I say", "Write", "Match case"])
-        hh = self.dict_table.horizontalHeader()
-        hh.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
-        hh.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
-        hh.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
-        hh.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
-        hh.setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)
-        _style_table(self.dict_table)
-        self.dict_table.hideColumn(0)  # id stays in the table for delete
-        self.dict_empty = _label("No words or snippets yet.\nAdd one above and it applies to your next dictation.", "Empty")
-        self.dict_empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        body.addWidget(_panel(self.dict_table, self.dict_empty), 1)
-        body.addSpacing(12)
-        del_row = QHBoxLayout()
-        del_row.addStretch()
-        del_row.addWidget(_btn("Delete Selected", "danger", small=True, slot=self._delete_dictionary_word))
-        body.addLayout(del_row)
+        # tabs and search, then the list
+        bar = QHBoxLayout()
+        self.vocab_tabs = motion.Segmented([("All", "all"), ("Words", "general"), ("Snippets", "snippet"),
+                                            ("Learned", "learned")], "all", lambda _k: self.refresh_dictionary(), self)
+        bar.addWidget(self.vocab_tabs)
+        bar.addStretch()
+        self.vocab_search = QLineEdit(self)
+        self.vocab_search.setPlaceholderText("Search")
+        self.vocab_search.setClearButtonEnabled(True)
+        self.vocab_search.setFixedWidth(220)
+        self.vocab_search.textChanged.connect(lambda _t: self.refresh_dictionary())
+        bar.addWidget(self.vocab_search)
+        body.addLayout(bar)
+        self.vocab_list = QVBoxLayout()
+        self.vocab_list.setSpacing(0)
+        body.addLayout(self.vocab_list)
         return root
 
+    def _show_vocab_form(self, show: bool):
+        self.vocab_form.setVisible(show)
+        self._vocab_add_btn.setVisible(not show)
+        if show:
+            motion.fade_in(self.vocab_form, 200)
+            self.dict_phrase.setFocus()
+
     def refresh_dictionary(self):
-        rows = self.db.get_dictionary()
-        self.dict_table.setRowCount(len(rows))
-        self.dict_table.setVisible(bool(rows))
-        self.dict_empty.setVisible(not rows)
+        if not hasattr(self, "vocab_list"):
+            return
+        while self.vocab_list.count():
+            w = self.vocab_list.takeAt(0).widget()
+            if w:
+                w.hide()
+                w.deleteLater()
+        tab = self.vocab_tabs.value if hasattr(self, "vocab_tabs") else "all"
+        q = self.vocab_search.text().strip().lower() if hasattr(self, "vocab_search") else ""
+        rows = [r for r in self.db.get_dictionary()
+                if (tab == "all" or (r.get("category") or "general") == tab)
+                and (not q or q in r["phrase_match"].lower() or q in r["replace_with"].lower())]
+        if not rows:
+            self.vocab_list.addWidget(self._empty_state(
+                "Nothing here yet" if not q else "No matches",
+                "Add a word with Add new, or fix one after you dictate it and Vaani learns it." if not q else "Try other words."))
+            return
+        panel = QFrame()
+        panel.setObjectName("Card")
+        pv = QVBoxLayout(panel)
+        pv.setContentsMargins(0, 0, 0, 0)
+        pv.setSpacing(0)
         labels = {"snippet": "Snippet", "learned": "Learned"}
-        for idx, row in enumerate(rows):
-            cat = labels.get(row.get("category", "general"), "Word")
-            self.dict_table.setItem(idx, 0, QTableWidgetItem(str(row["id"])))
-            self.dict_table.setItem(idx, 1, QTableWidgetItem(cat))
-            self.dict_table.setItem(idx, 2, QTableWidgetItem(row["phrase_match"]))
-            self.dict_table.setItem(idx, 3, QTableWidgetItem(row["replace_with"]))
-            self.dict_table.setItem(idx, 4, QTableWidgetItem("Yes" if row["case_sensitive"] else "No"))
+        for i, r in enumerate(rows):
+            if i:
+                sep = QFrame()
+                sep.setObjectName("Sep")
+                pv.addWidget(sep)
+            row = QWidget()
+            h = QHBoxLayout(row)
+            h.setContentsMargins(18, 12, 12, 12)
+            h.setSpacing(12)
+            said = r["phrase_match"]
+            text = said if said == r["replace_with"] else f"{said}  \u2192  {r['replace_with']}"
+            t = _label(text, "CardText", wrap=True)
+            h.addWidget(t, 1)
+            cat = labels.get(r.get("category") or "general")
+            if cat:
+                h.addWidget(_badge(cat, "accent" if cat == "Snippet" else ""))
+            if r["case_sensitive"]:
+                h.addWidget(_badge("Aa"))
+            rm = QPushButton("\u2715")
+            rm.setObjectName("RowRemove")
+            rm.setToolTip(f"Remove {said}")
+            rm.setCursor(Qt.CursorShape.PointingHandCursor)
+            rm.clicked.connect(lambda _=False, rid=r["id"], n=said: self._delete_dictionary_word(rid, n))
+            h.addWidget(rm)
+            motion.RowHover(row, lambda: COLORS["tint"])
+            pv.addWidget(row)
+        self.vocab_list.addWidget(panel)
 
     def _add_dictionary_word(self):
         phrase = self.dict_phrase.text().strip()
         replace = self.dict_replace.text().strip()
-        case_sens = self.dict_case.isChecked()
-        category = self.dict_category.currentData() if hasattr(self, "dict_category") else "general"
         if not phrase or not replace:
-            QMessageBox.warning(self, "Missing Fields", "Please enter both spoken phrase and replacement.")
+            self.toast.show_text("Write what you say and what Vaani should write")
+            (self.dict_phrase if not phrase else self.dict_replace).setFocus()
             return
-        self.db.add_dictionary_entry(phrase, replace, case_sens, category=category or "general")
+        category = self.dict_category.currentData() or "general"
+        self.db.add_dictionary_entry(phrase, replace, self.dict_case.isChecked(), category=category)
         self.dict_phrase.clear()
         self.dict_replace.clear()
+        self._show_vocab_form(False)
         self.refresh_dictionary()
+        self.toast.show_text(f"Added {phrase}")
 
-    def _delete_dictionary_word(self):
-        row = self.dict_table.currentRow()
-        if row >= 0:
-            entry_id = int(self.dict_table.item(row, 0).text())
-            self.db.delete_dictionary_entry(entry_id)
-            self.refresh_dictionary()
+    def _delete_dictionary_word(self, entry_id: int, name: str = ""):
+        self.db.delete_dictionary_entry(entry_id)
+        self.refresh_dictionary()
+        self.toast.show_text(f"Removed {name}" if name else "Removed")
 
     # -- model library ------------------------------------------------------
 
