@@ -104,7 +104,7 @@ except Exception:
         try:
             from __init__ import __version__
         except Exception:
-            __version__ = "1.8.2"
+            __version__ = "1.8.3"
 
 _BOOT_T0 = time.perf_counter()
 
