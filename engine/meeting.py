@@ -648,7 +648,8 @@ def format_meeting_notes(transcript: str, app_name: str = "Meeting", llm=None) -
     return f"# {app_name} notes\n\n{notes}\n\n## Transcript\n\n{transcript}\n"
 
 
-def render_meeting_html(markdown_notes: str, app_name: str = "Meeting") -> str:
+def render_meeting_html(markdown_notes: str, app_name: str = "Meeting", palette: Optional[dict] = None,
+                        show_title: bool = True) -> str:
     """
     Renders structured meeting notes into a rich, beautiful Apple-grade dark UI document.
     Differentiates speakers with high-contrast color badges, avatar tags, and dedicated speech cards.
@@ -701,14 +702,15 @@ def render_meeting_html(markdown_notes: str, app_name: str = "Meeting") -> str:
     transcript_raw = "\n".join(transcript_lines).strip()
 
     # Qt rich text has no flexbox or grid, so this is plain headings, paragraphs and lists in the dashboard's own greys.
-    muted = "#8e8e93"
+    pal = {"bg": "#1c1c1e", "text": "#f5f5f7", "muted": "#8e8e93", "accent": "#0a84ff", **(palette or {})}
+    muted, accent = pal["muted"], pal["accent"]  # the dashboard passes its theme, so the note matches the page around it
 
     def section(title: str, body: str) -> str:
         return f'<p style="margin:22px 0 6px 0;"><span style="font-size:12px;font-weight:600;color:{muted};">{title}</span></p>{body}'
 
     empty = f'<p style="color:{muted};margin:0;">None recorded</p>'
     decisions_html = ("<ul style='margin:0 0 0 18px;padding:0;'>" + "".join(f"<li style='margin:0 0 4px 0;'>{esc(d)}</li>" for d in decisions_list) + "</ul>") if decisions_list else empty
-    actions_html = "".join(f"<p style='margin:0 0 6px 0;'><span style='color:#0a84ff;'>&#9744;</span>&nbsp; {esc(x)}</p>" for x in actions_list) or empty
+    actions_html = "".join(f"<p style='margin:0 0 6px 0;'><span style='color:{accent};'>&#9744;</span>&nbsp; {esc(x)}</p>" for x in actions_list) or empty
 
     # Transcript: a heading line per speaker turn, then one paragraph per utterance
     pattern_turn = re.compile(r"###\s+([^·\n]+)\s*·\s*(\[[^\]]+\])")
@@ -740,9 +742,9 @@ def render_meeting_html(markdown_notes: str, app_name: str = "Meeting") -> str:
 
     return (
         '<html><head><meta charset="utf-8"></head>'
-        '<body style="background:#1c1c1e;color:#f5f5f7;font-family:Inter,Segoe UI,sans-serif;font-size:13px;'
-        'line-height:150%;margin:0;padding:6px 12px;">'
-        f'<h1 style="font-size:20px;font-weight:600;margin:6px 0 0 0;">{esc(app_name)} notes</h1>'
+        '<body style="background:' + pal["bg"] + ';color:' + pal["text"] + ';font-family:Inter,Nirmala UI,Segoe UI,sans-serif;font-size:14px;'
+        'line-height:160%;margin:0;padding:6px 12px;">'
+        + (f'<h1 style="font-size:20px;font-weight:600;margin:6px 0 0 0;">{esc(app_name)} notes</h1>' if show_title else "")
         + section("Summary", f"<p style='margin:0;'>{esc(summary_text) or 'Nothing was transcribed.'}</p>")
         + section("Decisions", decisions_html)
         + section("Action items", actions_html)

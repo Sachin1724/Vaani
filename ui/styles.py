@@ -77,6 +77,11 @@ QPushButton#BannerClose {{ background: transparent; color: {primary_text}; borde
 QPushButton#BannerClose:hover {{ background: rgba(255, 255, 255, 0.14); }}
 QPushButton#RowRemove {{ background: transparent; color: {text_muted}; border: none; height: 26px; padding: 0 8px; border-radius: 13px; }}
 QPushButton#RowRemove:hover {{ background: rgba(239, 68, 68, 0.14); color: {danger}; }}
+QLineEdit#NoteTitle {{ background: transparent; border: 1px solid transparent; font-family: {display}; font-size: 22px; font-weight: 600; height: 40px; padding: 0 6px; margin-left: -6px; }}
+QLineEdit#NoteTitle:hover {{ border: 1px solid {border_glass}; }}
+QLineEdit#NoteTitle:focus {{ border: 1px solid {accent_ring}; background: {bg_control}; }}
+QListWidget#NoteList {{ background: {bg_card}; border: 1px solid {border_glass}; border-radius: 16px; padding: 8px; }}
+QListWidget#NoteList::item {{ padding: 10px 10px; border-radius: 10px; }}
 QLabel#EmptyTitle {{ font-family: {display}; font-size: 18px; font-weight: 600; }}
 QWidget#Toast {{ background: {primary}; border-radius: 18px; }}
 QLabel#ToastText {{ color: {primary_text}; font-size: 13px; font-weight: 500; }}

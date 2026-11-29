@@ -10,6 +10,7 @@ from PyQt6.QtGui import QFont, QIcon, QColor, QPixmap, QDesktopServices, QPainte
 import pyperclip  # type: ignore[import]
 import importlib.util
 import json
+from datetime import datetime
 import os
 import re
 import threading
@@ -832,6 +833,8 @@ class MainWindow(QMainWindow):
             motion.page_enter(self.stack.currentWidget())
             if i in (5, 8):
                 self.refresh_stats(animate=True)
+            if i == 1:
+                self.refresh_meetings(keep=True)
 
     def showEvent(self, e):
         first = not getattr(self, "_shown_once", False)
@@ -1126,66 +1129,199 @@ class MainWindow(QMainWindow):
 
     def _create_meetings_tab(self) -> QWidget:
         root, body, _ = self._page("Meeting Notes", "Captions and notes from calls and anything your speakers play.", scroll=False)
+        self._meeting_id, self._show_short = None, False
 
-        bar = QHBoxLayout()
-        bar.setSpacing(8)
-        self._meeting_btns = []  # need a note to act on; enabled in refresh_meetings
-        for label, slot in [("Rename Speaker", self._rename_speaker), ("Copy Markdown", self._copy_meeting),
-                            ("Export .md", self._export_meeting), ("Refresh", self.refresh_meetings)]:
-            b = _btn(label, small=True, slot=slot)
-            bar.addWidget(b)
-            if label != "Refresh":
-                self._meeting_btns.append(b)
-        bar.addStretch(1)
-        self._meeting_btns.append(_btn("Delete", "danger", small=True, slot=self._delete_meeting))
-        bar.addWidget(self._meeting_btns[-1])
-        body.addLayout(bar)
-        body.addSpacing(12)
-
-        split = QSplitter(Qt.Orientation.Horizontal, self)
-        split.setChildrenCollapsible(False)
+        row = QHBoxLayout()
+        row.setSpacing(16)
+        # left: search, then the notes by day
+        left = QVBoxLayout()
+        left.setSpacing(10)
+        self.meeting_search = QLineEdit(self)
+        self.meeting_search.setPlaceholderText("Search notes")
+        self.meeting_search.setClearButtonEnabled(True)
+        self.meeting_search.textChanged.connect(lambda _t: self.refresh_meetings(keep=True))
+        left.addWidget(self.meeting_search)
         self.meeting_list = QListWidget(self)
-        self.meeting_list.setMinimumWidth(190)
-        self.meeting_list.currentItemChanged.connect(self._show_meeting)
+        self.meeting_list.setObjectName("NoteList")
+        self.meeting_list.setFixedWidth(320)
+        self.meeting_list.currentItemChanged.connect(self._on_note_picked)
+        QShortcut(QKeySequence(Qt.Key.Key_Delete), self.meeting_list, activated=self._delete_meeting)
+        left.addWidget(self.meeting_list, 1)
+        row.addLayout(left)
+
+        # right: the open note, its title (click to rename), what it is, its actions, then the document
+        self.meeting_doc = QFrame(self)
+        self.meeting_doc.setObjectName("Card")
+        dv = QVBoxLayout(self.meeting_doc)
+        dv.setContentsMargins(22, 18, 18, 8)
+        dv.setSpacing(4)
+        head = QHBoxLayout()
+        head.setSpacing(8)
+        self.meeting_title = QLineEdit(self)
+        self.meeting_title.setObjectName("NoteTitle")
+        self.meeting_title.setToolTip("Click to rename")
+        self.meeting_title.editingFinished.connect(self._rename_note)
+        head.addWidget(self.meeting_title, 1)
+        head.addWidget(_btn("Copy", small=True, slot=self._copy_meeting))
+        head.addWidget(_btn("Export .md", small=True, slot=self._export_meeting))
+        more = _btn("More", small=True)
+        more.setToolTip("More")
+        menu = QMenu(more)
+        menu.addAction("Rename a speaker\u2026", self._rename_speaker)
+        menu.addSeparator()
+        menu.addAction("Delete these notes", self._delete_meeting)
+        more.setMenu(menu)
+        head.addWidget(more)
+        dv.addLayout(head)
+        self.meeting_meta = _label("", "CardMeta")
+        dv.addWidget(self.meeting_meta)
         self.meeting_view = QTextBrowser(self)
         self.meeting_view.setOpenExternalLinks(True)
-        split.addWidget(self.meeting_list)
-        split.addWidget(self.meeting_view)
-        split.setSizes([220, 460])
-        self.meeting_empty = _label("No meeting notes yet.\nStart one from the capsule menu or when a call uses your microphone.", "Empty")
-        self.meeting_empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.meeting_split = split
-        body.addWidget(_panel(split, self.meeting_empty), 1)
-        body.addSpacing(8)
-        body.addWidget(_label("When a call is using your mic, the capsule offers to take notes.", "SectionFooter"))
+        dv.addWidget(self.meeting_view, 1)
+        row.addWidget(self.meeting_doc, 1)
+
+        self.meeting_empty = self._empty_state(
+            "No meeting notes yet", "When a call uses your microphone, the capsule offers to take notes. "
+            "You can also start notes from the capsule's menu.")
+        self.meeting_body = QWidget(self)
+        self.meeting_body.setLayout(row)
+        body.addWidget(self.meeting_body, 1)
+        body.addWidget(self.meeting_empty, 1)
         self.refresh_meetings()
         return root
 
-    def refresh_meetings(self):
-        self._meetings = {n["id"]: n for n in self.db.get_meeting_notes()}
+    # a note's title, its source and its length, for the list
+    _RANDOM_NAME = re.compile(r"^(?:(?:snapreels\.net_)?[A-Za-z0-9_\-]{18,}|\d{8}[_ -]?\d{6})$", re.I)  # random or camera-stamp names
+
+    def _note_title(self, n) -> str:
+        t = (n.get("title") or "").strip()
+        base = t.split(" \u00b7 ")[0].strip()  # titles are saved as "<file or app> \u00b7 <date>"
+        stem, ext = os.path.splitext(base)
+        if ext.lower() not in MEDIA_EXT:
+            stem, ext = base, ""
+        when = datetime.fromisoformat(n["timestamp"][:19]).strftime("%d %b %H:%M").lstrip("0")
+        if not stem or self._RANDOM_NAME.match(stem.replace(" ", "")):  # a download's random name says nothing
+            return f"Video note \u00b7 {when}" if ext else f"Notes \u00b7 {when}"
+        return stem.replace("_", " ").strip() if ext else t
+
+    @staticmethod
+    def _note_speakers(n) -> int:
+        return len(set(re.findall(r"###\s*([^\u00b7\n]+?)\s*\u00b7", n.get("formatted_notes") or "")))
+
+    def _note_source_icon(self, n):
+        app = (n.get("app_name") or "").strip()
+        exe = app if app.lower().endswith(".exe") else (app.lower().replace(" ", "") + ".exe" if app else "")
+        icon = app_icons.app_icon(exe) if exe else None
+        if icon is None:
+            from PyQt6.QtWidgets import QFileIconProvider
+            icon = QFileIconProvider().icon(QFileIconProvider.IconType.File)
+        return icon
+
+    def refresh_meetings(self, keep: bool = False):
+        notes = self.db.get_meeting_notes()
+        self._meetings = {n["id"]: n for n in notes}
+        q = self.meeting_search.text().strip().lower() if hasattr(self, "meeting_search") else ""
+        if q:
+            notes = [n for n in notes if q in (n.get("title") or "").lower() or q in (n.get("formatted_notes") or "").lower()]
+        has = bool(self._meetings)
+        self.meeting_body.setVisible(has)
+        self.meeting_empty.setVisible(not has)
+        want = self._meeting_id if keep else None
+        self.meeting_list.blockSignals(True)
         self.meeting_list.clear()
-        for n in self._meetings.values():
-            mins = int((n["duration_seconds"] or 0) // 60)
-            item = QListWidgetItem(f"{n['title']}\n{n['timestamp'][:16].replace('T', ' ')} · {mins} min")
-            item.setData(Qt.ItemDataRole.UserRole, n["id"])
-            self.meeting_list.addItem(item)
-        self.meeting_split.setVisible(bool(self.meeting_list.count()))
-        self.meeting_empty.setVisible(not self.meeting_list.count())
-        for b in getattr(self, "_meeting_btns", []):
-            b.setEnabled(bool(self.meeting_list.count()))
-        if self.meeting_list.count():
-            self.meeting_list.setCurrentRow(0)
+        full = [n for n in notes if (n.get("duration_seconds") or 0) >= 30]
+        short = [n for n in notes if (n.get("duration_seconds") or 0) < 30]
+        first = None
+        last_day = None
+        for n in full + (short if self._show_short else []):
+            day = n["timestamp"][:10]
+            if n in full and day != last_day:
+                last_day = day
+                self._note_heading(insights.day_label(day))
+            if n is (short[0] if short and self._show_short else None):
+                self._note_heading(f"SHORT CLIPS \u00b7 {len(short)}")
+            it = self._note_item(n)
+            first = first or it
+            if n["id"] == want:
+                first = it
+        if short and not self._show_short:
+            more = QListWidgetItem(f"Show {len(short)} short clip" + ("" if len(short) == 1 else "s") + " (under 30 s)")
+            more.setData(Qt.ItemDataRole.UserRole, "short")
+            more.setForeground(motion.qcolor(COLORS["text_secondary"]))
+            self.meeting_list.addItem(more)
+        self.meeting_list.blockSignals(False)
+        if first is not None:
+            self.meeting_list.setCurrentItem(first)
+        elif has:
+            self._show_note(None)
+
+    def _note_heading(self, text: str):
+        h = QListWidgetItem(text)
+        h.setFlags(Qt.ItemFlag.NoItemFlags)
+        f = h.font()
+        f.setPointSizeF(8)
+        f.setBold(True)
+        h.setFont(f)
+        h.setForeground(motion.qcolor(COLORS["text_muted"]))
+        self.meeting_list.addItem(h)
+
+    def _note_item(self, n) -> QListWidgetItem:
+        mins = int((n.get("duration_seconds") or 0) // 60)
+        secs = int(n.get("duration_seconds") or 0)
+        length = f"{mins} min" if mins else f"{secs} s"
+        spk = self._note_speakers(n)
+        meta = length + (f" \u00b7 {spk} speaker" + ("" if spk == 1 else "s") if spk else "")
+        it = QListWidgetItem(self._note_icon_cache(n), f"{self._note_title(n)}\n{meta}")
+        it.setData(Qt.ItemDataRole.UserRole, n["id"])
+        it.setToolTip(n.get("title") or "")
+        self.meeting_list.addItem(it)
+        return it
+
+    def _note_icon_cache(self, n):
+        return self._note_source_icon(n)
+
+    def _on_note_picked(self, item, _prev=None):
+        if item is None:
+            return
+        key = item.data(Qt.ItemDataRole.UserRole)
+        if key == "short":
+            self._show_short = True
+            self.refresh_meetings(keep=True)
+            return
+        self._show_note(self._meetings.get(key))
+
+    def _show_note(self, n):
+        self._meeting_id = n["id"] if n else None
+        self.meeting_doc.setEnabled(n is not None)
+        if not n:
+            self.meeting_title.setText("")
+            self.meeting_meta.setText("")
+            self.meeting_view.setHtml("")
+            return
+        self.meeting_title.setText(self._note_title(n))
+        when = datetime.fromisoformat(n["timestamp"][:19]).strftime("%d %B %Y, %H:%M").lstrip("0")
+        src = (n.get("app_name") or "").replace(".exe", "") or "Audio"
+        ext = os.path.splitext(src)[1].lower()
+        self.meeting_meta.setToolTip(src if ext in MEDIA_EXT else "")
+        if ext in MEDIA_EXT:  # a transcribed file: say so; its full name is in the tooltip
+            src = "Video file" if ext in {".mp4", ".mkv", ".mov", ".webm"} else "Audio file"
+        mins = int((n.get("duration_seconds") or 0) // 60)
+        self.meeting_meta.setText(f"{src} \u00b7 {when} \u00b7 {mins} min" if mins else f"{src} \u00b7 {when}")
+        pal = {"bg": COLORS["bg_card"], "text": COLORS["text_main"], "muted": COLORS["text_muted"], "accent": COLORS["accent_text"]}
+        self.meeting_view.setHtml(render_meeting_html(n["formatted_notes"], n.get("app_name", "Meeting"), pal, show_title=False))
+        motion.fade_in(self.meeting_view, 150)
 
     def _current_meeting(self):
-        item = self.meeting_list.currentItem()
-        return self._meetings.get(item.data(Qt.ItemDataRole.UserRole)) if item else None
+        return self._meetings.get(self._meeting_id) if self._meeting_id is not None else None
 
-    def _show_meeting(self, *_):
+    def _rename_note(self):
         n = self._current_meeting()
-        if n:
-            app_name = n.get("app_name", "Meeting")
-            html = render_meeting_html(n["formatted_notes"], app_name)
-            self.meeting_view.setHtml(html)
+        new = self.meeting_title.text().strip()
+        if not n or not new or new == self._note_title(n):
+            return
+        self.db.update_meeting_note(n["id"], n.get("raw_transcript", ""), n["formatted_notes"], title=new)
+        self.refresh_meetings(keep=True)
+        self.toast.show_text("Renamed")
 
     def _rename_speaker(self):
         """Allow user to rename generic 'Person 1' or 'Person 2' to the speaker's real name across notes and transcript."""
@@ -1215,28 +1351,25 @@ class MainWindow(QMainWindow):
         updated_notes = re.sub(rf"\b{re.escape(spk)}\b", new_name, notes)
         updated_raw = re.sub(rf"\b{re.escape(spk)}\b", new_name, raw)
         self.db.update_meeting_note(n["id"], updated_raw, updated_notes)
-        curr_id = n["id"]
-        self.refresh_meetings()
-        # Restore selection
-        for i in range(self.meeting_list.count()):
-            if self.meeting_list.item(i).data(Qt.ItemDataRole.UserRole) == curr_id:
-                self.meeting_list.setCurrentRow(i)
-                break
+        self.refresh_meetings(keep=True)
+        self.toast.show_text(f"{spk} is now {new_name}")
 
     def _copy_meeting(self):
         n = self._current_meeting()
         if n:
             pyperclip.copy(n["formatted_notes"])
+            self.toast.show_text("Notes copied")
 
     def _export_meeting(self):
         n = self._current_meeting()
         if not n:
             return
-        name = "".join(c if c.isalnum() or c in " -_" else "_" for c in n["title"]).strip() + ".md"
+        name = "".join(c if c.isalnum() or c in " -_" else "_" for c in self._note_title(n)).strip() + ".md"
         path, _ = QFileDialog.getSaveFileName(self, "Export meeting notes", name, "Markdown (*.md)")
         if path:
             with open(path, "w", encoding="utf-8") as f:
                 f.write(n["formatted_notes"])
+            self.toast.show_text("Exported")
 
     def _delete_meeting(self):
         n = self._current_meeting()
@@ -1244,7 +1377,9 @@ class MainWindow(QMainWindow):
                                       QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
                                       ) == QMessageBox.StandardButton.Yes:
             self.db.delete_meeting_note(n["id"])
+            self._meeting_id = None
             self.refresh_meetings()
+            self.toast.show_text("Notes deleted")
 
     # -- vocabulary ---------------------------------------------------------
 
