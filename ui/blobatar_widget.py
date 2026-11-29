@@ -56,7 +56,7 @@ def calculate_gaze_vector(center: QPointF, cursor_pos: QPointF, max_eye_offset: 
 class BlobatarWidget(QWidget):
     """Native PyQt6 implementation of the Blobatar capsule avatar with cursor tracking."""
 
-    def __init__(self, size: int = 28, head_color: str = "#a5ddff", eye_color: str = "#071117", parent=None):
+    def __init__(self, size: int = 28, head_color: str = "#9fb6cc", eye_color: str = "#1e2a36", parent=None):
         super().__init__(parent)
         self.setFixedSize(size, size)
         self.base_size = size

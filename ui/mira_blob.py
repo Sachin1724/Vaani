@@ -37,9 +37,9 @@ class MiraBlobAvatar(QWidget):
         
         # Gaussian aura glow style
         # Palette: Vibrant Neon Cyan / Sky Blue blending into glass capsule
-        self.primary_color = QColor(0, 242, 254)      # Electric Cyan #00f2fe
-        self.secondary_color = QColor(79, 172, 254)   # Electric Blue #4facfe
-        self.glow_color = QColor(0, 220, 255)
+        self.primary_color = QColor(159, 182, 204)    # website steel, light #9FB6CC
+        self.secondary_color = QColor(120, 149, 178)  # website steel #7895B2
+        self.glow_color = QColor(184, 202, 219)
         
         # 60 FPS smooth rendering loop
         self.timer = QTimer(self)

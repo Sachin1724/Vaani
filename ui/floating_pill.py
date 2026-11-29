@@ -2534,7 +2534,7 @@ class FloatingPill(QWidget):
         header.setSpacing(10)
         logo_path = get_asset_path("app_icon_square.png")
         if not os.path.exists(logo_path):
-            logo_path = get_asset_path("logo.jpg")
+            logo_path = get_asset_path("app_icon.png")
         self.hud_logo = QLabel(self)
         self.hud_logo.setFixedSize(26, 26)
         self.hud_logo.setPixmap(get_squircle_pixmap(logo_path, size=26, radius=6.5))

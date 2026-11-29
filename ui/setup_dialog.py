@@ -35,11 +35,11 @@ class SetupDialog(QDialog):
         self.config = config
         self.setWindowTitle("Vaani Setup")
         self.setFixedWidth(440)
-        self.setStyleSheet(main_qss() + "QDialog { background: #03010A; }")
+        self.setStyleSheet(main_qss() + f"QDialog {{ background: {COLORS['bg_dark']}; }}")
 
         icon_path = get_asset_path("app_icon_square.png")
         if not os.path.exists(icon_path):
-            icon_path = get_asset_path("logo.jpg")
+            icon_path = get_asset_path("app_icon.png")
         if os.path.exists(icon_path):
             self.setWindowIcon(QIcon(icon_path))
 
@@ -63,7 +63,7 @@ class SetupDialog(QDialog):
         tf.setPixelSize(21)
         tf.setWeight(QFont.Weight.DemiBold)
         title.setFont(tf)
-        title.setStyleSheet("color: #F8FAFC;")
+        title.setStyleSheet(f"color: {COLORS['text_main']};")
         sub = QLabel("Private, local voice dictation on your device.", self)
         sub.setStyleSheet(f"color: {COLORS['text_secondary']}; font-size: 13px;")
         header_text.addWidget(title)
@@ -117,8 +117,8 @@ class SetupDialog(QDialog):
         self.bar.setRange(0, 100)
         self.bar.setTextVisible(False)
         self.bar.setFixedHeight(4)
-        self.bar.setStyleSheet("QProgressBar { background: rgba(255,255,255,0.10); border: none; border-radius: 2px; }"
-                               "QProgressBar::chunk { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #5B4CF4, stop:1 #EC4899); border-radius: 2px; }")
+        self.bar.setStyleSheet(f"QProgressBar {{ background: {COLORS['tint_strong']}; border: none; border-radius: 2px; }}"
+                               f"QProgressBar::chunk {{ background: {COLORS['accent_primary']}; border-radius: 2px; }}")
         self.bar.hide()
         lay.addWidget(self.bar)
         lay.addWidget(self.status)

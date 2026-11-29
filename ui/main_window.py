@@ -599,7 +599,7 @@ class MainWindow(QMainWindow):
 
         icon_path = get_asset_path("app_icon_square.png")
         if not os.path.exists(icon_path):
-            icon_path = get_asset_path("logo.jpg")
+            icon_path = get_asset_path("app_icon.png")
         if os.path.exists(icon_path):
             self.setWindowIcon(QIcon(icon_path))
 

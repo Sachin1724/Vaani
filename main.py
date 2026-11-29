@@ -115,7 +115,7 @@ def create_tray_icon_pixmap() -> QPixmap:
 
     icon_path = get_asset_path("app_icon_square.png")
     if not os.path.exists(icon_path):
-        icon_path = get_asset_path("logo.jpg")
+        icon_path = get_asset_path("app_icon.png")
     if os.path.exists(icon_path):
         src = QPixmap(icon_path).scaled(
             size, size,
@@ -180,7 +180,7 @@ class OpenFlowApp(QObject):
         # Set application brand icon globally
         app_icon_path = get_asset_path("app_icon_square.png")
         if not os.path.exists(app_icon_path):
-            app_icon_path = get_asset_path("logo.jpg")
+            app_icon_path = get_asset_path("app_icon.png")
         if os.path.exists(app_icon_path):
             self.app.setWindowIcon(QIcon(app_icon_path))
 

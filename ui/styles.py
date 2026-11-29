@@ -92,7 +92,7 @@ QPushButton:hover {{ background-color: {button_hover}; }}
 QPushButton:pressed {{ background-color: {button_press}; }}
 QPushButton:disabled {{ color: {text_muted}; background-color: {tint}; }}
 QPushButton[small="true"] {{ height: 28px; padding: 0 10px; font-size: 12.5px; }}
-QPushButton#PrimaryButton {{ background: {primary}; color: {primary_text}; }}
+QPushButton#PrimaryButton {{ background: {primary}; color: {primary_text}; border-radius: 16px; padding: 0 18px; }}
 QPushButton#PrimaryButton:hover {{ background: {primary_hover}; }}
 QPushButton#PrimaryButton:pressed {{ background-color: {primary_press}; }}
 QPushButton#PrimaryButton:disabled {{ background-color: {tint_strong}; color: {text_muted}; }}
