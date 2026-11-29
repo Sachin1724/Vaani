@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F5EFE6">
+<title>Privacy &amp; your data · Vaani Studio</title>
+<meta name="description" content="Where Vaani Studio stores your account, recordings and generated audio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+Oriya:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ui/vaani.css">
+</head>
+<body>
+<header class="v-doc-top">
+  <a class="v-brand" href="/" aria-label="Vaani Studio home">Vaani <span lang="or" aria-hidden="true">ବାଣୀ</span></a>
+  <a class="v-btn" href="/">Back to the Studio</a>
+</header>
+<main class="v-doc" id="main">
+  <h1 class="v-h1">Privacy &amp; your data</h1>
+  <p class="v-sub">Vaani Studio runs on this computer. It listens only on 127.0.0.1, so other devices on your network cannot open it, and it has no account server: nothing you create here is uploaded to us.</p>
+
+  <section aria-labelledby="stored-h">
+    <h2 class="v-h2" id="stored-h">What is stored, and where</h2>
+    <dl class="v-doc-list">
+      <div><dt>Your account</dt><dd>Name, email, and a salted PBKDF2 hash of your password (never the password itself), in <code>~/.vaani/studio_users.json</code>.</dd></div>
+      <div><dt>Sign-in sessions</dt><dd>A hash of each session token, in <code>~/.vaani/studio_sessions.json</code>. The browser keeps the token in an HttpOnly cookie for 30 days, or until you sign out.</dd></div>
+      <div><dt>Paragraph credits</dt><dd>Free and paid balances, in <code>~/.vaani/studio_credits.json</code>. Shared by every account on this computer.</dd></div>
+      <div><dt>Voices you enroll</dt><dd>The reference recording, its transcript, and a voice profile (pitch and a speaker fingerprint), in <code>vaani/data/enrolled_speakers/</code>.</dd></div>
+      <div><dt>Generated takes</dt><dd>Every WAV you generate, in <code>vaani/data/studio_takes/</code>. A recording you use once without enrolling it is deleted right after the take is made.</dd></div>
+      <div><dt>In this browser</dt><dd>Your unsent draft and your default voice and language, in local storage.</dd></div>
+    </dl>
+  </section>
+
+  <section aria-labelledby="net-h">
+    <h2 class="v-h2" id="net-h">What reaches the internet</h2>
+    <p class="muted">Pages load fonts from Google Fonts, so Google sees your IP address. The speech model is downloaded from Hugging Face the first time you generate. Your text, recordings and audio are not sent anywhere.</p>
+  </section>
+
+  <section aria-labelledby="del-h">
+    <h2 class="v-h2" id="del-h">Deleting your data</h2>
+    <p class="muted">The Studio has no delete button yet. To remove something, delete its file from the folders above. Deleting <code>~/.vaani/studio_users.json</code> removes every account on this computer.</p>
+  </section>
+
+  <section aria-labelledby="pay-h">
+    <h2 class="v-h2" id="pay-h">Payments</h2>
+    <p class="muted">No payment provider is connected. Paragraph top-ups run in test mode: they are added on this computer, and no card or UPI details are asked for or stored.</p>
+  </section>
+</main>
+</body>
+</html>

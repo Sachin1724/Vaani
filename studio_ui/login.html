@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F5EFE6">
+<title>Sign in · Vaani Studio</title>
+<meta name="description" content="Sign in to Vaani Studio, the Odia text-to-speech and voice cloning workbench.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+Oriya:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ui/vaani.css">
+</head>
+<body>
+<main class="v-auth">
+  <div class="v-auth-box">
+    <header class="v-auth-brand">Vaani <span lang="or" aria-hidden="true">ବାଣୀ</span></header>
+    <h1 id="auth-title">Welcome back</h1>
+
+    <form id="auth-form" novalidate>
+      <div class="v-form-error" id="form-error" role="alert" hidden></div>
+      <div class="v-field" id="name-field" hidden>
+        <label class="v-label" for="name">Name</label>
+        <input class="v-input" id="name" name="name" autocomplete="name" placeholder="Your name" disabled>
+      </div>
+      <div class="v-field">
+        <label class="v-label" for="email">Email</label>
+        <input class="v-input" id="email" name="email" type="email" inputmode="email" autocomplete="username" spellcheck="false" placeholder="you@example.com" required autofocus>
+      </div>
+      <div class="v-field">
+        <label class="v-label" for="password">Password <span class="faint" id="pw-hint" hidden>8 characters or more</span></label>
+        <div class="v-pass">
+          <input class="v-input" id="password" name="password" type="password" autocomplete="current-password" required minlength="8">
+          <button type="button" id="pw-toggle" aria-label="Show password" aria-pressed="false"><span class="ms sm" aria-hidden="true">visibility</span></button>
+        </div>
+      </div>
+      <button class="v-btn primary lg block" type="submit" id="submit-btn">Sign in</button>
+    </form>
+
+    <p class="v-auth-switch" id="switch-line">Don’t have an account? <button type="button" id="mode-toggle">Sign up</button></p>
+    <footer class="v-auth-note">Your account and recordings stay on this computer. <a href="/privacy">How your data is stored</a></footer>
+  </div>
+</main>
+<script>
+(function () {
+  const form = document.getElementById('auth-form');
+  const title = document.getElementById('auth-title');
+  const nameField = document.getElementById('name-field');
+  const nameInp = document.getElementById('name');
+  const emailInp = document.getElementById('email');
+  const pwInp = document.getElementById('password');
+  const submit = document.getElementById('submit-btn');
+  const errBox = document.getElementById('form-error');
+  const switchLine = document.getElementById('switch-line');
+  const pwHint = document.getElementById('pw-hint');
+  let mode = location.hash === '#signup' ? 'signup' : 'login';
+
+  function setMode(m) {
+    mode = m;
+    const up = m === 'signup';
+    title.textContent = up ? 'Create your account' : 'Welcome back';
+    document.title = (up ? 'Sign up' : 'Sign in') + ' · Vaani Studio';
+    nameField.hidden = !up; nameInp.disabled = !up;
+    pwHint.hidden = !up;
+    pwInp.autocomplete = up ? 'new-password' : 'current-password';
+    submit.textContent = up ? 'Create account' : 'Sign in';
+    switchLine.innerHTML = up
+      ? 'Already have an account? <button type="button" id="mode-toggle">Sign in</button>'
+      : 'Don’t have an account? <button type="button" id="mode-toggle">Sign up</button>';
+    document.getElementById('mode-toggle').onclick = () => { history.replaceState(null, '', up ? '#' : '#signup'); setMode(up ? 'login' : 'signup'); (up ? emailInp : nameInp).focus(); };
+    showError('');
+  }
+
+  function showError(msg, field) {
+    errBox.textContent = msg; errBox.hidden = !msg;
+    [nameInp, emailInp, pwInp].forEach(i => i.removeAttribute('aria-invalid'));
+    if (field) { field.setAttribute('aria-invalid', 'true'); field.focus(); }
+  }
+
+  document.getElementById('pw-toggle').onclick = e => {
+    const b = e.currentTarget, show = pwInp.type === 'password';
+    pwInp.type = show ? 'text' : 'password';
+    b.setAttribute('aria-pressed', String(show));
+    b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    b.firstElementChild.textContent = show ? 'visibility_off' : 'visibility';
+  };
+
+  form.onsubmit = async e => {
+    e.preventDefault();
+    if (mode === 'signup' && !nameInp.value.trim()) return showError('Enter your name.', nameInp);
+    if (!emailInp.value.trim() || !emailInp.checkValidity()) return showError('Enter a valid email address, like you@studio.in.', emailInp);
+    if (!pwInp.value) return showError('Enter your password.', pwInp);
+    if (mode === 'signup' && pwInp.value.length < 8) return showError('Use a password of at least 8 characters.', pwInp);
+    submit.disabled = true;
+    const label = submit.textContent;
+    submit.textContent = mode === 'signup' ? 'Creating account…' : 'Signing in…';
+    try {
+      const r = await fetch('/api/' + mode, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: nameInp.value, email: emailInp.value, password: pwInp.value })
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'Something went wrong. Try again.');
+      location.replace('/overview');
+    } catch (err) {
+      showError(err.message, /password/i.test(err.message) ? pwInp : /email/i.test(err.message) ? emailInp : null);
+      submit.disabled = false; submit.textContent = label;
+    }
+  };
+
+  setMode(mode);
+  if (mode === 'signup') nameInp.focus();
+})();
+</script>
+</body>
+</html>

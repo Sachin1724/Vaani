@@ -1,0 +1,68 @@
+<a class="v-skip" href="#main">Skip to content</a><div class="v-scrim" id="v-scrim" hidden></div>
+
+<!-- Desktop (1280px and up): three notches carved into the top edge of the frame.
+     Wing paths come from the adaptive-notch-navigation-bar component (NotchLeftWing, NotchRightWing, corner wings). -->
+<header class="v-notch v-notch-left">
+  <a class="v-brand" href="/overview" aria-label="Vaani Studio home">Vaani <span lang="or" aria-hidden="true">ବାଣୀ</span></a>
+  <svg class="v-wing v-wing-after" viewBox="0 0 20 20" aria-hidden="true"><path d="M 20 0 C 8.954 0 0 8.954 0 20 H -1 V -1 H 20 Z"/></svg>
+  <svg class="v-wing v-wing-corner-l" viewBox="0 0 20 20" aria-hidden="true"><path d="M 0 0 H 20 C 8.954 0 0 8.954 0 20 V 0 Z"/></svg>
+</header>
+
+<nav class="v-notch v-notch-center" aria-label="Studio" id="v-notch-nav">
+  <svg class="v-wing v-wing-before" viewBox="0 0 20 20" aria-hidden="true"><path d="M 0 0 C 11.046 0 20 8.954 20 20 H 21 V -1 H 0 Z"/></svg>
+  <svg class="v-wing v-wing-after" viewBox="0 0 20 20" aria-hidden="true"><path d="M 20 0 C 8.954 0 0 8.954 0 20 H -1 V -1 H 20 Z"/></svg>
+  <span class="v-notch-pill" aria-hidden="true"></span>
+  <a href="/overview"><span class="ms sm" aria-hidden="true">home</span><span>Home</span></a>
+  <a href="/studio"><span class="ms sm" aria-hidden="true">graphic_eq</span><span>Text to Speech</span></a>
+  <a href="/projects"><span class="ms sm" aria-hidden="true">history</span><span>History</span></a>
+  <a href="/voices"><span class="ms sm" aria-hidden="true">record_voice_over</span><span>My Voices</span></a>
+  <a href="/library"><span class="ms sm" aria-hidden="true">library_music</span><span>Voice Library</span></a>
+  <a href="/billing"><span class="ms sm" aria-hidden="true">credit_card</span><span>Usage &amp; Billing</span></a>
+</nav>
+
+<div class="v-notch v-notch-right">
+  <svg class="v-wing v-wing-before" viewBox="0 0 20 20" aria-hidden="true"><path d="M 0 0 C 11.046 0 20 8.954 20 20 H 21 V -1 H 0 Z"/></svg>
+  <svg class="v-wing v-wing-corner-r" viewBox="0 0 20 20" aria-hidden="true"><path d="M 20 0 H 0 C 11.046 0 20 8.954 20 20 V 0 Z"/></svg>
+  <a class="v-credit" href="/billing" title="Free paragraphs left this cycle"><span class="ms sm" aria-hidden="true">article</span><span class="tnum" data-bind="free-left">–</span><span class="v-sr">free paragraphs left</span></a>
+  <button class="v-avatar-btn" type="button" data-account aria-haspopup="menu" aria-expanded="false" aria-controls="v-account-menu">
+    <span class="v-avatar" data-bind="initials" aria-hidden="true"></span><span class="v-sr">Account: <span data-bind="user-name"></span></span>
+  </button>
+</div>
+
+<!-- Below 1280px: one compact island with the current page and a drawer of every page -->
+<div class="v-island" id="v-island">
+  <svg class="v-wing v-wing-before" viewBox="0 0 20 20" aria-hidden="true"><path d="M 0 0 C 11.046 0 20 8.954 20 20 H 21 V -1 H 0 Z"/></svg>
+  <svg class="v-wing v-wing-after" viewBox="0 0 20 20" aria-hidden="true"><path d="M 20 0 C 8.954 0 0 8.954 0 20 H -1 V -1 H 20 Z"/></svg>
+  <div class="v-island-bar">
+    <a class="v-brand" href="/overview" aria-label="Vaani Studio home">Vaani <span lang="or" aria-hidden="true">ବାଣୀ</span></a>
+    <button class="v-island-trigger" type="button" id="v-island-trigger" aria-expanded="false" aria-controls="v-drawer">
+      <span class="ms sm" aria-hidden="true" id="v-island-icon">menu</span><span id="v-island-label">Menu</span><span class="v-sr">, open page menu</span>
+      <span class="ms sm v-chevron" aria-hidden="true">expand_more</span>
+    </button>
+    <button class="v-avatar-btn" type="button" data-account aria-haspopup="menu" aria-expanded="false" aria-controls="v-account-menu">
+      <span class="v-avatar" data-bind="initials" aria-hidden="true"></span><span class="v-sr">Account</span>
+    </button>
+  </div>
+  <div class="v-drawer" id="v-drawer">
+    <div>
+      <nav aria-label="Studio pages" class="v-drawer-list">
+        <a href="/overview"><span class="ms sm" aria-hidden="true">home</span>Home</a>
+        <a href="/studio"><span class="ms sm" aria-hidden="true">graphic_eq</span>Text to Speech</a>
+        <a href="/projects"><span class="ms sm" aria-hidden="true">history</span>History</a>
+        <a href="/voices"><span class="ms sm" aria-hidden="true">record_voice_over</span>My Voices</a>
+        <a href="/library"><span class="ms sm" aria-hidden="true">library_music</span>Voice Library</a>
+        <a href="/billing"><span class="ms sm" aria-hidden="true">credit_card</span>Usage &amp; Billing</a>
+        <a href="/developers"><span class="ms sm" aria-hidden="true">code</span>API</a>
+        <a href="/settings"><span class="ms sm" aria-hidden="true">settings</span>Settings</a>
+      </nav>
+    </div>
+  </div>
+</div>
+
+<div class="v-menu" id="v-account-menu" role="menu" hidden>
+  <div class="v-menu-head"><b data-bind="user-name">&nbsp;</b><span data-bind="user-email">&nbsp;</span></div>
+  <a role="menuitem" href="/settings"><span class="ms sm" aria-hidden="true">settings</span>Settings</a>
+  <a role="menuitem" href="/developers"><span class="ms sm" aria-hidden="true">code</span>API</a>
+  <a role="menuitem" href="/privacy"><span class="ms sm" aria-hidden="true">shield</span>Privacy &amp; your data</a>
+  <button role="menuitem" type="button" data-action="logout"><span class="ms sm" aria-hidden="true">logout</span>Sign out</button>
+</div>

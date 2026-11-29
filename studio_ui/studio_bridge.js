@@ -108,7 +108,7 @@
   }
   function voiceRow(s) {
     return `<div class="v-row" data-search="${esc((s.name + ' ' + s.id).toLowerCase())}">
-      <span class="v-initials" aria-hidden="true">${esc(initials(s.name))}</span>
+      ${printHtml(s)}
       <div class="v-row-main"><b>${esc(s.name)}</b><span>${esc(voiceLabels(s).join(' • ') || s.ref_text || s.id)}</span></div>
       <div class="v-row-actions">
         ${playBtn(voiceUrl(s.id), s.name)}
@@ -277,7 +277,7 @@
   // server's copy differs. Only a first visit shows the skeleton.
   async function loadList(el, opts) {
     const { what, key, fetch: fetcher, render, emptyText, emptyAction } = opts;
-    const show = data => { if (!data.length) empty(el, emptyText, emptyAction); else render(data); };
+    const show = data => { if (!data.length) empty(el, emptyText, emptyAction); else { render(data); fillPrints(el); } };
     const cached = key && cache[key];
     if (cached) show(cached);
     else { el.setAttribute('aria-busy', 'true'); skeleton(el, what); }
@@ -373,7 +373,7 @@
           grid.innerHTML = d.map(s => `
             <article class="v-card v-voice-card" data-search="${esc([s.name, s.id, ...voiceLabels(s)].join(' ').toLowerCase())}">
               <div class="v-voice-head">
-                <span class="v-orb v-orb-lg" data-seed="${esc(s.id)}" aria-hidden="true"></span>
+                ${printHtml(s, 'lg')}
                 <div class="v-row-main"><b>${esc(s.name)}</b><span>${esc(voiceLabels(s).join(' • ') || s.id)}</span></div>
               </div>
               ${s.ref_text ? `<p class="v-voice-quote" lang="or">${esc(s.ref_text)}</p>` : ''}
@@ -382,7 +382,6 @@
                 <a class="v-btn primary" href="/studio?speaker=${encodeURIComponent(s.id)}">Use voice</a>
               </div>
             </article>`).join('');
-          $$('.v-orb[data-seed]', grid).forEach(h => createOrb(h, { seed: h.dataset.seed }));
           wireSearch($('#search'), grid, 'article', 'No voices match that search.');
         },
       });
@@ -647,7 +646,7 @@
     const audio = new Audio();
     onLeave(() => audio.pause());
     const BARS = 96;
-    let bars = [], dur = 0, generating = false;
+    let bars = [], dur = 0;
     async function peaksOf(url) {
       try {
         const r = await decodePeaks(url, BARS);
@@ -729,8 +728,8 @@
       if (text.length > MAX) { toast(`Shorten the paragraph to ${nf(MAX)} characters. It has ${nf(text.length)}.`, true); return ta.focus(); }
       if (!voice) { toast('Add a voice first, in My Voices.', true); return; }
       const label = genBtn.innerHTML;
-      generating = true; clearTimeout(listenT); genBtn.disabled = true; genBtn.textContent = 'Generating…';
-      setOrb('thinking');
+      genBtn.disabled = true; genBtn.textContent = 'Generating…';
+      meter.set('thinking');
       try {
         const d = await api('/api/generate', {
           text, speaker: voice, language: lang, speed: +speed.value, brand_safe: true,
@@ -745,9 +744,9 @@
       } catch (err) {
         if (err.data?.credits) loadCredits();
         toast(err.message, true);
-        setOrb(null);
       } finally {
-        generating = false; genBtn.disabled = false; genBtn.innerHTML = label;
+        if (audio.paused) meter.set(null);
+        genBtn.disabled = false; genBtn.innerHTML = label;
       }
     };
 
@@ -860,10 +859,10 @@
     const preview = new Audio();
     onLeave(() => preview.pause());
     let open = false, active = -1, playingId = null, rowsBuilt = false;
-    const rowOrbs = new Map();
+    const cur = voices.find(x => x.id === value) || { id: '', duration_s: '' };
     mount.innerHTML = `<div class="v-vp">
       <button type="button" class="v-vp-trigger" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="${uid}-pop">
-        <span class="v-orb v-orb-sm" aria-hidden="true"></span><span class="v-vp-name"></span><span class="ms sm faint" aria-hidden="true">unfold_more</span>
+        ${printHtml(cur, 'sm')}<span class="v-vp-name"></span><span class="ms sm faint" aria-hidden="true">unfold_more</span>
       </button>
       <div class="v-vp-pop" id="${uid}-pop" hidden>
         <div class="v-vp-search"><span class="ms sm faint" aria-hidden="true">search</span>
@@ -873,7 +872,7 @@
       </div>
     </div>`;
     const trig = $('.v-vp-trigger', mount), pop = $('.v-vp-pop', mount), input = $('input', pop), list = $('.v-vp-list', pop), emptyEl = $('.v-vp-empty', pop);
-    const trigOrb = createOrb($('.v-orb', trig), { seed: value || 'vaani' });
+    fillPrints(trig);
 
     function paintTrigger() {
       const v = voices.find(x => x.id === value);
@@ -885,11 +884,11 @@
       list.innerHTML = voices.map((v, i) => `<div class="v-vp-item" role="option" id="${uid}-o${i}" data-i="${i}" aria-selected="${v.id === value}"
           data-search="${esc([v.name, v.id, ...voiceLabels(v)].join(' ').toLowerCase())}">
         <button type="button" class="v-vp-orb" tabindex="-1" data-preview="${i}" aria-label="Preview ${esc(v.name)}">
-          <span class="v-orb v-orb-md" aria-hidden="true"></span><span class="v-vp-play ms sm" aria-hidden="true">play_arrow</span></button>
+          ${printHtml(v)}<span class="v-vp-play ms sm" aria-hidden="true">play_arrow</span></button>
         <span class="v-vp-text"><b>${esc(v.name)}</b><span>${esc(voiceLabels(v).join(' • ') || v.id)}</span></span>
         <span class="ms sm v-vp-check" aria-hidden="true">check</span>
       </div>`).join('');
-      $$('.v-vp-item', list).forEach((row, i) => rowOrbs.set(voices[i].id, createOrb($('.v-orb', row), { seed: voices[i].id })));
+      fillPrints(list);
       rowsBuilt = true;
     }
     const visibleRows = () => $$('.v-vp-item', list).filter(r => !r.hidden);
@@ -918,20 +917,27 @@
       const v = voices[i]; if (!v) return;
       value = v.id;
       $$('.v-vp-item', list).forEach((r, j) => r.setAttribute('aria-selected', String(j === i)));
-      trigOrb.reseed(v.id);
+      const tp = $('.v-print', trig);
+      tp.outerHTML = printHtml(v, 'sm');
+      fillPrints(trig);
       paintTrigger();
       show(false); trig.focus();
       onChange?.(v.id);
     }
+    const rowPrint = id => $(`[data-preview="${voices.findIndex(v => v.id === id)}"] .v-print`, list);
     function setPlaying(id) {
-      if (playingId) rowOrbs.get(playingId)?.set(null);
+      if (playingId) { const p = rowPrint(playingId); if (p) paintPrint(p, 0); }
       $$('.v-vp-orb.playing', list).forEach(b => { b.classList.remove('playing'); b.lastElementChild.textContent = 'play_arrow'; });
       playingId = id;
       if (!id) return;
-      rowOrbs.get(id)?.set('talking');
       const b = $(`[data-preview="${voices.findIndex(v => v.id === id)}"]`, list);
       if (b) { b.classList.add('playing'); b.lastElementChild.textContent = 'pause'; }
     }
+    // While a preview plays, its print fills in from the left: the progress through the real recording
+    preview.addEventListener('timeupdate', () => {
+      const p = playingId && rowPrint(playingId);
+      if (p && preview.duration) paintPrint(p, preview.currentTime / preview.duration);
+    });
     preview.addEventListener('play', () => setPlaying(preview.dataset.id));
     preview.addEventListener('pause', () => setPlaying(null));
     preview.addEventListener('ended', () => setPlaying(null));
