@@ -4,6 +4,7 @@ Every animation eases out (OutCubic, no overshoot), starts from the widget's cur
 interrupted, and is skipped when Windows has "Animation effects" turned off.
 """
 import os
+import re
 import sys
 
 from PyQt6.QtCore import QEasingCurve, QEvent, QObject, QPoint, QPropertyAnimation, QRect, QTimer, QVariantAnimation, Qt
@@ -99,12 +100,25 @@ class NavIndicator(QFrame):
             self.setGeometry(self._target.geometry())
 
 
+def qcolor(c) -> QColor:
+    """QColor from a theme value: "#RRGGBB" or CSS "rgba(r, g, b, a)" (QColor alone cannot read the rgba form)."""
+    if isinstance(c, QColor):
+        return QColor(c)
+    m = re.fullmatch(r"\s*rgba?\(([^)]*)\)\s*", str(c))
+    if m:
+        parts = [float(x) for x in m.group(1).split(",")]
+        col = QColor(int(parts[0]), int(parts[1]), int(parts[2]))
+        col.setAlphaF(parts[3] if len(parts) > 3 else 1.0)
+        return col
+    return QColor(c)
+
+
 class RowHover(QObject):
     """A soft highlight that eases in under the pointer and out when it leaves (140 ms)."""
 
-    def __init__(self, row: QWidget, color: QColor):
+    def __init__(self, row: QWidget, color):
         super().__init__(row)
-        self.row, self.color, self.t = row, QColor(color), 0.0
+        self.row, self.color, self.t = row, color, 0.0  # a colour, or a callable read at paint time (follows theme changes)
         self.a = QVariantAnimation(self)
         self.a.setDuration(140)
         self.a.setEasingCurve(EASE)
@@ -125,7 +139,7 @@ class RowHover(QObject):
         elif et == QEvent.Type.Paint and self.t > 0:
             p = QPainter(obj)
             p.setRenderHint(QPainter.RenderHint.Antialiasing)
-            c = QColor(self.color)
+            c = qcolor(self.color() if callable(self.color) else self.color)
             c.setAlphaF(c.alphaF() * self.t)
             p.setPen(Qt.PenStyle.NoPen)
             p.setBrush(c)

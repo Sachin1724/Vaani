@@ -268,7 +268,7 @@ class Group(QFrame):
         if control is not None:
             lay.addWidget(control, 0, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight)
         self._v.addWidget(row)
-        motion.RowHover(row, QColor(COLORS["tint"]))
+        motion.RowHover(row, lambda: COLORS["tint_strong"])
         return sub_lbl
 
     def add_widget(self, w: QWidget):
