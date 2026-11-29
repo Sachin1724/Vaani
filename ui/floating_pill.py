@@ -3160,6 +3160,10 @@ class FloatingPill(QWidget):
             self.show_message(label, duration_ms=3000)
 
     def position_bottom_center(self, screen=None):
+        if screen is not None and screen not in QGuiApplication.screens():
+            screen = None  # Qt deleted it (monitor slept or unplugged mid-fade)
+        if self.current_screen is not None and self.current_screen not in QGuiApplication.screens():
+            self.current_screen = None
         if screen is None:
             screen = self.current_screen or (QGuiApplication.screenAt(QCursor.pos()) if QGuiApplication.instance() else None) or QApplication.primaryScreen()
         if screen:
@@ -3217,10 +3221,11 @@ class FloatingPill(QWidget):
                 self.screen_fade_anim.finished.disconnect(_on_screen_fade_out)
             except Exception:
                 pass
-            self.current_screen = target_screen
+            # The monitor may have gone away during the fade; then re-home on a live screen
+            self.current_screen = target_screen if target_screen in QGuiApplication.screens() else None
             if self._size[2]:
                 self.set_capsule_style(self.capsule_style)  # a bigger or smaller screen changes the capsule size
-            self.position_bottom_center(target_screen)
+            self.position_bottom_center(self.current_screen)
             _force_topmost(self)
             self.screen_fade_anim.setDuration(220)
             self.screen_fade_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
