@@ -1,0 +1,60 @@
+{
+  "id": "grievance",
+  "title": {"en": "File a complaint", "or": "ଅଭିଯୋଗ ଦାଖଲ", "hi": "शिकायत दर्ज करें"},
+  "greeting": {
+    "en": "Hello. I will help you file a complaint.",
+    "or": "ନମସ୍କାର। ମୁଁ ଆପଣଙ୍କ ଅଭିଯୋଗ ଦାଖଲ କରିବାରେ ସାହାଯ୍ୟ କରିବି।",
+    "hi": "नमस्ते। मैं आपकी शिकायत दर्ज करने में मदद करूँगी।"
+  },
+  "fields": [
+    {
+      "key": "name", "type": "text",
+      "label": {"en": "name", "or": "ନାମ", "hi": "नाम"},
+      "ask": {"en": "What is your name?", "or": "ଆପଣଙ୍କ ନାମ କ'ଣ?", "hi": "आपका नाम क्या है?"}
+    },
+    {
+      "key": "phone", "type": "phone",
+      "label": {"en": "phone number", "or": "ଫୋନ୍ ନମ୍ବର", "hi": "फ़ोन नंबर"},
+      "aliases": ["phone", "mobile", "number", "ନମ୍ବର", "ମୋବାଇଲ୍", "नंबर", "मोबाइल"],
+      "ask": {"en": "Please tell me your mobile number.", "or": "ଆପଣଙ୍କ ମୋବାଇଲ୍ ନମ୍ବର କୁହନ୍ତୁ।", "hi": "अपना मोबाइल नंबर बोलिए।"},
+      "hint": {"en": "Please say your ten-digit mobile number.", "or": "ଦଶ ଅଙ୍କର ମୋବାଇଲ୍ ନମ୍ବର କୁହନ୍ତୁ।", "hi": "दस अंकों का मोबाइल नंबर बोलिए।"}
+    },
+    {
+      "key": "issue", "type": "choice",
+      "label": {"en": "problem", "or": "ସମସ୍ୟା", "hi": "समस्या"},
+      "aliases": ["issue", "complaint"],
+      "ask": {"en": "What is the problem about: water, electricity, road or garbage?",
+              "or": "ସମସ୍ୟା କେଉଁଥିରେ: ପାଣି, ବିଜୁଳି, ରାସ୍ତା କିମ୍ବା ଆବର୍ଜନା?",
+              "hi": "समस्या किस बारे में है: पानी, बिजली, सड़क या कचरा?"},
+      "choices": {
+        "water": ["water", "pani", "paani", "tap", "ପାଣି", "ପାଇପ୍", "पानी", "नल"],
+        "electricity": ["electricity", "power", "light", "current", "bijuli", "bijli", "ବିଜୁଳି", "ଲାଇଟ୍", "बिजली", "लाइट", "करंट"],
+        "road": ["road", "rasta", "raasta", "pothole", "street", "ରାସ୍ତା", "ସଡ଼କ", "सड़क", "रास्ता"],
+        "garbage": ["garbage", "waste", "trash", "dustbin", "kachra", "drain", "ଆବର୍ଜନା", "ଅଳିଆ", "ନାଳ", "कचरा", "गंदगी", "नाली"]
+      },
+      "choice_labels": {
+        "water": {"en": "water", "or": "ପାଣି", "hi": "पानी"},
+        "electricity": {"en": "electricity", "or": "ବିଜୁଳି", "hi": "बिजली"},
+        "road": {"en": "road", "or": "ରାସ୍ତା", "hi": "सड़क"},
+        "garbage": {"en": "garbage", "or": "ଆବର୍ଜନା", "hi": "कचरा"}
+      }
+    },
+    {
+      "key": "location", "type": "text",
+      "label": {"en": "place", "or": "ସ୍ଥାନ", "hi": "जगह"},
+      "aliases": ["location", "address", "village", "ward", "ଗାଁ", "ଠିକଣା", "गाँव", "पता"],
+      "ask": {"en": "Where is it? Say the village or ward name.", "or": "ଏହା କେଉଁଠି? ଗାଁ ବା ୱାର୍ଡର ନାମ କୁହନ୍ତୁ।",
+              "hi": "यह कहाँ है? गाँव या वार्ड का नाम बोलिए।"}
+    },
+    {
+      "key": "details", "type": "text", "min_chars": 4,
+      "label": {"en": "details", "or": "ବିବରଣୀ", "hi": "विवरण"},
+      "ask": {"en": "Briefly, what is happening?", "or": "ସମସ୍ୟାଟି ସଂକ୍ଷେପରେ କୁହନ୍ତୁ।", "hi": "समस्या थोड़े में बताइए।"}
+    }
+  ],
+  "done": {
+    "en": "Thank you. Your complaint is filed.",
+    "or": "ଧନ୍ୟବାଦ। ଆପଣଙ୍କ ଅଭିଯୋଗ ଦାଖଲ ହୋଇଗଲା।",
+    "hi": "धन्यवाद। आपकी शिकायत दर्ज हो गई।"
+  }
+}
