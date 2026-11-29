@@ -1552,7 +1552,6 @@ class MainWindow(QMainWindow):
             actions=[_btn("Show Cache", small=True, slot=self._open_cache_folder),
                      _btn("Clean Up", small=True, slot=self._clean_temp_blobs)])
         self.btn_open_cache = None
-        body.addWidget(_label("SPEECH AND AI MODELS", "SectionHeader"))
         self.models_box = QVBoxLayout()
         self.models_box.setSpacing(12)
         body.addLayout(self.models_box)
@@ -1622,8 +1621,18 @@ class MainWindow(QMainWindow):
         device = hardware.resolve(self.config).get("device", "cpu")  # what Settings › Run on resolves to
         self.lbl_model_status_info.setText(f"Active: <b>{curr_model.title()}</b>  ·  Running on <b>{device.upper()}</b>")
         self.lbl_model_status_info.show()
-        for m in model_manager.list_available_models(active_model=curr_model):
-            self.models_box.addWidget(self._model_row(m))
+        models = model_manager.list_available_models(active_model=curr_model)
+        groups = (("IN USE", [m for m in models if m["is_active"]]),
+                  ("ON THIS PC", [m for m in models if m["is_downloaded"] and not m["is_active"]]),
+                  ("AVAILABLE TO DOWNLOAD", [m for m in models if not m["is_downloaded"]]))
+        for title, items in groups:
+            if not items:
+                continue
+            head = _label(f"{title} \u00b7 {len(items)}", "SectionHeader")
+            head.setContentsMargins(0, 8 if self.models_box.count() else 0, 0, 0)
+            self.models_box.addWidget(head)
+            for m in items:
+                self.models_box.addWidget(self._model_row(m))
 
     def set_download(self, percent: int, model: str):
         """Shows or hides the download bar under the header and in the model card."""
@@ -3264,29 +3273,40 @@ class MainWindow(QMainWindow):
             from __init__ import __version__
         root, body, _ = self._page("About")
 
-        head = QHBoxLayout()
-        head.setSpacing(16)
-        logo = _logo_label(34)
-        if logo:
-            head.addWidget(logo, 0, Qt.AlignmentFlag.AlignTop)
-        col = QVBoxLayout()
-        col.setSpacing(2)
-        name = _label(f"Vaani  <span style='font-size:13px; font-weight:400;'>v{__version__}</span>", "PageTitle")
-        name.setStyleSheet("font-size: 20px;")
-        col.addWidget(name)
-        col.addWidget(_label("Private, unlimited voice dictation and speech-to-writing. 100% on-device AI.", "PageSub", wrap=True))
-        head.addLayout(col, 1)
-        body.addLayout(head)
-
         def link(url):
             return lambda: QDesktopServices.openUrl(QUrl(url))
+
+        banner = QFrame(self)
+        banner.setObjectName("Banner")
+        bv = QHBoxLayout(banner)
+        bv.setContentsMargins(26, 24, 26, 24)
+        bv.setSpacing(20)
+        logo = _logo_label(56)
+        if logo:
+            bv.addWidget(logo, 0, Qt.AlignmentFlag.AlignTop)
+        col = QVBoxLayout()
+        col.setSpacing(6)
+        col.addWidget(_label(f"Vaani {__version__}", "BannerTitle"))
+        col.addWidget(_label("Voice typing in Odia and English, on your own PC. Free and open source.", "BannerText", wrap=True))
+        links = QHBoxLayout()
+        links.setSpacing(8)
+        for text, url in (("Website", "https://sachin1724.github.io/Vaani/"),
+                          ("What's new", "https://sachin1724.github.io/Vaani/changelog.html"),
+                          ("GitHub", "https://github.com/Sachin1724/Vaani"),
+                          ("Report an issue", "https://github.com/Sachin1724/Vaani/issues")):
+            b = _btn(text, small=True, slot=link(url))
+            b.setObjectName("BannerButton")
+            links.addWidget(b)
+        links.addStretch()
+        col.addSpacing(6)
+        col.addLayout(links)
+        bv.addLayout(col, 1)
+        body.addWidget(banner)
 
         g, _ = self._section(
             body, "Developer",
             "Developed by Sachidananda as a private, offline alternative to cloud dictation tools: "
             "dictate into any app with no cloud latency and no subscription.")
-        g.add("GitHub repository", _btn("Open", small=True, slot=link("https://github.com/Sachin1724/Vaani")))
-        g.add("Project website", _btn("Open", small=True, slot=link("https://sachin1724.github.io/Vaani/")))
         g.add("Contact or report an issue", _btn("Email", "primary", True, link(
             "mailto:fakesachin.19@gmail.com?subject=Vaani%20Feedback%20%2F%20Issue%20Report")))
 

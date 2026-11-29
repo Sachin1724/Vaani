@@ -75,6 +75,8 @@ QLabel#BannerTitle {{ font-family: Georgia, 'Times New Roman'; font-size: 26px; 
 QLabel#BannerText {{ font-size: 13.5px; color: {primary_text}; }}
 QPushButton#BannerClose {{ background: transparent; color: {primary_text}; border: none; height: 24px; padding: 0 6px; }}
 QPushButton#BannerClose:hover {{ background: rgba(255, 255, 255, 0.14); }}
+QPushButton#BannerButton {{ background: rgba(255, 255, 255, 0.14); color: {primary_text}; }}
+QPushButton#BannerButton:hover {{ background: rgba(255, 255, 255, 0.24); }}
 QPushButton#RowRemove {{ background: transparent; color: {text_muted}; border: none; height: 26px; padding: 0 8px; border-radius: 13px; }}
 QPushButton#RowRemove:hover {{ background: rgba(239, 68, 68, 0.14); color: {danger}; }}
 QLineEdit#NoteTitle {{ background: transparent; border: 1px solid transparent; font-family: {display}; font-size: 22px; font-weight: 600; height: 40px; padding: 0 6px; margin-left: -6px; }}
