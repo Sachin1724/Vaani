@@ -24,7 +24,7 @@ try:
     from ..engine.formatter import TextFormatter
     from .styles import main_qss, COLORS
     from .floating_pill import Switch
-    from . import motion
+    from . import motion, app_icons
 except (ImportError, ValueError):
     from config import load_config, save_config, get_asset_path
     from database import Database
@@ -34,7 +34,7 @@ except (ImportError, ValueError):
     from engine.formatter import TextFormatter
     from ui.styles import main_qss, COLORS
     from ui.floating_pill import Switch
-    from ui import motion
+    from ui import motion, app_icons
 
 
 # Windows virtual-key codes -> names GlobalHotkeyManager understands
@@ -907,6 +907,11 @@ class MainWindow(QMainWindow):
         bar.addWidget(self._clear_history_btn)
         body.addLayout(bar)
         body.addSpacing(12)
+        self._history_app = ""  # the recent-app filter; empty shows every app
+        self.recent_apps = QHBoxLayout()
+        self.recent_apps.setSpacing(8)
+        body.addLayout(self.recent_apps)
+        body.addSpacing(12)
 
         area = QScrollArea(root)
         area.setWidgetResizable(True)
@@ -928,15 +933,23 @@ class MainWindow(QMainWindow):
         h = QHBoxLayout(card)
         h.setContentsMargins(16, 14, 18, 14)
         h.setSpacing(14)
-        app = row["target_app"] or "Desktop"
-        h.addWidget(_app_chip(app), 0, Qt.AlignmentFlag.AlignTop)
+        exe = row["target_app"] or ""
+        app = app_icons.app_name(exe)
+        icon = app_icons.app_icon(exe)
+        if icon is not None:  # the app's own icon, as in the taskbar
+            ic = QLabel()
+            ic.setFixedSize(26, 26)
+            ic.setPixmap(icon.pixmap(QSize(26, 26)))
+            h.addWidget(ic, 0, Qt.AlignmentFlag.AlignTop)
+        else:
+            h.addWidget(_app_chip(app), 0, Qt.AlignmentFlag.AlignTop)
         col = QVBoxLayout()
         col.setSpacing(5)
         text = row["formatted_text"]
         col.addWidget(_label(text if len(text) <= 220 else text[:217].rstrip() + "…", "CardText", wrap=True))
         words = row["word_count"] or len(text.split())
         when = row["timestamp"][5:16].replace("T", " ")
-        bits = [app, f"{words} words"] + ([f"{row['latency_ms']} ms"] if row["latency_ms"] else []) + [when]
+        bits = [app, f"{words} word" + ("" if words == 1 else "s")] + ([f"{row['latency_ms']} ms"] if row["latency_ms"] else []) + [when]
         col.addWidget(_label("  ·  ".join(bits), "CardMeta"))
         h.addLayout(col, 1)
         card.mousePressEvent = lambda e, t=text: self._copy_text(t)
@@ -948,6 +961,9 @@ class MainWindow(QMainWindow):
             return
         query = self.history_search.text().strip() if hasattr(self, "history_search") else ""
         rows = self.db.get_history(limit=150, query=query)
+        self._fill_recent_apps()
+        if self._history_app:
+            rows = [r for r in rows if (r["target_app"] or "") == self._history_app]
         while self.history_list.count():
             w = self.history_list.takeAt(0).widget()
             if w:
@@ -963,6 +979,42 @@ class MainWindow(QMainWindow):
         for c in cards:
             self.history_list.addWidget(c)
         motion.stagger_rows(cards)
+
+    def _fill_recent_apps(self):
+        """The last six apps you dictated into, each with its own icon and name; a click shows only that app."""
+        while self.recent_apps.count():
+            w = self.recent_apps.takeAt(0).widget()
+            if w:
+                w.hide()
+                w.deleteLater()
+        recent = []
+        for r in self.db.get_history(limit=300):
+            exe = r["target_app"] or ""
+            if exe and exe not in recent:
+                recent.append(exe)
+            if len(recent) == 6:
+                break
+        if len(recent) < 2:  # one app is no choice: no row
+            self._history_app = ""
+            return
+        if self._history_app not in recent:
+            self._history_app = ""
+
+        def pick(exe):
+            self._history_app = "" if self._history_app == exe else exe
+            self.refresh_history()
+
+        for exe in recent:
+            b = _btn(" " + app_icons.app_name(exe), small=True, slot=lambda _=False, e=exe: pick(e))  # space: icon to name
+            b.setCheckable(True)
+            b.setChecked(exe == self._history_app)
+            icon = app_icons.app_icon(exe)
+            if icon is not None:
+                b.setIcon(icon)
+                b.setIconSize(QSize(16, 16))
+            b.setToolTip(f"Show only {app_icons.app_name(exe)}")
+            self.recent_apps.addWidget(b)
+        self.recent_apps.addStretch()
 
     def _empty_state(self, title: str, line: str) -> QWidget:
         w = QWidget()

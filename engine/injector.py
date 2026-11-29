@@ -79,20 +79,22 @@ class WindowInjector:
         pid = wintypes.DWORD()
         user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
 
-        process_name = "unknown.exe"
+        process_name, process_path = "unknown.exe", ""
         h_process = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid.value)
         if h_process:
             proc_buf = ctypes.create_unicode_buffer(1024)
             size = wintypes.DWORD(1024)
             if kernel32.QueryFullProcessImageNameW(h_process, 0, proc_buf, ctypes.byref(size)):
                 import os
-                process_name = os.path.basename(proc_buf.value)
+                process_path = proc_buf.value
+                process_name = os.path.basename(process_path)
             kernel32.CloseHandle(h_process)
 
         return {
             "hwnd": hwnd,
             "title": window_title,
-            "process": process_name
+            "process": process_name,
+            "path": process_path,  # History shows this program's icon
         }
 
     def force_focus(self, target_hwnd: int):

@@ -36,6 +36,7 @@ try:
     from vaani.engine.sound_effects import play_start_sound, play_stop_sound, play_paste_sound
     from vaani.engine.device_monitor import DeviceMonitor, bluetooth_battery
     from vaani.engine import win_power
+    from vaani.ui import app_icons
     from vaani.engine.context_detector import get_active_app_context, build_initial_prompt, get_text_before_cursor, AppContext
     from vaani.engine.updater import AppUpdater
     from vaani.engine.meeting import MeetingSession, active_meeting_app, format_meeting_notes, transcript_text, srt_text, watch_mic
@@ -63,6 +64,7 @@ except Exception:
         from .engine.sound_effects import play_start_sound, play_stop_sound, play_paste_sound
         from .engine.device_monitor import DeviceMonitor, bluetooth_battery
         from .engine import win_power
+        from .ui import app_icons
         from .engine.context_detector import get_active_app_context, build_initial_prompt, get_text_before_cursor, AppContext
         from .engine.updater import AppUpdater
         from .engine.meeting import MeetingSession, active_meeting_app, format_meeting_notes, transcript_text, srt_text, watch_mic
@@ -89,6 +91,7 @@ except Exception:
         from engine.sound_effects import play_start_sound, play_stop_sound, play_paste_sound
         from engine.device_monitor import DeviceMonitor, bluetooth_battery
         from engine import win_power
+        from ui import app_icons
         from engine.context_detector import get_active_app_context, build_initial_prompt, get_text_before_cursor, AppContext
         from engine.updater import AppUpdater
         from engine.meeting import MeetingSession, active_meeting_app, format_meeting_notes, transcript_text, srt_text, watch_mic
@@ -1581,6 +1584,10 @@ class OpenFlowApp(QObject):
             # Automatically write text into the target window
             target_hwnd = self.target_window_info.get("hwnd", 0) or 0
             target_app = self.target_window_info.get("process", "") or ""
+            try:
+                app_icons.remember(self.target_window_info.get("path", ""))
+            except Exception:
+                pass
             target_title = self.target_window_info.get("title", "") or ""
             method = self.config.get("injection_method", "clipboard")
             restore_clip = self.config.get("restore_clipboard", True)
