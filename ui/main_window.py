@@ -2,7 +2,7 @@ from PyQt6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QStackedWidget, QScrollArea, QButtonGroup,
     QPushButton, QTableWidget, QTableWidgetItem, QHeaderView, QLineEdit,
     QComboBox, QFrame, QMessageBox, QAbstractItemView, QDoubleSpinBox, QProgressBar,
-    QListWidget, QListWidgetItem, QTextBrowser, QSplitter, QFileDialog, QInputDialog, QSlider, QMenu
+    QListWidget, QListWidgetItem, QTextBrowser, QSplitter, QFileDialog, QInputDialog, QSlider, QMenu, QApplication
 )
 from PyQt6.QtCore import Qt, pyqtSignal, QTimer, QUrl, QRectF, QPointF, QEvent
 from PyQt6.QtGui import QFont, QIcon, QColor, QPixmap, QDesktopServices, QPainter, QPen, QShortcut, QKeySequence
@@ -23,6 +23,7 @@ try:
     from ..engine.formatter import TextFormatter
     from .styles import main_qss, COLORS
     from .floating_pill import Switch
+    from . import motion
 except (ImportError, ValueError):
     from config import load_config, save_config, get_asset_path
     from database import Database
@@ -32,6 +33,7 @@ except (ImportError, ValueError):
     from engine.formatter import TextFormatter
     from ui.styles import main_qss, COLORS
     from ui.floating_pill import Switch
+    from ui import motion
 
 
 # Windows virtual-key codes -> names GlobalHotkeyManager understands
@@ -266,6 +268,7 @@ class Group(QFrame):
         if control is not None:
             lay.addWidget(control, 0, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight)
         self._v.addWidget(row)
+        motion.RowHover(row, QColor(COLORS["tint"]))
         return sub_lbl
 
     def add_widget(self, w: QWidget):
@@ -604,6 +607,10 @@ class MainWindow(QMainWindow):
             self.setWindowIcon(QIcon(icon_path))
 
         self._init_ui()
+        app = QApplication.instance()
+        if app is not None and not getattr(app, "_vaani_press", None):
+            app._vaani_press = motion.PressFeedback(app)
+            app.installEventFilter(app._vaani_press)
         self.refresh_history()
         self.refresh_dictionary()
         self.refresh_stats()
@@ -687,12 +694,26 @@ class MainWindow(QMainWindow):
         self.hotkey_badge_text = _label("", "HotkeyHint")
         self._update_hotkey_badge()
         v.addWidget(self.hotkey_badge_text)
+        self._nav_ind = motion.NavIndicator(bar)
+        bar.installEventFilter(self)  # keeps the highlight on its item when the sidebar relays out
         return bar
 
     def select_page(self, i: int):
+        changed = self.stack.currentIndex() != i
         self.stack.setCurrentIndex(i)
         self._nav_btns[i].setChecked(True)
+        self._nav_ind.move_to(self._nav_btns[i])
         self.stack.currentWidget().setFocus()
+        if changed:
+            motion.page_enter(self.stack.currentWidget())
+
+    def showEvent(self, e):
+        first = not getattr(self, "_shown_once", False)
+        self._shown_once = True
+        super().showEvent(e)
+        if first:
+            QTimer.singleShot(0, lambda: self._nav_ind.move_to(self._nav_btns[self.stack.currentIndex()], animate=False))
+            motion.window_enter(self)
 
     def _page(self, title: str, sub: str = "", actions=(), scroll: bool = True):
         """Page = fixed title row + (scrolling) body. Returns (root, body layout, subtitle label)."""
@@ -1950,6 +1971,8 @@ class MainWindow(QMainWindow):
         return bar
 
     def eventFilter(self, obj, ev):
+        if ev.type() in (QEvent.Type.Resize, QEvent.Type.LayoutRequest) and obj is getattr(getattr(self, "_nav_ind", None), "parent", lambda: None)():
+            QTimer.singleShot(0, self._nav_ind.resync)  # the nav highlight follows its item when the sidebar relays out
         if obj is getattr(self, "_tx_root", None):
             kind = ev.type()
             if kind in (QEvent.Type.DragEnter, QEvent.Type.Drop):

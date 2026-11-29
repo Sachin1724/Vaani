@@ -48,7 +48,8 @@ QPushButton[nav="true"] {{
     padding: 0 10px; height: 32px; border-radius: 8px; font-weight: 500;
 }}
 QPushButton[nav="true"]:hover {{ background: {tint}; }}
-QPushButton[nav="true"]:checked {{ background: {tint_strong}; font-weight: 600; }}
+QPushButton[nav="true"]:checked {{ background: transparent; font-weight: 600; }}
+QFrame#NavIndicator {{ background: {tint_strong}; border: none; border-radius: 8px; }}
 
 /* Page chrome */
 QLabel#PageTitle, QLabel#AppName {{ font-family: {display}; }}
