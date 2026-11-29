@@ -919,8 +919,7 @@ class MainWindow(QMainWindow):
         inner = QWidget()
         self.history_list = QVBoxLayout(inner)
         self.history_list.setContentsMargins(0, 0, 8, 24)
-        self.history_list.setSpacing(10)
-        self.history_list.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self.history_list.setSpacing(10)  # no AlignTop: it keeps wrapped card text from growing its card
         area.setWidget(inner)
         body.addWidget(area, 1)
         return root
@@ -974,10 +973,12 @@ class MainWindow(QMainWindow):
             self.history_list.addWidget(self._empty_state(
                 "No matches" if query else "Nothing dictated yet",
                 "Try other words." if query else "Hold your hotkey in any app and start talking. Every line lands here."))
+            self.history_list.addStretch(1)
             return
         cards = [self._history_card(r) for r in rows]
         for c in cards:
             self.history_list.addWidget(c)
+        self.history_list.addStretch(1)  # cards sit at the top, each as tall as its text
         motion.stagger_rows(cards)
 
     def _fill_recent_apps(self):

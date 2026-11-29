@@ -256,39 +256,57 @@ class Toast(QWidget):
 
 
 class CardHover(QObject):
-    """A clickable card lifts on hover: its shadow grows (blur 0 to 18, 4 px down) and settles back on leave."""
+    """A clickable card lifts on hover: its shadow grows (blur 0 to 18, 4 px down) and settles back on leave.
+
+    A widget holds one graphics effect, and a fade-in replaces (and Qt deletes) whatever was there, so the shadow
+    is made on demand and never touched once Qt has deleted it."""
 
     def __init__(self, card: QWidget):
         super().__init__(card)
-        from PyQt6.QtWidgets import QGraphicsDropShadowEffect
-        self.card, self.t = card, 0.0
-        self.fx = QGraphicsDropShadowEffect(card)
-        self.fx.setColor(QColor(30, 42, 54, 46))
-        self.fx.setOffset(0, 0)
-        self.fx.setBlurRadius(0)
-        card.setGraphicsEffect(self.fx)
+        self.card, self.t, self.fx = card, 0.0, None
         self.a = QVariantAnimation(self)
         self.a.setDuration(180)
         self.a.setEasingCurve(EASE)
         self.a.valueChanged.connect(self._set)
         card.installEventFilter(self)
 
+    def _shadow(self):
+        from PyQt6 import sip
+        from PyQt6.QtWidgets import QGraphicsDropShadowEffect
+        if self.fx is not None and not sip.isdeleted(self.fx) and self.card.graphicsEffect() is self.fx:
+            return self.fx
+        if self.card.graphicsEffect() is not None:
+            return None  # a fade-in owns the card right now; hover again once it is done
+        self.fx = QGraphicsDropShadowEffect(self.card)
+        self.fx.setColor(QColor(30, 42, 54, 46))
+        self.fx.setOffset(0, 0)
+        self.fx.setBlurRadius(0)
+        self.card.setGraphicsEffect(self.fx)
+        return self.fx
+
     def _set(self, v):
+        from PyQt6 import sip
         self.t = float(v)
-        self.fx.setBlurRadius(18 * self.t)
-        self.fx.setOffset(0, 4 * self.t)
+        fx = self.fx
+        if fx is None or sip.isdeleted(fx) or self.card.graphicsEffect() is not fx:
+            self.a.stop()
+            return
+        fx.setBlurRadius(18 * self.t)
+        fx.setOffset(0, 4 * self.t)
 
     def eventFilter(self, obj, e):
         et = e.type()
         if et in (QEvent.Type.Enter, QEvent.Type.Leave):
-            end = 1.0 if et == QEvent.Type.Enter else 0.0
+            enter = et == QEvent.Type.Enter
+            if (self._shadow() if enter else self.fx) is None:
+                return False
             if animations_enabled():
                 self.a.stop()
                 self.a.setStartValue(self.t)
-                self.a.setEndValue(end)
+                self.a.setEndValue(1.0 if enter else 0.0)
                 self.a.start()
             else:
-                self._set(end)
+                self._set(1.0 if enter else 0.0)
         return False
 
 

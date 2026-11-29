@@ -78,6 +78,24 @@ def test_opacity_fades_capsule_only():
     assert pill._rest_opacity() == 1.0
 
 
+
+def test_card_hover_survives_a_fade_replacing_its_shadow():
+    from PyQt6.QtCore import QEvent, QPointF
+    from PyQt6.QtGui import QEnterEvent
+    from PyQt6.QtWidgets import QFrame
+    card = QFrame()
+    card.resize(200, 60)
+    card.show()
+    hover = motion.CardHover(card)
+    enter = lambda: app.sendEvent(card, QEnterEvent(QPointF(5, 5), QPointF(5, 5), QPointF(5, 5)))
+    leave = lambda: app.sendEvent(card, QEvent(QEvent.Type.Leave))
+    enter(); pump(60)
+    motion.fade_in(card, 80)   # replaces the shadow: Qt deletes it
+    leave(); enter(); pump(300)  # was: RuntimeError, wrapped C/C++ object has been deleted
+    leave(); enter(); pump(250)
+    assert hover.fx is not None and card.graphicsEffect() is hover.fx
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
