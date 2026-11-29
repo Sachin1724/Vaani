@@ -2660,7 +2660,7 @@ class FloatingPill(QWidget):
             QPushButton:pressed {{ background: {INK_PRESS}; }}
         """)
         self.btn_changelog.hide()
-        self.btn_changelog.clicked.connect(lambda: (self.collapse_to_capsule(), self.sig_open_changelog.emit()))
+        self.btn_changelog.clicked.connect(lambda: (self.clear_just_updated(), self.collapse_to_capsule(), self.sig_open_changelog.emit()))
         lay.addWidget(self.btn_changelog)
 
         self.cb_hide_idle_hud = Switch("", self)
@@ -2776,9 +2776,17 @@ class FloatingPill(QWidget):
 
     # ---------- morph ----------
 
+    def _rest_opacity(self) -> float:
+        """Settings > Capsule Opacity fades the capsule only: the open panel is fully opaque, and the morph
+        between them carries the opacity with it."""
+        t = max(0.0, min(1.0, getattr(self, "_t", 0.0)))
+        return self.opacity + (1.0 - self.opacity) * t
+
     def _apply_t(self, t):
         t = float(t)
         self._t = t
+        if self.isVisible() and self.windowOpacity() > 0.05 and self.fade_anim.state() != QPropertyAnimation.State.Running:
+            self.setWindowOpacity(self._rest_opacity())
         if self._staged:
             body = self._place_body(max(12.0, self._cap_w + (self._hud_w - self._cap_w) * t),
                                     max(12.0, self._cap_h + (self._hud_h - self._cap_h) * t))
@@ -2869,7 +2877,7 @@ class FloatingPill(QWidget):
         self._line_t = 0.0
         if hasattr(self, "caption_bubble"):
             self.caption_bubble.fade_out()
-        self.setWindowOpacity(self.opacity)
+        self.setWindowOpacity(self._rest_opacity())
         self.show()
         _force_topmost(self)
         self._morph_to(1.0)
@@ -2921,7 +2929,7 @@ class FloatingPill(QWidget):
                 self.fade_anim.setDuration(340)
                 self.fade_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
                 self.fade_anim.setStartValue(0.0)
-                self.fade_anim.setEndValue(self.opacity)
+                self.fade_anim.setEndValue(self._rest_opacity())
                 self.fade_anim.start()
 
     def _apply_line_t(self, val):
@@ -3149,6 +3157,12 @@ class FloatingPill(QWidget):
         if not self.is_expanded_hud and self.isVisible():
             self.show_message(label, duration_ms=3500)
 
+    def clear_just_updated(self):
+        """The changelog has been opened (here or in the dashboard): its button leaves the HUD."""
+        if not self.btn_changelog.isHidden():
+            self.btn_changelog.hide()
+            self._fit_hud()
+
     def show_update_available(self, version: str = ""):
         """Reveals the install button in the settings panel."""
         label = f"Update v{version} Available · Install" if version else "Update Available · Install"
@@ -3230,7 +3244,7 @@ class FloatingPill(QWidget):
             self.screen_fade_anim.setDuration(220)
             self.screen_fade_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
             self.screen_fade_anim.setStartValue(0.0)
-            self.screen_fade_anim.setEndValue(self.opacity)
+            self.screen_fade_anim.setEndValue(self._rest_opacity())
 
             def _on_screen_fade_in():
                 try:
@@ -3326,7 +3340,7 @@ class FloatingPill(QWidget):
     def set_opacity(self, value: float):
         self.opacity = max(0.3, min(1.0, value))
         if self.isVisible() and self.windowOpacity() > 0.05 and                 self.fade_anim.state() != QPropertyAnimation.State.Running:
-            self.setWindowOpacity(self.opacity)
+            self.setWindowOpacity(self._rest_opacity())
 
     def set_amplitude(self, level: float):
         self.visualizer.set_level(level)
@@ -3375,14 +3389,14 @@ class FloatingPill(QWidget):
         if was_hidden:
             self._fade_in()
         else:
-            if self.windowOpacity() < self.opacity - 0.01:
+            if self.windowOpacity() < self._rest_opacity() - 0.01:
                 self.fade_anim.setDuration(240)
                 self.fade_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
                 self.fade_anim.setStartValue(self.windowOpacity())
-                self.fade_anim.setEndValue(self.opacity)
+                self.fade_anim.setEndValue(self._rest_opacity())
                 self.fade_anim.start()
             else:
-                self.setWindowOpacity(self.opacity)
+                self.setWindowOpacity(self._rest_opacity())
 
     def update_realtime_text(self, text: str):
         if not text or self.current_state != "listening" or self.is_expanded_hud:
@@ -3473,7 +3487,7 @@ class FloatingPill(QWidget):
             if was_hidden:
                 self._fade_in()
             else:
-                self.setWindowOpacity(self.opacity)
+                self.setWindowOpacity(self._rest_opacity())
         self.update()
 
     def show_message(self, text: str, duration_ms: int = 2200):
@@ -3501,7 +3515,7 @@ class FloatingPill(QWidget):
             if was_hidden:
                 self._fade_in()
             else:
-                self.setWindowOpacity(self.opacity)
+                self.setWindowOpacity(self._rest_opacity())
             self.hide_timer.stop()
             self.hide_timer.start(duration_ms)
 
@@ -3553,7 +3567,7 @@ class FloatingPill(QWidget):
         self.fade_anim.setDuration(260 if on else 120)
         self.fade_anim.setEasingCurve(QEasingCurve(QEasingCurve.Type.OutCubic))
         self.fade_anim.setStartValue(0.0)
-        self.fade_anim.setEndValue(self.opacity)
+        self.fade_anim.setEndValue(self._rest_opacity())
         self.setWindowOpacity(0.0)
         self.fade_anim.start()
 
@@ -3570,9 +3584,10 @@ class FloatingPill(QWidget):
 
     def _on_fade_tick(self, v):
         base = getattr(self, "_rise_base", None)
-        if base is None or self.opacity <= 0:
+        rest = self._rest_opacity()
+        if base is None or rest <= 0:
             return
-        k = 1.0 - float(v) / self.opacity  # 1 = hidden, 0 = shown
+        k = 1.0 - float(v) / rest  # 1 = hidden, 0 = shown
         self.move(base.x(), base.y() + round(self.RISE_PX * k))
 
     def _on_fade_finished(self):

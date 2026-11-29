@@ -510,6 +510,9 @@ class IslandPill(QWidget):
         self._push(f"Vaani {version} is available" if version else "Update available", "Click to download and restart",
                    "down", 8000, click, "update")
 
+    def clear_just_updated(self):
+        pass  # the "Updated" notice times out on its own
+
     def show_just_updated(self, version=""):
         title = f"Updated to v{version}" if version else "Vaani updated"
         self._push(title, "Click to view Changelog & What's New", "ok", 8000, self.sig_open_changelog.emit, "update")
@@ -1004,6 +1007,10 @@ class CapsuleRouter(QObject):
 
     def geometry(self):
         return QRect() if self._on_island else self._pill.geometry()  # the meeting bar then uses its default spot
+
+    def clear_just_updated(self):  # both, so a style switch never brings the button back
+        self._pill.clear_just_updated()
+        self._island.clear_just_updated()
 
     def __getattr__(self, name):
         if name.startswith("_"):

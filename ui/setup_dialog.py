@@ -151,7 +151,14 @@ class SetupDialog(QDialog):
             self._done.emit(str(e))
 
     def _on_progress(self, pct: int):
-        self.bar.setValue(pct)
+        from PyQt6.QtCore import QPropertyAnimation, QEasingCurve
+        self._bar_anim = getattr(self, "_bar_anim", None) or QPropertyAnimation(self.bar, b"value", self)
+        self._bar_anim.stop()
+        self._bar_anim.setDuration(260)  # glides to each new value instead of jumping
+        self._bar_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self._bar_anim.setStartValue(self.bar.value())
+        self._bar_anim.setEndValue(pct)
+        self._bar_anim.start()
         self.status.setText(f"Downloading model  {pct}%")
 
     def _finish(self, err: str):

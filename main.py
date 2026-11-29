@@ -338,6 +338,7 @@ class OpenFlowApp(QObject):
         self._manual_update_check = False
         self.updater.sig_checking.connect(lambda: self.floating_pill.set_version_status(f"v{__version__} · checking…"))
         self.floating_pill.sig_open_changelog.connect(self.main_window._on_changelog_clicked)
+        self.main_window.sig_changelog_viewed.connect(self.floating_pill.clear_just_updated)
         if check_post_update_changelog(self.config, __version__):
             self.main_window.show_just_updated(__version__)
             self.floating_pill.show_just_updated(__version__)

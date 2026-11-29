@@ -168,3 +168,176 @@ class PressFeedback(QObject):
             a.start()
             obj._press = a
         return False
+
+
+def count_up(label, end: float, fmt=lambda v: f"{round(v):,}", ms: int = 700):
+    """The label counts from 0 to `end` once, easing out; it always ends on the exact formatted value."""
+    if not animations_enabled() or not end:
+        label.setText(fmt(end))
+        return
+    a = QVariantAnimation(label)
+    a.setDuration(ms)
+    a.setEasingCurve(EASE)
+    a.setStartValue(0.0)
+    a.setEndValue(float(end))
+    a.valueChanged.connect(lambda v: label.setText(fmt(v)))
+    a.finished.connect(lambda: label.setText(fmt(end)))
+    label.setText(fmt(0))
+    a.start()
+    label._count = a
+
+
+def stagger_rows(rows, step: int = 30, limit: int = 12):
+    """List rows fade in `step` ms apart; rows past `limit` appear at once."""
+    if not animations_enabled():
+        return
+    for i, r in enumerate(rows[:limit]):
+        fade_in(r, 220, i * step)
+
+
+class Toast(QWidget):
+    """A small ink pill at the bottom centre of `host`: rises 12 px and fades in, holds, then fades out."""
+
+    def __init__(self, host: QWidget):
+        super().__init__(host)
+        from PyQt6.QtWidgets import QHBoxLayout, QLabel
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.setObjectName("Toast")
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(18, 9, 18, 9)
+        self.label = QLabel(self)
+        self.label.setObjectName("ToastText")
+        lay.addWidget(self.label)
+        self._eff = QGraphicsOpacityEffect(self)
+        self._eff.setOpacity(0.0)
+        self.setGraphicsEffect(self._eff)
+        self._hold = QTimer(self, singleShot=True, timeout=self._out)
+        self._fade = _anim(self._eff, b"opacity", 0.0, 1.0, 180, self)
+        self._rise = _anim(self, b"pos", QPoint(), QPoint(), 220, self)
+        self.hide()
+
+    def _spot(self, dy: int = 0) -> QPoint:
+        h = self.parentWidget()
+        return QPoint((h.width() - self.width()) // 2, h.height() - self.height() - 28 + dy)
+
+    def show_text(self, text: str, ms: int = 1600):
+        self.label.setText(text)
+        self.adjustSize()
+        self.raise_()
+        self.show()
+        self._hold.stop()
+        self._fade.stop()
+        self._rise.stop()
+        if animations_enabled():
+            self._fade.setStartValue(self._eff.opacity())
+            self._fade.setEndValue(1.0)
+            self._rise.setStartValue(self._spot(12))
+            self._rise.setEndValue(self._spot())
+            self._fade.start()
+            self._rise.start()
+        else:
+            self._eff.setOpacity(1.0)
+            self.move(self._spot())
+        self._hold.start(ms)
+
+    def _out(self):
+        if not animations_enabled():
+            self.hide()
+            return
+        self._fade.stop()
+        self._fade.setStartValue(self._eff.opacity())
+        self._fade.setEndValue(0.0)
+        try:
+            self._fade.finished.disconnect()
+        except TypeError:
+            pass
+        self._fade.finished.connect(lambda: self.hide() if self._eff.opacity() == 0.0 else None)
+        self._fade.start()
+
+
+class CardHover(QObject):
+    """A clickable card lifts on hover: its shadow grows (blur 0 to 18, 4 px down) and settles back on leave."""
+
+    def __init__(self, card: QWidget):
+        super().__init__(card)
+        from PyQt6.QtWidgets import QGraphicsDropShadowEffect
+        self.card, self.t = card, 0.0
+        self.fx = QGraphicsDropShadowEffect(card)
+        self.fx.setColor(QColor(30, 42, 54, 46))
+        self.fx.setOffset(0, 0)
+        self.fx.setBlurRadius(0)
+        card.setGraphicsEffect(self.fx)
+        self.a = QVariantAnimation(self)
+        self.a.setDuration(180)
+        self.a.setEasingCurve(EASE)
+        self.a.valueChanged.connect(self._set)
+        card.installEventFilter(self)
+
+    def _set(self, v):
+        self.t = float(v)
+        self.fx.setBlurRadius(18 * self.t)
+        self.fx.setOffset(0, 4 * self.t)
+
+    def eventFilter(self, obj, e):
+        et = e.type()
+        if et in (QEvent.Type.Enter, QEvent.Type.Leave):
+            end = 1.0 if et == QEvent.Type.Enter else 0.0
+            if animations_enabled():
+                self.a.stop()
+                self.a.setStartValue(self.t)
+                self.a.setEndValue(end)
+                self.a.start()
+            else:
+                self._set(end)
+        return False
+
+
+class Segmented(QFrame):
+    """Two or more options in one pill; the selected thumb slides to the clicked option (220 ms)."""
+
+    def __init__(self, options, current, on_change, parent=None):
+        super().__init__(parent)
+        from PyQt6.QtWidgets import QHBoxLayout
+        self.setObjectName("Segmented")
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(3, 3, 3, 3)
+        lay.setSpacing(0)
+        self.thumb = QFrame(self)
+        self.thumb.setObjectName("SegThumb")
+        self.thumb.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self._a = _anim(self.thumb, b"geometry", QRect(), QRect(), 220, self)
+        self.buttons, self.value, self._cb = {}, current, on_change
+        for label, key in options:
+            b = QPushButton(label, self)
+            b.setObjectName("SegButton")
+            b.setCheckable(True)
+            b.setProperty("nav", "true")  # no press dim: the thumb is the feedback
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.clicked.connect(lambda _=False, k=key: self.select(k))
+            lay.addWidget(b)
+            self.buttons[key] = b
+        self.buttons[current].setChecked(True)
+
+    def select(self, key, notify: bool = True):
+        for k, b in self.buttons.items():
+            b.setChecked(k == key)
+        changed = key != self.value
+        self.value = key
+        self._place(animate=True)
+        if changed and notify:
+            self._cb(key)
+
+    def _place(self, animate: bool):
+        r = self.buttons[self.value].geometry()
+        self.thumb.lower()
+        if animate and animations_enabled() and not self.thumb.geometry().isEmpty():
+            self._a.stop()
+            self._a.setStartValue(self.thumb.geometry())
+            self._a.setEndValue(r)
+            self._a.start()
+        else:
+            self.thumb.setGeometry(r)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        QTimer.singleShot(0, lambda: self._place(animate=False))

@@ -53,14 +53,27 @@ QFrame#NavIndicator {{ background: {tint_strong}; border: none; border-radius: 8
 
 /* Page chrome */
 QLabel#PageTitle, QLabel#AppName {{ font-family: {display}; }}
-QLabel#PageTitle {{ font-size: 26px; font-weight: 600; }}
-QLabel#PageSub {{ color: {text_secondary}; font-size: 13px; }}
+QLabel#PageTitle {{ font-size: 32px; font-weight: 600; letter-spacing: -0.6px; }}
+QLabel#PageSub {{ color: {text_secondary}; font-size: 14px; }}
 QLabel#SectionHeader {{ color: {text_secondary}; font-size: 11px; font-weight: 600; padding-left: 4px; }}
 QLabel#SectionFooter {{ color: {text_muted}; font-size: 11.5px; padding: 0 4px; }}
 QLabel#Empty {{ color: {text_muted}; font-size: 13px; }}
 
 /* Grouped lists */
-QFrame#Group {{ background-color: {bg_card}; border: 1px solid {border_glass}; border-radius: 12px; }}
+QFrame#Group {{ background-color: {bg_card}; border: 1px solid {border_glass}; border-radius: 16px; }}
+QFrame#Card {{ background-color: {bg_card}; border: 1px solid {border_glass}; border-radius: 16px; }}
+QLabel#CardText {{ font-family: 'Inter', 'Nirmala UI'; font-size: 14px; color: {text_main}; }}
+QLabel#CardMeta {{ font-size: 12.5px; color: {text_muted}; }}
+QLabel#CardTitle {{ font-size: 15px; font-weight: 600; }}
+QLabel#AppChip {{ background: {tint_strong}; color: {text_main}; border-radius: 13px; font-size: 12px; font-weight: 600; }}
+QLabel#EmptyTitle {{ font-family: {display}; font-size: 18px; font-weight: 600; }}
+QWidget#Toast {{ background: {primary}; border-radius: 18px; }}
+QLabel#ToastText {{ color: {primary_text}; font-size: 13px; font-weight: 500; }}
+QFrame#Segmented {{ background: {bg_control}; border-radius: 16px; }}
+QFrame#SegThumb {{ background: {bg_card}; border: 1px solid {border_glass}; border-radius: 13px; }}
+QPushButton#SegButton {{ background: transparent; color: {text_secondary}; border: none; height: 26px; padding: 0 16px; border-radius: 13px; font-weight: 500; text-align: center; }}
+QPushButton#SegButton:checked {{ color: {text_main}; font-weight: 600; }}
+QPushButton#SegButton:hover:!checked {{ color: {text_main}; }}
 QFrame#Sep {{ background: {border_glass}; border: none; max-height: 1px; min-height: 1px; }}
 QLabel#RowLabel {{ font-size: 13.5px; }}
 QLabel#RowSub {{ color: {text_secondary}; font-size: 12.5px; }}
@@ -69,7 +82,7 @@ QLabel#RowValue {{ color: {text_secondary}; font-size: 13px; }}
 QLabel#RowValue[state="ok"] {{ color: {success}; }}
 QLabel#RowValue[state="info"] {{ color: {accent_text}; }}
 QLabel#RowValue[state="off"] {{ color: {text_muted}; }}
-QLabel#MetricValue {{ font-size: 28px; font-weight: 600; }}
+QLabel#MetricValue {{ font-family: {display}; font-size: 34px; font-weight: 600; letter-spacing: -0.8px; }}
 
 /* Badges */
 QLabel[badge] {{ border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 600; background: {tint_strong}; color: {text_secondary}; }}
@@ -86,14 +99,15 @@ QLabel#KeyHint[error="true"] {{ color: {danger}; }}
 
 /* Buttons: secondary by default, primary = ink fill (the website's button), danger = tinted red */
 QPushButton {{
-    background-color: {button}; color: {text_main}; border: none; border-radius: 8px;
-    padding: 0 14px; height: 32px; font-weight: 500;
+    background-color: {button}; color: {text_main}; border: none; border-radius: 16px;
+    padding: 0 16px; height: 32px; font-weight: 500;
 }}
 QPushButton:hover {{ background-color: {button_hover}; }}
 QPushButton:pressed {{ background-color: {button_press}; }}
 QPushButton:disabled {{ color: {text_muted}; background-color: {tint}; }}
-QPushButton[small="true"] {{ height: 28px; padding: 0 10px; font-size: 12.5px; }}
+QPushButton[small="true"] {{ height: 28px; padding: 0 12px; font-size: 12.5px; border-radius: 14px; }}
 QPushButton#PrimaryButton {{ background: {primary}; color: {primary_text}; border-radius: 16px; padding: 0 18px; }}
+QPushButton#PrimaryButton[small="true"] {{ border-radius: 14px; padding: 0 14px; }}
 QPushButton#PrimaryButton:hover {{ background: {primary_hover}; }}
 QPushButton#PrimaryButton:pressed {{ background-color: {primary_press}; }}
 QPushButton#PrimaryButton:disabled {{ background-color: {tint_strong}; color: {text_muted}; }}
@@ -112,8 +126,8 @@ QFrame#ActionBar {{ background: {bg_card}; border: 1px solid {border_glass}; bor
 
 /* Inputs */
 QLineEdit, QComboBox, QDoubleSpinBox, QSpinBox {{
-    background-color: {bg_control}; border: 1px solid transparent; border-radius: 8px;
-    padding: 0 10px; height: 30px; selection-background-color: {accent_primary};
+    background-color: {bg_control}; border: 1px solid transparent; border-radius: 10px;
+    padding: 0 12px; height: 34px; selection-background-color: {accent_primary};
 }}
 QLineEdit:focus, QComboBox:focus, QDoubleSpinBox:focus, QSpinBox:focus {{ border: 1px solid {accent_ring}; }}
 QComboBox {{ padding-right: 26px; }}

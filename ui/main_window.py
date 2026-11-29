@@ -2,9 +2,10 @@ from PyQt6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QStackedWidget, QScrollArea, QButtonGroup,
     QPushButton, QTableWidget, QTableWidgetItem, QHeaderView, QLineEdit,
     QComboBox, QFrame, QMessageBox, QAbstractItemView, QDoubleSpinBox, QProgressBar,
-    QListWidget, QListWidgetItem, QTextBrowser, QSplitter, QFileDialog, QInputDialog, QSlider, QMenu, QApplication
+    QListWidget, QListWidgetItem, QTextBrowser, QSplitter, QFileDialog, QInputDialog, QSlider, QMenu, QApplication,
+    QGraphicsOpacityEffect
 )
-from PyQt6.QtCore import Qt, pyqtSignal, QTimer, QUrl, QRectF, QPointF, QEvent
+from PyQt6.QtCore import Qt, pyqtSignal, QTimer, QUrl, QRectF, QPointF, QEvent, QSize, QVariantAnimation, QEasingCurve
 from PyQt6.QtGui import QFont, QIcon, QColor, QPixmap, QDesktopServices, QPainter, QPen, QShortcut, QKeySequence
 import pyperclip  # type: ignore[import]
 import importlib.util
@@ -284,6 +285,75 @@ class Group(QFrame):
         self._n = 0
 
 
+class WordsChart(QWidget):
+    """Bars of words a day; they grow from the baseline when the page opens; hover a bar for its day and count."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setMinimumHeight(170)
+        self.setMouseTracking(True)
+        self.days, self.k, self.hover = [], 1.0, -1
+        self._a = QVariantAnimation(self)
+        self._a.setDuration(620)
+        self._a.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self._a.valueChanged.connect(lambda v: (setattr(self, "k", float(v)), self.update()))
+
+    def set_days(self, days, animate: bool = False):
+        self.days = days
+        if animate and motion.animations_enabled():
+            self._a.stop()
+            self._a.setStartValue(0.0)
+            self._a.setEndValue(1.0)
+            self._a.start()
+        else:
+            self.k = 1.0
+            self.update()
+
+    def _bars(self):
+        n = len(self.days) or 1
+        top, bottom = 22, self.height() - 24
+        gap = 8
+        w = (self.width() - gap * (n - 1)) / n
+        peak = max([d["words"] for d in self.days] + [1])
+        for i, d in enumerate(self.days):
+            h = (bottom - top) * d["words"] / peak * self.k
+            yield i, QRectF(i * (w + gap), bottom - max(h, 2), w, max(h, 2)), d
+
+    def mouseMoveEvent(self, e):
+        hit = next((i for i, r, _ in self._bars() if r.left() <= e.position().x() <= r.right()), -1)
+        if hit != self.hover:
+            self.hover = hit
+            self.update()
+
+    def leaveEvent(self, e):
+        self.hover = -1
+        self.update()
+
+    def paintEvent(self, e):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        accent, muted, ink = QColor(COLORS["accent_primary"]), QColor(COLORS["text_muted"]), QColor(COLORS["text_main"])
+        f = p.font()
+        f.setPixelSize(11)
+        p.setFont(f)
+        for i, r, d in self._bars():
+            c = QColor(ink if i == self.hover else accent)
+            if not d["words"]:
+                c.setAlphaF(0.25)
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(c)
+            p.drawRoundedRect(r, 4, 4)
+            if i in (0, len(self.days) - 1) or i == self.hover:
+                p.setPen(muted)
+                p.drawText(QRectF(r.left() - 20, self.height() - 18, r.width() + 40, 16),
+                           Qt.AlignmentFlag.AlignHCenter, d["date"][5:].replace("-", "/"))
+            if i == self.hover:
+                p.setPen(ink)
+                p.drawText(QRectF(r.left() - 40, r.top() - 20, r.width() + 80, 16),
+                           Qt.AlignmentFlag.AlignHCenter, f"{d['words']:,} words")
+        p.end()
+
+
 def _btn(text: str, kind: str = "", small: bool = False, slot=None) -> QPushButton:
     b = QPushButton(text)
     b.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -307,6 +377,45 @@ def _logo_label(height: int, parent=None):
     lbl = QLabel(parent)
     lbl.setPixmap(pm)
     return lbl
+
+
+# 24-unit line icons for the sidebar (stroke only, drawn in the theme's ink)
+_NAV_ICONS = {
+    0: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z",                                  # History: clock
+    1: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3",   # Meeting Notes: mic
+    2: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7",                           # Vocabulary: book
+    7: "M3 6h18v12H3zM7 11h4M13 11h4M7 14h10",                                             # Transcribe: captions
+    3: "M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5",                    # Model Library: cube
+    4: "M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4",                                     # Settings: sliders
+    5: "M5 20V11M12 20V5M19 20v-7",                                                        # Analytics: bars
+    6: "M12 11v6M12 7.5v.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z",                           # About: info
+}
+
+
+def _nav_icon(idx: int) -> QIcon:
+    from PyQt6.QtSvg import QSvgRenderer
+    from PyQt6.QtCore import QByteArray
+    d = _NAV_ICONS.get(idx)
+    if not d:
+        return QIcon()
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{COLORS["text_main"]}" '
+           f'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{d}"/></svg>')
+    pm = QPixmap(48, 48)
+    pm.fill(Qt.GlobalColor.transparent)
+    p = QPainter(pm)
+    QSvgRenderer(QByteArray(svg.encode())).render(p)
+    p.end()
+    pm.setDevicePixelRatio(3.0)  # drawn at 48 px, shown at 16
+    return QIcon(pm)
+
+
+def _app_chip(app: str) -> QLabel:
+    """A round initial for the app the words went into (W for WhatsApp)."""
+    chip = QLabel((app or "?").strip()[:1].upper())
+    chip.setObjectName("AppChip")
+    chip.setFixedSize(26, 26)
+    chip.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    return chip
 
 
 def _label(text: str, name: str, wrap: bool = False) -> QLabel:
@@ -569,7 +678,7 @@ class Waveform(QWidget):
 
 NAV = [("Dictate", [("History", 0), ("Meeting Notes", 1), ("Vocabulary", 2)]), ("Tools", [("Transcribe", 7)]),
        ("Library", [("Model Library", 3)]), ("Preferences", [("Settings", 4)]), ("Insights", [("Analytics", 5)])]
-COL_W = 760  # content column; wider windows keep it readable instead of stretching rows
+COL_W = 880  # content column; wider windows keep it readable instead of stretching rows
 
 
 class MainWindow(QMainWindow):
@@ -587,6 +696,7 @@ class MainWindow(QMainWindow):
     sig_start_file_transcribe = pyqtSignal(str, str)  # (path, language)
     sig_subtitle_corrected = pyqtSignal(float, float, str, str, str)  # (start_s, end_s, orig, edited, media_path)
     sig_toggle_live = pyqtSignal()
+    sig_changelog_viewed = pyqtSignal()   # the capsule drops its "Updated · Changelog" button
     _sig_peaks = pyqtSignal(str, object, float)  # waveform read off the UI thread: (path, peaks, seconds)
 
     def __init__(self, db: Database, config: dict):
@@ -607,6 +717,7 @@ class MainWindow(QMainWindow):
             self.setWindowIcon(QIcon(icon_path))
 
         self._init_ui()
+        self.toast = motion.Toast(self.centralWidget())
         app = QApplication.instance()
         if app is not None and not getattr(app, "_vaani_press", None):
             app._vaani_press = motion.PressFeedback(app)
@@ -665,7 +776,7 @@ class MainWindow(QMainWindow):
         brand = QHBoxLayout()
         brand.setContentsMargins(6, 0, 6, 8)
         brand.setSpacing(10)
-        logo = _logo_label(18, bar)
+        logo = _logo_label(22, bar)
         if logo:
             brand.addWidget(logo)
         brand.addWidget(_label("Vaani", "AppName"))
@@ -677,6 +788,8 @@ class MainWindow(QMainWindow):
 
         def nav(text, idx):
             b = QPushButton(text, bar)
+            b.setIcon(_nav_icon(idx))
+            b.setIconSize(QSize(16, 16))
             b.setProperty("nav", "true")
             b.setCheckable(True)
             b.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -706,6 +819,8 @@ class MainWindow(QMainWindow):
         self.stack.currentWidget().setFocus()
         if changed:
             motion.page_enter(self.stack.currentWidget())
+            if i == 5:
+                self.refresh_stats(animate=True)
 
     def showEvent(self, e):
         first = not getattr(self, "_shown_once", False)
@@ -720,7 +835,7 @@ class MainWindow(QMainWindow):
         root = QWidget()
         root.setFocusPolicy(Qt.FocusPolicy.ClickFocus)  # takes focus on page change, so no field starts with a ring
         v = QVBoxLayout(root)
-        v.setContentsMargins(28, 28, 28, 0 if scroll else 24)
+        v.setContentsMargins(32, 32, 32, 0 if scroll else 24)
         v.setSpacing(0)
         head_w = QWidget(root)
         if scroll:  # header actions end where the cards end, not at the far window edge
@@ -738,7 +853,7 @@ class MainWindow(QMainWindow):
         for a in actions:
             head.addWidget(a, 0, Qt.AlignmentFlag.AlignTop)
         v.addWidget(head_w)
-        v.addSpacing(16)
+        v.addSpacing(20)
         if not scroll:
             return root, v, sub_lbl
         area = QScrollArea(root)
@@ -793,48 +908,85 @@ class MainWindow(QMainWindow):
         body.addLayout(bar)
         body.addSpacing(12)
 
-        self.history_table = QTableWidget(0, 5, self)
-        self.history_table.setHorizontalHeaderLabels(["Time", "App", "Words", "Speed", "Text"])
-        hh = self.history_table.horizontalHeader()
-        for c, w in enumerate((106, 100, 68, 84)):  # fixed so the text column keeps the rest of the width
-            hh.setSectionResizeMode(c, QHeaderView.ResizeMode.Fixed)
-            hh.resizeSection(c, w)
-        hh.setSectionResizeMode(4, QHeaderView.ResizeMode.Stretch)
-        _style_table(self.history_table)
-        self.history_table.cellDoubleClicked.connect(self._copy_history_row)
-        self.history_empty = _label("", "Empty")
-        self.history_empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        body.addWidget(_panel(self.history_table, self.history_empty), 1)
-        body.addSpacing(8)
-        body.addWidget(_label("Double-click a row to copy its text.", "SectionFooter"))
+        area = QScrollArea(root)
+        area.setWidgetResizable(True)
+        area.setFrameShape(QFrame.Shape.NoFrame)
+        inner = QWidget()
+        self.history_list = QVBoxLayout(inner)
+        self.history_list.setContentsMargins(0, 0, 8, 24)
+        self.history_list.setSpacing(10)
+        self.history_list.setAlignment(Qt.AlignmentFlag.AlignTop)
+        area.setWidget(inner)
+        body.addWidget(area, 1)
         return root
 
+    def _history_card(self, row: dict) -> QFrame:
+        card = QFrame()
+        card.setObjectName("Card")
+        card.setCursor(Qt.CursorShape.PointingHandCursor)
+        card.setToolTip("Click to copy")
+        h = QHBoxLayout(card)
+        h.setContentsMargins(16, 14, 18, 14)
+        h.setSpacing(14)
+        app = row["target_app"] or "Desktop"
+        h.addWidget(_app_chip(app), 0, Qt.AlignmentFlag.AlignTop)
+        col = QVBoxLayout()
+        col.setSpacing(5)
+        text = row["formatted_text"]
+        col.addWidget(_label(text if len(text) <= 220 else text[:217].rstrip() + "…", "CardText", wrap=True))
+        words = row["word_count"] or len(text.split())
+        when = row["timestamp"][5:16].replace("T", " ")
+        bits = [app, f"{words} words"] + ([f"{row['latency_ms']} ms"] if row["latency_ms"] else []) + [when]
+        col.addWidget(_label("  ·  ".join(bits), "CardMeta"))
+        h.addLayout(col, 1)
+        card.mousePressEvent = lambda e, t=text: self._copy_text(t)
+        motion.CardHover(card)
+        return card
+
     def refresh_history(self):
+        if not hasattr(self, "history_list"):
+            return
         query = self.history_search.text().strip() if hasattr(self, "history_search") else ""
         rows = self.db.get_history(limit=150, query=query)
-        self.history_table.setRowCount(len(rows))
-        self.history_table.setVisible(bool(rows))
-        self.history_empty.setVisible(not rows)
+        while self.history_list.count():
+            w = self.history_list.takeAt(0).widget()
+            if w:
+                w.hide()  # deleteLater waits for the event loop; until then the old card would paint under the new one
+                w.deleteLater()
         self._clear_history_btn.setEnabled(bool(rows) or bool(query))
-        self.history_empty.setText("No matches." if query else "Nothing dictated yet.\nHold your hotkey in any app and start talking.")
+        if not rows:
+            self.history_list.addWidget(self._empty_state(
+                "No matches" if query else "Nothing dictated yet",
+                "Try other words." if query else "Hold your hotkey in any app and start talking. Every line lands here."))
+            return
+        cards = [self._history_card(r) for r in rows]
+        for c in cards:
+            self.history_list.addWidget(c)
+        motion.stagger_rows(cards)
 
-        for idx, row in enumerate(rows):
-            ts = row["timestamp"][5:16].replace("T", " ")
-            app = row["target_app"] or "Desktop"
-            words = str(row["word_count"] or len(row["formatted_text"].split()))
-            latency = f"{row['latency_ms']} ms" if row["latency_ms"] else "-"
-            text = row["formatted_text"]
-            for col, val in enumerate((ts, app, words, latency, text)):
-                item = QTableWidgetItem(val)
-                if col == 4:
-                    item.setToolTip(text)
-                self.history_table.setItem(idx, col, item)
+    def _empty_state(self, title: str, line: str) -> QWidget:
+        w = QWidget()
+        v = QVBoxLayout(w)
+        v.setContentsMargins(0, 72, 0, 0)
+        v.setSpacing(8)
+        logo = _logo_label(44, w)
+        if logo:
+            eff = QGraphicsOpacityEffect(logo)
+            eff.setOpacity(0.55)
+            logo.setGraphicsEffect(eff)
+            v.addWidget(logo, 0, Qt.AlignmentFlag.AlignHCenter)
+            v.addSpacing(8)
+        tl = _label(title, "EmptyTitle")
+        tl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        v.addWidget(tl)
+        ln = _label(line, "Empty", wrap=True)
+        ln.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        v.addWidget(ln)
+        return w
 
-    def _copy_history_row(self, row, col):
-        item = self.history_table.item(row, 4)
-        if item:
-            pyperclip.copy(item.text())
-            QMessageBox.information(self, "Copied", "Transcription copied to clipboard.")
+    def _copy_text(self, text: str):
+        pyperclip.copy(text)
+        self.toast.show_text("Copied to the clipboard")
 
     def _clear_history(self):
         reply = QMessageBox.question(self, "Confirm Clear", "Clear all dictation history?",
@@ -1060,15 +1212,20 @@ class MainWindow(QMainWindow):
             actions=[_btn("Show Cache", small=True, slot=self._open_cache_folder),
                      _btn("Clean Up", small=True, slot=self._clean_temp_blobs)])
         self.btn_open_cache = None
-        self.models_group, _ = self._section(
-            body, "Speech and AI models",
-            "Models run 100% on this PC. Picking a model never downloads it; use the Download button.")
+        body.addWidget(_label("SPEECH AND AI MODELS", "SectionHeader"))
+        self.models_box = QVBoxLayout()
+        self.models_box.setSpacing(12)
+        body.addLayout(self.models_box)
+        body.addWidget(_label("Models run 100% on this PC. Picking a model never downloads it; use the Download button.",
+                              "SectionFooter", wrap=True))
         return root
 
     def _model_row(self, m: dict) -> QWidget:
-        row = QWidget()
+        row = QFrame()
+        row.setObjectName("Card")
+        motion.CardHover(row)
         g = QGridLayout(row)
-        g.setContentsMargins(16, 12, 16, 12)
+        g.setContentsMargins(20, 16, 20, 16)
         g.setHorizontalSpacing(16)
         g.setVerticalSpacing(4)
         g.setColumnStretch(0, 1)
@@ -1113,16 +1270,20 @@ class MainWindow(QMainWindow):
         return row
 
     def refresh_models(self):
-        if not hasattr(self, "models_group"):
+        if not hasattr(self, "models_box"):
             return
-        self.models_group.clear()
+        while self.models_box.count():
+            w = self.models_box.takeAt(0).widget()
+            if w:
+                w.hide()
+                w.deleteLater()
         self._model_progress_bars = {}
         curr_model = self.config.get("model_size", "base").replace(".en", "").lower()
         device = hardware.resolve(self.config).get("device", "cpu")  # what Settings › Run on resolves to
         self.lbl_model_status_info.setText(f"Active: <b>{curr_model.title()}</b>  ·  Running on <b>{device.upper()}</b>")
         self.lbl_model_status_info.show()
         for m in model_manager.list_available_models(active_model=curr_model):
-            self.models_group.add_widget(self._model_row(m))
+            self.models_box.addWidget(self._model_row(m))
 
     def set_download(self, percent: int, model: str):
         """Shows or hides the download bar under the header and in the model card."""
@@ -1139,6 +1300,7 @@ class MainWindow(QMainWindow):
         if percent >= 100:
             self.dl_box.hide()
             self.refresh_models()
+            self.toast.show_text(f"{model} model downloaded")
             return
         self.dl_label.setText(f"Downloading {model} model  {percent}%")
         self.dl_bar.setValue(percent)
@@ -1155,7 +1317,7 @@ class MainWindow(QMainWindow):
     def _clean_temp_blobs(self):
         model_manager.clean_incomplete_downloads()
         self.refresh_models()
-        QMessageBox.information(self, "Clean Complete", "Stale and incomplete download blobs have been removed.")
+        self.toast.show_text("Incomplete downloads removed")
 
     def _on_switch_model(self, model_id: str):
         self.sig_model_switch_requested.emit(model_id)
@@ -1225,9 +1387,9 @@ class MainWindow(QMainWindow):
 
         # Capsule
         g, _ = self._section(body, "Capsule")
-        self.theme_combo = self._combo([("Light (website cream)", "light"), ("Dark", "dark")], self.config.get("theme", "light"))
-        self.theme_combo.currentIndexChanged.connect(lambda _: self._on_theme_changed(self.theme_combo.currentData()))
-        g.add("Theme", self.theme_combo)
+        self.theme_seg = motion.Segmented([("Light", "light"), ("Dark", "dark")],
+                                          self.config.get("theme", "light"), self._on_theme_changed, self)
+        g.add("Theme", self.theme_seg)
         self.capsule_style_combo = self._combo([
             ("Compact (148 px)", "compact"), ("Standard (360 px)", "standard"),
             ("Micro (88 px)", "micro"), ("Dynamic Island (top notch)", "island")], self.config.get("capsule_style", "compact"))
@@ -1460,6 +1622,8 @@ class MainWindow(QMainWindow):
         self.config["theme"] = theme
         save_config(self.config)
         self.setStyleSheet(main_qss(theme))
+        for i, b in self._nav_btns.items():
+            b.setIcon(_nav_icon(i))
         self.sig_theme.emit(theme)
 
     def _on_opacity_changed(self, value: int):
@@ -1520,6 +1684,16 @@ class MainWindow(QMainWindow):
             grid.addWidget(c, i // 2, i % 2)
         body.addLayout(grid)
 
+        chart_card = QFrame(self)
+        chart_card.setObjectName("Card")
+        cv = QVBoxLayout(chart_card)
+        cv.setContentsMargins(20, 18, 20, 16)
+        cv.setSpacing(10)
+        cv.addWidget(_label("Words a day, last 14 days", "CardTitle"))
+        self.words_chart = WordsChart(chart_card)
+        cv.addWidget(self.words_chart)
+        body.addWidget(chart_card)
+
         hw_info = hardware.detect()
         gpu_label = hw_info.get("gpu_name") or ("NVIDIA GPU" if hw_info.get("cuda_ok") else "CPU / Local Hardware")
         g, _ = self._section(body, "Why Vaani")
@@ -1536,20 +1710,26 @@ class MainWindow(QMainWindow):
         card = QFrame(self)
         card.setObjectName("Group")
         lay = QVBoxLayout(card)
-        lay.setContentsMargins(16, 14, 16, 14)
-        lay.setSpacing(4)
+        lay.setContentsMargins(20, 16, 20, 16)
+        lay.setSpacing(6)
         lay.addWidget(_label(title, "RowSub"))
         lay.addWidget(_label(value, "MetricValue"))
+        card.setObjectName("Card")
         return card
 
-    def refresh_stats(self):
+    def refresh_stats(self, animate: bool = False):
         stats = self.db.get_stats()
-        self.card_dictations.findChild(QLabel, "MetricValue").setText(str(stats["total_dictations"]))
-        self.card_words.findChild(QLabel, "MetricValue").setText(f"{stats['total_words']:,}")
-        self.card_saved.findChild(QLabel, "MetricValue").setText(f"{stats['time_saved_hours']} hrs")
         minutes = stats["total_duration_seconds"] / 60.0
-        self.card_speed.findChild(QLabel, "MetricValue").setText(
-            f"{round(stats['total_words'] / minutes)} WPM" if minutes > 0 and stats["total_words"] else "–")
+        wpm = round(stats["total_words"] / minutes) if minutes > 0 and stats["total_words"] else 0
+        figures = ((self.card_dictations, stats["total_dictations"], lambda v: f"{round(v):,}"),
+                   (self.card_words, stats["total_words"], lambda v: f"{round(v):,}"),
+                   (self.card_saved, stats["time_saved_hours"], lambda v: f"{v:.2f} hrs"),
+                   (self.card_speed, wpm, lambda v: f"{round(v)} WPM" if v else "–"))
+        for card, end, fmt in figures:
+            lbl = card.findChild(QLabel, "MetricValue")
+            motion.count_up(lbl, end, fmt) if animate else lbl.setText(fmt(end))
+        if hasattr(self, "words_chart"):
+            self.words_chart.set_days(self.db.get_daily_words(14), animate)
 
     # -- updates ------------------------------------------------------------
 
@@ -1579,6 +1759,8 @@ class MainWindow(QMainWindow):
         self.update_status_label.show()
 
     def _on_changelog_clicked(self):
+        self.btn_changelog.setText("Changelog")
+        self.sig_changelog_viewed.emit()
         import webbrowser
         from PyQt6.QtWidgets import QDialog, QTextBrowser
         dlg = QDialog(self)

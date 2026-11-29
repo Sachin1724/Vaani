@@ -204,6 +204,18 @@ class Database:
                 "time_saved_hours": round(time_saved_minutes / 60.0, 2),
             }
 
+    def get_daily_words(self, days: int = 14) -> List[Dict[str, Any]]:
+        """Words dictated on each of the last `days` days (local dates), oldest first, missing days as 0."""
+        from datetime import date, timedelta
+        start = date.today() - timedelta(days=days - 1)
+        with self._get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT substr(timestamp, 1, 10) AS d, COALESCE(SUM(word_count), 0) AS w FROM history "
+                           "WHERE substr(timestamp, 1, 10) >= ? GROUP BY d", (start.isoformat(),))
+            got = {row[0]: row[1] for row in cursor.fetchall()}
+        return [{"date": (start + timedelta(days=i)).isoformat(), "words": int(got.get((start + timedelta(days=i)).isoformat(), 0))}
+                for i in range(days)]
+
     def get_dictionary(self) -> List[Dict[str, Any]]:
         with self._get_connection() as conn:
             cursor = conn.cursor()
