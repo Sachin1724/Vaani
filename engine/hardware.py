@@ -182,6 +182,11 @@ def resolve(cfg: dict) -> dict:
         elif not getattr(resolve, "_hinted", False):
             resolve._hinted = True
             print("[Vaani] Intel NPU available: choose Device > NPU in Settings to use it (downloads its model build).")
+    # on battery (or Battery Saver) "Automatic" spares the GPU: the NPU when its build is here, else the CPU
+    if cfg.get("device", "auto") == "auto" and device == "cuda":
+        from . import win_power
+        if win_power.save_power(cfg):
+            device, compute = ("npu", "int8") if (npu_name() and _npu_has_build(size) and _npu_model_cached(size)) else ("cpu", "int8")
     return {"device": device, "compute_type": compute, "model_size": size, "hw": hw}
 
 

@@ -35,6 +35,7 @@ try:
     from vaani.engine.hotkey_manager import GlobalHotkeyManager
     from vaani.engine.sound_effects import play_start_sound, play_stop_sound, play_paste_sound
     from vaani.engine.device_monitor import DeviceMonitor, bluetooth_battery
+    from vaani.engine import win_power
     from vaani.engine.context_detector import get_active_app_context, build_initial_prompt, get_text_before_cursor, AppContext
     from vaani.engine.updater import AppUpdater
     from vaani.engine.meeting import MeetingSession, active_meeting_app, format_meeting_notes, transcript_text, srt_text, watch_mic
@@ -61,6 +62,7 @@ except Exception:
         from .engine.hotkey_manager import GlobalHotkeyManager
         from .engine.sound_effects import play_start_sound, play_stop_sound, play_paste_sound
         from .engine.device_monitor import DeviceMonitor, bluetooth_battery
+        from .engine import win_power
         from .engine.context_detector import get_active_app_context, build_initial_prompt, get_text_before_cursor, AppContext
         from .engine.updater import AppUpdater
         from .engine.meeting import MeetingSession, active_meeting_app, format_meeting_notes, transcript_text, srt_text, watch_mic
@@ -86,6 +88,7 @@ except Exception:
         from engine.hotkey_manager import GlobalHotkeyManager
         from engine.sound_effects import play_start_sound, play_stop_sound, play_paste_sound
         from engine.device_monitor import DeviceMonitor, bluetooth_battery
+        from engine import win_power
         from engine.context_detector import get_active_app_context, build_initial_prompt, get_text_before_cursor, AppContext
         from engine.updater import AppUpdater
         from engine.meeting import MeetingSession, active_meeting_app, format_meeting_notes, transcript_text, srt_text, watch_mic
@@ -928,7 +931,23 @@ class OpenFlowApp(QObject):
 
     IDLE_UNLOAD_SEC = 600  # unload ends the engine process: all its RAM/VRAM returns; the next press reloads
 
+    POWER_IDLE_SEC = 8  # this long after the last dictation, Vaani drops into Efficiency mode
+
+    def _poll_power(self):
+        busy = self._is_processing or self.audio_recorder.is_recording
+        if not busy and time.monotonic() - getattr(self, "_last_activity", 0) > self.POWER_IDLE_SEC:
+            win_power.set_mode("idle", (self._engine_pid(),))
+        # the power source flipped (charger in or out, Battery Saver): "Automatic" may want another device
+        saving = win_power.save_power(self.config)
+        if saving != getattr(self, "_saving_power", None):
+            first = not hasattr(self, "_saving_power")
+            self._saving_power = saving
+            if not first and self.config.get("device", "auto") == "auto" and not busy:
+                print(f"[Vaani] {'Battery' if saving else 'Mains'} power: re-checking the speech device")
+                self._reload_transcriber_async()
+
     def _poll_devices(self):
+        self._poll_power()
         power, devices = self.config.get("capsule_power_alerts", True), self.config.get("capsule_device_alerts", True)
         if not (power or devices):
             return
@@ -1316,9 +1335,14 @@ class OpenFlowApp(QObject):
         self._stream_session = None
         self.bridge.sig_error.emit(message)
 
+    def _engine_pid(self):
+        proc = getattr(self.transcriber, "_proc", None)  # the speech process (remote_transcriber)
+        return getattr(proc, "pid", None)
+
     def _start_dictating(self):
         if self._is_processing or self.audio_recorder.is_recording:
             return
+        win_power.set_mode("active", (self._engine_pid(),))  # full speed now; Efficiency mode returns when idle
 
         self._dictate_start_monotonic = time.monotonic()
         self._last_activity = time.monotonic()

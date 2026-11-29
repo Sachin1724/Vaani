@@ -2035,7 +2035,7 @@ class FloatingPill(QWidget):
         self.setAcceptDrops(True)
 
         self.morph_anim = QVariantAnimation(self)
-        self.morph_anim.setDuration(360)
+        self.morph_anim.setDuration(self._dur(360))
         self.morph_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
         self.morph_anim.valueChanged.connect(self._apply_t)
         self.morph_anim.finished.connect(self._on_morph_finished)
@@ -2053,14 +2053,14 @@ class FloatingPill(QWidget):
         self.snooze_anim.finished.connect(self._on_snooze_anim_finished)
 
         self.fade_anim = QPropertyAnimation(self, b"windowOpacity")
-        self.fade_anim.setDuration(380)
+        self.fade_anim.setDuration(self._dur(380))
         self.fade_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
         self.fade_anim.finished.connect(self._on_fade_finished)
         self.fade_anim.valueChanged.connect(self._on_fade_tick)
 
         # Isolated screen transition animation to prevent cross-talk with state fades
         self.screen_fade_anim = QPropertyAnimation(self, b"windowOpacity")
-        self.screen_fade_anim.setDuration(200)
+        self.screen_fade_anim.setDuration(self._dur(200))
         self.screen_fade_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
 
         self.hide_timer = QTimer(self)
@@ -2776,6 +2776,15 @@ class FloatingPill(QWidget):
 
     # ---------- morph ----------
 
+    @staticmethod
+    def _dur(ms: int) -> int:
+        """Animation length, or 1 ms when Windows' Animation effects is off (the capsule then jumps)."""
+        try:
+            from .motion import animations_enabled
+        except ImportError:
+            from ui.motion import animations_enabled
+        return ms if animations_enabled() else 1
+
     def _rest_opacity(self) -> float:
         """Settings > Capsule Opacity fades the capsule only: the open panel is fully opaque, and the morph
         between them carries the opacity with it."""
@@ -2856,7 +2865,7 @@ class FloatingPill(QWidget):
         sy = min(max(bot_y - sh, avail.top() + 10), avail.bottom() - sh - 6)
         self._stage(sx, sy, sw, sh, float(self._anchor.x() - sx))
         self.morph_anim.stop()
-        self.morph_anim.setDuration(380 if target >= 0.5 else 280)
+        self.morph_anim.setDuration(self._dur(380 if target >= 0.5 else 280))
         self.morph_anim.setEasingCurve(BUBBLE_EASE if target >= 0.5 else SNAP_EASE)
         self.morph_anim.setStartValue(self._t)
         self.morph_anim.setEndValue(target)
@@ -2926,7 +2935,7 @@ class FloatingPill(QWidget):
                 self.show()
                 _force_topmost(self)
                 self.fade_anim.stop()
-                self.fade_anim.setDuration(340)
+                self.fade_anim.setDuration(self._dur(340))
                 self.fade_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
                 self.fade_anim.setStartValue(0.0)
                 self.fade_anim.setEndValue(self._rest_opacity())
@@ -3225,7 +3234,7 @@ class FloatingPill(QWidget):
             return
         self._is_transitioning_screen = True
         self.screen_fade_anim.stop()
-        self.screen_fade_anim.setDuration(160)
+        self.screen_fade_anim.setDuration(self._dur(160))
         self.screen_fade_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
         self.screen_fade_anim.setStartValue(self.windowOpacity())
         self.screen_fade_anim.setEndValue(0.0)
@@ -3241,7 +3250,7 @@ class FloatingPill(QWidget):
                 self.set_capsule_style(self.capsule_style)  # a bigger or smaller screen changes the capsule size
             self.position_bottom_center(self.current_screen)
             _force_topmost(self)
-            self.screen_fade_anim.setDuration(220)
+            self.screen_fade_anim.setDuration(self._dur(220))
             self.screen_fade_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
             self.screen_fade_anim.setStartValue(0.0)
             self.screen_fade_anim.setEndValue(self._rest_opacity())
@@ -3390,7 +3399,7 @@ class FloatingPill(QWidget):
             self._fade_in()
         else:
             if self.windowOpacity() < self._rest_opacity() - 0.01:
-                self.fade_anim.setDuration(240)
+                self.fade_anim.setDuration(self._dur(240))
                 self.fade_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
                 self.fade_anim.setStartValue(self.windowOpacity())
                 self.fade_anim.setEndValue(self._rest_opacity())
@@ -3564,7 +3573,7 @@ class FloatingPill(QWidget):
         self.fade_anim.stop()
         on = animations_enabled()
         self._rise_base = None if (self._staged or not on) else self.pos()
-        self.fade_anim.setDuration(260 if on else 120)
+        self.fade_anim.setDuration(self._dur(260 if on else 120))
         self.fade_anim.setEasingCurve(QEasingCurve(QEasingCurve.Type.OutCubic))
         self.fade_anim.setStartValue(0.0)
         self.fade_anim.setEndValue(self._rest_opacity())
@@ -3576,7 +3585,7 @@ class FloatingPill(QWidget):
         self.fade_anim.stop()
         on = animations_enabled()
         self._rise_base = None if (self._staged or not on) else self.pos()
-        self.fade_anim.setDuration(180 if on else 120)
+        self.fade_anim.setDuration(self._dur(180 if on else 120))
         self.fade_anim.setEasingCurve(QEasingCurve(QEasingCurve.Type.InCubic))
         self.fade_anim.setStartValue(self.windowOpacity())
         self.fade_anim.setEndValue(0.0)

@@ -1380,6 +1380,8 @@ class MainWindow(QMainWindow):
         g.add("Run on", self.device_combo)
         self.cb_keep_warm = self._switch(g, "Keep model in memory", "keep_model_in_memory", True,
                                          "Eliminates warm-up delays by keeping the speech model hot in memory.")
+        self.cb_battery = self._switch(g, "Save battery", "battery_aware", True,
+                                       "On battery or Battery Saver, Automatic runs on the NPU or CPU instead of the GPU.")
 
         self.btn_refresh_stack = _btn("Refresh", small=True, slot=self._refresh_system_stack)
         self.stack_group, _ = self._section(body, "Hardware", action=self.btn_refresh_stack)
@@ -1536,7 +1538,7 @@ class MainWindow(QMainWindow):
             self.island_pos_combo: "island_position", self.mic_combo: "input_device_index",
             self.inj_combo: "injection_method", self.trigger_combo: "trigger_mode", self.tone_combo: "tone_preset"}
         self._setting_switches = {
-            self.cb_keep_warm: "keep_model_in_memory", self.cb_follow_mouse: "follow_mouse_screen",
+            self.cb_keep_warm: "keep_model_in_memory", self.cb_battery: "battery_aware", self.cb_follow_mouse: "follow_mouse_screen",
             self.cb_realtime: "realtime_preview", self.cb_hide_idle: "hide_capsule_when_idle",
             self.cb_power_alerts: "capsule_power_alerts", self.cb_device_alerts: "capsule_device_alerts",
             self.cb_drop_tray: "capsule_drop_tray", self.cb_autowrite: "auto_write_on_silence",
