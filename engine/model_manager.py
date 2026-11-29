@@ -223,12 +223,17 @@ def sanitize_cache_symlinks(model_dir: Path):
         if not snapshots.is_dir():
             return
         for snap in snapshots.iterdir():
-            if snap.is_dir():
-                for item in snap.iterdir():
+            if not snap.is_dir():
+                continue
+            # every folder, not only the top: the Odia model keeps its files in or/, and a symlink left
+            # there reads as "weights not verified" after every download
+            for folder, _dirs, files in os.walk(str(snap)):
+                for fname in files:
+                    item = Path(folder) / fname
                     try:
                         if item.is_symlink():
                             target = os.readlink(str(item))
-                            abs_target = os.path.normpath(os.path.join(str(snap), target))
+                            abs_target = os.path.normpath(os.path.join(folder, target))
                             if os.path.isfile(abs_target):
                                 # copy aside then swap in: UI and engine processes both run this at boot, and a
                                 # remove-then-copy interrupted midway left a 0-byte model.bin (re-download forever)
@@ -576,6 +581,38 @@ def _download_github_zip(name: str, url: str, on_progress: Optional[Callable[[in
     return verified_path
 
 
+CANCEL_FILE = Path.home() / ".vaani" / "cancel_download"
+
+
+class DownloadCancelled(RuntimeError):
+    """The user pressed Cancel on a download."""
+
+
+def request_cancel():
+    """Asks the running download, in this process or the engine's, to stop (it checks every 0.2 s)."""
+    try:
+        CANCEL_FILE.parent.mkdir(parents=True, exist_ok=True)
+        CANCEL_FILE.write_text("1", encoding="utf-8")
+    except OSError:
+        pass
+
+
+def _cancel_requested() -> bool:
+    return CANCEL_FILE.exists()
+
+
+def _clear_cancel():
+    try:
+        CANCEL_FILE.unlink()
+    except OSError:
+        pass
+
+
+def _snapshot_worker(repo, patterns, force):
+    """Runs in its own process, so Cancel can stop a download the hub library cannot interrupt."""
+    huggingface_hub.snapshot_download(repo, allow_patterns=patterns, force_download=force, resume_download=True)
+
+
 def download(name: str, on_progress: Optional[Callable[[int], None]] = None, force: bool = False) -> str:
     """
     Downloads a model, reporting overall percent (0-100).
@@ -614,15 +651,30 @@ def download(name: str, on_progress: Optional[Callable[[int], None]] = None, for
             pass
         threading.Thread(target=poll, daemon=True).start()
 
+    _clear_cancel()  # a Cancel from an earlier download never stops this one
     try:
-        path = huggingface_hub.snapshot_download(
-            repo,
-            allow_patterns=_patterns(name),
-            force_download=force,
-            resume_download=True,
-        )
+        import multiprocessing as mp
+        if mp.current_process().daemon:
+            # the engine process may not start children: download here; Cancel stops the engine instead
+            huggingface_hub.snapshot_download(repo, allow_patterns=_patterns(name), force_download=force,
+                                              resume_download=True)
+        else:
+            proc = mp.get_context("spawn").Process(target=_snapshot_worker, args=(repo, _patterns(name), force),
+                                                   daemon=True, name="vaani-download")
+            proc.start()
+            while proc.is_alive():
+                proc.join(0.2)
+                if _cancel_requested():
+                    proc.terminate()
+                    proc.join(3)
+                    _clear_cancel()
+                    clean_incomplete_downloads(name)
+                    raise DownloadCancelled(f"Download of {name} cancelled")
+            if proc.exitcode not in (0, None):
+                raise RuntimeError(f"Model download for {name} stopped (exit {proc.exitcode}).")
     finally:
         done_evt.set()
+    sanitize_cache_symlinks(get_model_cache_dir(name))
 
     # Validate that model.bin exists and has valid size
     verified_path = cached_path(name)

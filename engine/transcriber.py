@@ -312,6 +312,14 @@ class Transcriber:
                     return
                 target_name = fallback
                 model_path = model_manager.cached_path(fallback)
+        failed_at = getattr(self, "_failed_downloads", {}).get(target_name, 0)
+        if model_path is None and failed_at and time.monotonic() - failed_at < 900:
+            # it failed minutes ago: use a model that is here instead of downloading again on every request
+            for fb in ["base", "base.en", "small", "tiny", "tiny.en"]:
+                fb_p = model_manager.cached_path(fb)
+                if fb_p:
+                    target_name, model_path = fb, fb_p
+                    break
         if model_path is None:  # first use: download with progress
             if self.on_status:
                 self.on_status(f"Downloading {target_name} model")
@@ -320,6 +328,9 @@ class Transcriber:
                 model_path = model_manager.download(target_name, cb)
             except Exception as dl_err:
                 print(f"[Vaani] Download {target_name} failed: {dl_err}")
+                if not hasattr(self, "_failed_downloads"):
+                    self._failed_downloads = {}
+                self._failed_downloads[target_name] = time.monotonic()  # a cancel too: no download right after
                 if self.on_status:
                     self.on_status(f"Download failed: {dl_err}")
                 # Fallback to an existing local model so app remains functional

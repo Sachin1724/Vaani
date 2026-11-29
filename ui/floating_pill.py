@@ -1929,6 +1929,7 @@ class FloatingPill(QWidget):
     sig_model_changed = pyqtSignal(str)
     sig_open_dashboard = pyqtSignal()
     sig_open_changelog = pyqtSignal()
+    sig_cancel_download = pyqtSignal()
     sig_update_requested = pyqtSignal()
     sig_hide_idle_changed = pyqtSignal(bool)
     sig_paste_last = pyqtSignal()
@@ -2631,6 +2632,17 @@ class FloatingPill(QWidget):
         dl_bar_lay.addWidget(self.hud_download_bar)
         dl_bar_lay.addWidget(self.hud_download_text)
         dl_lay.addWidget(dl_bar_container, 1, Qt.AlignmentFlag.AlignVCenter)
+        self.hud_download_cancel = QPushButton("Cancel", self.hud_download_row)
+        self.hud_download_cancel.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.hud_download_cancel.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.hud_download_cancel.setFixedHeight(28)
+        self.hud_download_cancel.setFont(self._font(9))
+        self._style(self.hud_download_cancel, lambda: f"""
+            QPushButton {{ background: {HAIRLINE}; color: {FG}; border: none; border-radius: 14px; padding: 0 12px; }}
+            QPushButton:hover {{ background: {FG_DIM}; color: {BG}; }}
+        """)
+        self.hud_download_cancel.clicked.connect(self.sig_cancel_download.emit)
+        dl_lay.addWidget(self.hud_download_cancel, 0, Qt.AlignmentFlag.AlignVCenter)
         self.hud_download_row.hide()
         lay.addWidget(self.hud_download_row)
 
@@ -3451,6 +3463,16 @@ class FloatingPill(QWidget):
     def _hide_download_row(self):
         self.hud_download_row.hide()
         self._fit_hud()
+
+    def download_failed(self, model: str = ""):
+        """A download stopped: clear the progress and say so, instead of resting on "Downloading ... 0%"."""
+        self._dl = -1
+        if hasattr(self, "hud_download_row"):
+            self.hud_download_text.setText("Download failed")
+            QTimer.singleShot(2500, self._hide_download_row)
+        self.current_state = "idle"
+        self.indicator.set_state("idle")
+        self.show_message(f"Couldn't install the {model} model" if model else "Download failed", duration_ms=4000)
 
     def show_download(self, percent: int, model: str):
         """Capsule and HUD progress fills while a model downloads."""

@@ -345,6 +345,8 @@ class OpenFlowApp(QObject):
         self.updater.sig_checking.connect(lambda: self.floating_pill.set_version_status(f"v{__version__} · checking…"))
         self.floating_pill.sig_open_changelog.connect(self.main_window._on_changelog_clicked)
         self.main_window.sig_changelog_viewed.connect(self.floating_pill.clear_just_updated)
+        self.main_window.sig_cancel_download.connect(self._cancel_download)
+        self.floating_pill.sig_cancel_download.connect(self._cancel_download)
         if check_post_update_changelog(self.config, __version__):
             self.main_window.show_just_updated(__version__)
             self.floating_pill.show_just_updated(__version__)
@@ -1655,11 +1657,24 @@ class OpenFlowApp(QObject):
             if self.audio_recorder.is_recording:
                 self._stop_and_process(tail=False)
 
+    def _cancel_download(self):
+        """Stops the model download: the worker process here, or the engine when it downloads for itself."""
+        model_manager.request_cancel()
+        if getattr(self.transcriber, "is_loading", False) and hasattr(self.transcriber, "unload"):
+            self.transcriber.unload()  # the engine restarts on the next dictation, with a model that is here
+        self.main_window.dl_box.hide()
+        self.floating_pill.download_failed("")
+        self.floating_pill.show_message("Download cancelled", duration_ms=2500)
+
     @pyqtSlot(str)
     def _handle_status(self, message: str):
         # status can arrive during startup, before the tray icon exists
-        if message.startswith("Download failed"):  # clears the capsule's download spinner
-            self.bridge.sig_error.emit("Download failed")
+        if "cancelled" in message:
+            return  # _cancel_download already said so
+        if message.startswith("Download failed"):  # clears the capsule's download notice and says so
+            m = re.search(r"for (\S+) ", message)
+            if hasattr(self, "floating_pill"):
+                self.floating_pill.download_failed(m.group(1) if m else "")
         tray = getattr(self, "tray", None)
         if tray is not None:
             tray.showMessage("Vaani", message, QSystemTrayIcon.MessageIcon.Information, 3000)

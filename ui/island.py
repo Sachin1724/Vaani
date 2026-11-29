@@ -62,6 +62,7 @@ class IslandPill(QWidget):
     sig_model_changed = pyqtSignal(str)
     sig_open_dashboard = pyqtSignal()
     sig_open_changelog = pyqtSignal()
+    sig_cancel_download = pyqtSignal()
     sig_update_requested = pyqtSignal()
     sig_hide_idle_changed = pyqtSignal(bool)
     sig_stop_dictation = pyqtSignal()
@@ -513,6 +514,9 @@ class IslandPill(QWidget):
     def clear_just_updated(self):
         pass  # the "Updated" notice times out on its own
 
+    def download_failed(self, model=""):
+        self._push("Download failed", f"Couldn't install the {model} model" if model else "Try again later", "warn", 5000)
+
     def show_just_updated(self, version=""):
         title = f"Updated to v{version}" if version else "Vaani updated"
         self._push(title, "Click to view Changelog & What's New", "ok", 8000, self.sig_open_changelog.emit, "update")
@@ -924,6 +928,7 @@ class CapsuleRouter(QObject):
     sig_model_changed = pyqtSignal(str)
     sig_open_dashboard = pyqtSignal()
     sig_open_changelog = pyqtSignal()
+    sig_cancel_download = pyqtSignal()
     sig_update_requested = pyqtSignal()
     sig_hide_idle_changed = pyqtSignal(bool)
     sig_stop_dictation = pyqtSignal()
@@ -938,7 +943,7 @@ class CapsuleRouter(QObject):
         self._size = (1.0, 1.0, False)
         pill.installEventFilter(self)  # whatever shows the classic capsule while the island is in use, it is hidden again
         for sig in ("sig_mic_changed", "sig_language_changed", "sig_tone_changed", "sig_model_changed",
-                    "sig_open_dashboard", "sig_open_changelog", "sig_update_requested", "sig_hide_idle_changed", "sig_stop_dictation"):
+                    "sig_open_dashboard", "sig_open_changelog", "sig_cancel_download", "sig_update_requested", "sig_hide_idle_changed", "sig_stop_dictation"):
             getattr(pill, sig).connect(getattr(self, sig))
             getattr(island, sig).connect(getattr(self, sig))
         pill.sig_paste_last.connect(self.sig_paste_last)
@@ -1007,6 +1012,10 @@ class CapsuleRouter(QObject):
 
     def geometry(self):
         return QRect() if self._on_island else self._pill.geometry()  # the meeting bar then uses its default spot
+
+    def download_failed(self, model=""):
+        self._pill.download_failed(model)
+        self._island.download_failed(model)
 
     def clear_just_updated(self):  # both, so a style switch never brings the button back
         self._pill.clear_just_updated()

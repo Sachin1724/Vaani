@@ -697,7 +697,8 @@ class MainWindow(QMainWindow):
     sig_start_file_transcribe = pyqtSignal(str, str)  # (path, language)
     sig_subtitle_corrected = pyqtSignal(float, float, str, str, str)  # (start_s, end_s, orig, edited, media_path)
     sig_toggle_live = pyqtSignal()
-    sig_changelog_viewed = pyqtSignal()   # the capsule drops its "Updated · Changelog" button
+    sig_changelog_viewed = pyqtSignal()
+    sig_cancel_download = pyqtSignal()   # the capsule drops its "Updated · Changelog" button
     _sig_peaks = pyqtSignal(str, object, float)  # waveform read off the UI thread: (path, peaks, seconds)
 
     def __init__(self, db: Database, config: dict):
@@ -751,7 +752,7 @@ class MainWindow(QMainWindow):
         # Model download progress (hidden unless a model is downloading)
         self.dl_box = QWidget(self)
         dl_lay = QHBoxLayout(self.dl_box)
-        dl_lay.setContentsMargins(28, 12, 28, 0)
+        dl_lay.setContentsMargins(32, 18, 32, 0)  # on the page's own margins, inside its panel
         dl_lay.setSpacing(12)
         self.dl_label = QLabel("", self)
         self.dl_label.setObjectName("PageSub")
@@ -760,12 +761,15 @@ class MainWindow(QMainWindow):
         self.dl_bar.setTextVisible(False)
         dl_lay.addWidget(self.dl_label)
         dl_lay.addWidget(self.dl_bar, 1)
+        self.dl_cancel = _btn("Cancel", small=True, slot=self.sig_cancel_download.emit)
+        dl_lay.addWidget(self.dl_cancel)
         self.dl_box.hide()
-        right.addWidget(self.dl_box)
         panel = QFrame(self)
         panel.setObjectName("ContentPanel")  # the pages sit in one rounded panel, inset from the window edge
         pl = QVBoxLayout(panel)
         pl.setContentsMargins(0, 0, 0, 0)
+        pl.setSpacing(0)
+        pl.addWidget(self.dl_box)
         pl.addWidget(self.stack)
         right.addWidget(panel, 1)
         right.setContentsMargins(0, 12, 12, 12)
