@@ -7,6 +7,7 @@ import subprocess
 import threading
 import time
 import traceback
+import webbrowser
 from typing import Optional
 from PyQt6.QtWidgets import QApplication, QSystemTrayIcon, QMenu, QFileDialog
 from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot, Qt, QTimer, QRectF
@@ -1703,7 +1704,8 @@ class OpenFlowApp(QObject):
     def _on_update_available(self, version: str, rel_url: str, dl_url: str, notes: str):
         self._manual_update_check = False
         if notes:
-            self.config.set("pending_update_notes", notes)
+            self.config["pending_update_notes"] = notes
+            save_config(self.config)
         self.floating_pill.set_version_status(f"v{__version__} · v{version} available")
         self.main_window.show_update_available(version, notes)
         self.floating_pill.show_update_available(version)
@@ -1840,7 +1842,8 @@ def check_post_update_changelog(config, current_version: str) -> bool:
     last = (config.get("last_seen_version", "") or "").strip()
     if last == current_version:
         return False
-    config.set("last_seen_version", current_version)
+    config["last_seen_version"] = current_version
+    save_config(config)  # persist, or every launch would look like a fresh update
     return bool(last)
 
 

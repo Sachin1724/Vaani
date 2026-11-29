@@ -2114,6 +2114,10 @@ class FloatingPill(QWidget):
         super().showEvent(a0)
         self.force_topmost()
 
+    def resizeEvent(self, a0):
+        super().resizeEvent(a0)
+        self._follow_caption()
+
     def moveEvent(self, a0):
         super().moveEvent(a0)
         if hasattr(self, "caption_bubble"):
@@ -2722,12 +2726,19 @@ class FloatingPill(QWidget):
         self.hud_widget.clearMask()
         self.capsule_widget.clearMask()
         self._veil.update()
+        self._follow_caption()
 
     def _place_body(self, w: float, h: float) -> QRectF:
         """Body rect inside the staged window: bottom-anchored, centred on the stage anchor, kept inside."""
         x = min(max(self._stage_cx - w / 2.0, 0.0), self.width() - w)
         self._shape = QRectF(x, self.height() - h, w, h)
+        self._follow_caption()  # the body morphs every frame; the caption must stay centred on it
         return self._shape
+
+    def _follow_caption(self):
+        bubble = getattr(self, "caption_bubble", None)
+        if bubble is not None and bubble.isVisible():
+            bubble._reposition()
 
     def _body_rect(self) -> QRectF:
         r = self._shape if self._staged else QRectF(self.rect())
@@ -3599,12 +3610,14 @@ class FloatingPill(QWidget):
                 p.setBrush(QBrush(_bgc(int(246 * (1.0 - lt * 0.3)))))
                 p.setPen(QPen(_fg(int(40 + 30 * (1.0 - lt))), 1.0))
             else:
-                # Late stage: smooth organic crossfade to luminous minimal line
+                # Late stage: settle into the minimal line. It stays in the capsule's own colour family
+                # (background to raised surface); blending toward the ink colour made the idle line
+                # flip to the opposite colour (near-white in dark theme) and snap back on every message.
                 prog = (lt - 0.45) / 0.55  # 0.0 -> 1.0
                 prog_e = prog * prog * (3.0 - 2.0 * prog)  # smoothstep ease
-                alpha = int(246 * (1.0 - prog_e) + line_fill_target * prog_e)
+                alpha = min(255, int(246 * (1.0 - prog_e) + (line_fill_target + 60) * prog_e))
                 pen_a = int(60 * (1.0 - prog_e) + line_pen_target * prog_e)
-                p.setBrush(QBrush(_mix(BG, INK, prog_e, alpha)))
+                p.setBrush(QBrush(_mix(BG, SURFACE_HI, prog_e, alpha)))
                 p.setPen(QPen(_fg(pen_a), 1.0))
 
             p.drawRoundedRect(rect, r, r)
