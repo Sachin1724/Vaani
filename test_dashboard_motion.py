@@ -106,6 +106,18 @@ def test_greeting_uses_only_the_name_given():
     assert w._greeting().endswith(", Asha")
 
 
+
+def test_new_transcription_returns_to_the_start():
+    import tempfile as _t
+    from vaani.ui import main_window as mw
+    w = mw.MainWindow(Database(os.path.join(_t.mkdtemp(), "n.db")), {"theme": "light"})
+    w._show_lines([[0.0, 1.0, "Hello", "Person 1", "Hello"]])   # a file's lines are open
+    assert w._tx_stack.currentIndex() == 1 and not w.tx_new_btn.isHidden()
+    w._dirty = False
+    w.tx_new_btn.click()
+    assert w._tx_stack.currentIndex() == 0 and w.tx_new_btn.isHidden() and w._cues == []
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

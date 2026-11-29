@@ -2268,8 +2268,11 @@ class MainWindow(QMainWindow):
 
         self.live_btn = _btn("Live Captions", small=True, slot=self.sig_toggle_live.emit)
         self.live_btn.setToolTip("Captions for whatever your speakers play: YouTube, a podcast, a lecture. Your microphone stays off.")
+        self.tx_new_btn = _btn("New transcription", "primary", True, slot=self._new_transcription)
+        self.tx_new_btn.setToolTip("Close this file and start again with another")
+        self.tx_new_btn.hide()  # only while a file is open
         root, body, _ = self._page("Transcribe", "Subtitles for podcasts, interviews and videos. Generate, review, export.",
-                                   actions=[self.live_btn], scroll=False)
+                                   actions=[self.tx_new_btn, self.live_btn], scroll=False)
 
         self._tx_stack = QStackedWidget(root)
         self._tx_stack.addWidget(self._build_drop_zone())
@@ -2655,6 +2658,18 @@ class MainWindow(QMainWindow):
         elif kind == "project":
             self._open_project(path)
 
+    def _new_transcription(self):
+        """Back to the start screen for another file; unsaved edits are only dropped if you say so."""
+        if not self._keep_edits("You have subtitle edits you haven't saved or exported. Discard them and start a new transcription?"):
+            return
+        self._project_path = ""
+        if self._media_player is not None:
+            self._media_player.stop()
+        self._set_media("")
+        self._show_lines([])
+        self._tx_stack.setCurrentIndex(0)
+        self.tx_new_btn.hide()
+
     def _keep_edits(self, question: str) -> bool:
         """True when it's fine to drop the current lines: nothing unsaved, or the user says so."""
         if not self._dirty:
@@ -2686,6 +2701,7 @@ class MainWindow(QMainWindow):
         self._render_cues()
         self._note(note)
         self._tx_stack.setCurrentIndex(1)
+        self.tx_new_btn.show()
         self.select_page(7)
 
     def load_media_file(self, path: str):
