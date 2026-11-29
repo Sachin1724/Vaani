@@ -39,3 +39,11 @@ alm/odia_finetune/*.log
 alm/odia_finetune/*.txt
 .oil-ui/
 alm/checkpoints/*.pt
+alm/odia_finetune/checkpoints_v2/
+alm/odia_finetune/eval/
+alm/odia_finetune/ab_test/
+alm/odia_finetune/logs_*/
+alm/odia_finetune/.venv*/
+*.bak
+assets/old_logo/
+data/sambalpuri_captain/
