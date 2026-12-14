@@ -233,6 +233,7 @@ class Transcriber:
         self.compute_type = compute_type
         self.language = language
         self.want_words, self.last_words = False, None  # transcribe_ex asks for [(word, start_s, end_s)]
+        self.hotwords = ""  # English words to expect ("calendar colour"): Whisper leans toward them in the Odia+English merge
         self.last_lang_probs = None  # {lang: probability}, top 3, from the last faster-whisper run that detected the language
         self.model: Optional["faster_whisper.WhisperModel"] = None
         self._current_loaded_name = ""
@@ -521,7 +522,7 @@ class Transcriber:
         """[(word, start_s, end_s, probability)] from the English model, for the Odia/English merge."""
         segments, _ = self._en.transcribe(
             audio, beam_size=1, temperature=0.0, **_whisper_args("en-in"), vad_filter=False,
-            condition_on_previous_text=False, word_timestamps=True,
+            condition_on_previous_text=False, word_timestamps=True, hotwords=self.hotwords or None,
             initial_prompt="Indian English dictation with standard punctuation, capitalization, and accurate terminology.")
         return [(w.word, w.start, w.end, w.probability) for s in segments for w in (s.words or [])]
 
@@ -788,7 +789,8 @@ class Transcriber:
                 tri = self._tri(audio, full_text)
                 if tri:
                     return tri[0], duration_seconds, int((time.perf_counter() - start_time) * 1000), tri[1]
-            if lang in AUTO_LANGS and (sparse or _mostly_english(full_text)):
+            tri_decided = lang == "or-hi-en" and self._en is not None  # lid3 already weighed the evidence: a 40% Latin ratio alone must not turn the chunk into English
+            if lang in AUTO_LANGS and (sparse or (_mostly_english(full_text) and not tri_decided)):
                 if self._en is None:
                     self._ensure_english()  # switched to Auto after Odia loaded: English joins shortly
                 else:

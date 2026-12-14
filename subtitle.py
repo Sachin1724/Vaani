@@ -34,6 +34,7 @@ def main(argv=None) -> int:
     ap.add_argument("paths", nargs="+", help="files or folders")
     ap.add_argument("--lang", help="language code, e.g. or (Odia), auto, en; default: the app's setting")
     ap.add_argument("--force", action="store_true", help="redo files that already have a .srt")
+    ap.add_argument("--words", default="", help="English words to expect in the speech, space separated (e.g. \"calendar colour\")")
     args = ap.parse_args(argv)
 
     cfg = load_config()
@@ -42,6 +43,7 @@ def main(argv=None) -> int:
     rt = hardware.resolve(cfg)
     t = Transcriber(model_size=rt["model_size"], device=rt["device"], compute_type=rt["compute_type"],
                     language=cfg.get("language", "auto"))
+    t.hotwords = args.words
     files = list(media_files(args.paths))
     failed = 0
     profile = PROFILES[DEFAULT_PROFILE]
