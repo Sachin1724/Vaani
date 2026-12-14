@@ -7,6 +7,7 @@ ODIA_LIKE = ("bn", "as", "or", "ne", "si", "mr")  # languages Whisper reports fo
 HI_MIN = 0.5      # Whisper's Hindi probability needed to call Hindi
 CONF_ODIA = 0.95  # Odia CTC this sure beats a Hindi label. Measured on 4 clips: Hindi 0.78-0.84, Odia 0.77-0.93, so it only vetoes near-certain Odia
 EN_LATIN = 0.4    # share of Latin words in the Odia+English merge that means English was spoken
+HI_LOGPROB = -0.58  # Whisper's own average log-probability for a "hi" pass: real Hindi -0.27..-0.55, Odia it mislabels -0.53..-0.76 (about 12 windows, thin; cut between -0.55 and -0.61)
 
 
 def pick_rule(probs: dict, conf: float, latin_ratio: float) -> str:

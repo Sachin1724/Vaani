@@ -487,6 +487,8 @@ class Transcriber:
                                           vad_filter=False, condition_on_previous_text=False,
                                           word_timestamps=self.want_words)
             segs = list(segs)
+            if segs and sum(s.avg_logprob for s in segs) / len(segs) < lid3.HI_LOGPROB:  # Whisper itself is unsure: Odia speech it took for Hindi
+                return None
             text = _drop_loop(" ".join(s.text.strip() for s in segs).strip())
             if self.want_words:
                 self.last_words = [(w.word.strip(), w.start, w.end) for s in segs for w in (s.words or []) if w.word.strip()]
