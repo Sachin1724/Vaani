@@ -31,13 +31,17 @@ def _schwa(text: str) -> str:
     return re.sub(r"\w+", lambda m: word(m.group(0)), text)
 
 
+_SPELL = {"kaise": "kese", "jaise": "jese", "vaise": "wese", "waise": "wese", "aise": "ese"}  # how people type them
+
+
 def _hindi(run: str) -> str:
     from aksharamukha import transliterate
     out = transliterate.process("Devanagari", "IAST", run.replace("\u0964", "."))
     # Hindi drops the inherent 'a' at the end of a word ("aja" is said "aj"); long ā is a different letter and stays
     out = out.lower()
     out = re.sub(r"(?<=[bcdfghjklmnpqrstvwxyzśṣṭḍṇṅñ])a(?!\w)", "", out)
-    return "".join(_FIX.get(c, c) for c in _schwa(out))
+    out = "".join(_FIX.get(c, c) for c in _schwa(out))
+    return re.sub(r"(?:kaise|jaise|vaise|waise|aise)", lambda m: _SPELL[m.group(0)], out)
 
 
 def romanize(text: str) -> str:
@@ -53,6 +57,6 @@ def romanize(text: str) -> str:
 if __name__ == "__main__":
     assert romanize("ଆଜି କଣ କହିଲା") == "aji kana kahila", romanize("ଆଜି କଣ କହିଲା")
     assert romanize("ମୋର office ରେ meeting ଅଛି") .count("office") == 1 and "meeting" in romanize("ମୋର office ରେ meeting ଅଛି")
-    assert romanize("आज क्या कहा, कैसे हो") == "aj kya kaha, kaise ho", romanize("आज क्या कहा, कैसे हो")
+    assert romanize("आज क्या कहा, कैसे हो") == "aj kya kaha, kese ho", romanize("आज क्या कहा, कैसे हो")
     assert romanize("plain English") == "plain English"
     print("ok")
