@@ -8,6 +8,13 @@ HI_MIN = 0.5      # Whisper's Hindi probability needed to call Hindi
 CONF_ODIA = 0.95  # Odia CTC this sure beats a Hindi label. Measured on 4 clips: Hindi 0.78-0.84, Odia 0.77-0.93, so it only vetoes near-certain Odia
 EN_LATIN = 0.4    # share of Latin words in the Odia+English merge that means English was spoken
 HI_LOGPROB = -0.58  # Whisper's own average log-probability for a "hi" pass: real Hindi -0.27..-0.55, Odia it mislabels -0.53..-0.76 (about 12 windows, thin; cut between -0.55 and -0.61)
+HI_CONF = 0.78  # the Hindi head's own mean top probability: whole Hindi chunks 0.82-0.95, the Odia chunks Whisper called Hindi 0.64-0.71 (Odia clip 0.83 never routed to hi); thin
+
+
+def hi_accept(head_conf: float, p_hi: float) -> bool:
+    """Keep the Hindi head's text? Its own confidence, or a slightly lower one when Whisper is nearly certain it is Hindi
+    (a 56-word Hindi chunk scored 0.775 with Whisper at 0.99; the Odia chunks it wrongly called Hindi had 0.64-0.71)."""
+    return head_conf >= HI_CONF or (p_hi >= 0.95 and head_conf >= 0.72)
 
 
 def pick_rule(probs: dict, conf: float, latin_ratio: float) -> str:

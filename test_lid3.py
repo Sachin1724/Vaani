@@ -34,3 +34,11 @@ def test_pick_regression_on_measured_clips():
     assert lid3.pick({"hi": 0.93, "ur": 0.06}, conf=0.78, latin_ratio=0.2) == "hi"
     assert lid3.pick({"bn": 0.80, "ne": 0.07, "hi": 0.03}, conf=0.77, latin_ratio=0.0) == "or"
     assert lid3.pick({"en": 0.998}, conf=0.55, latin_ratio=0.9) == "en"
+
+
+def test_hi_accept():
+    from vaani.engine.lid3 import hi_accept
+    assert hi_accept(0.9, 0.6)           # whole Hindi chunk
+    assert hi_accept(0.775, 0.99)        # long Hindi chunk, Whisper certain
+    assert not hi_accept(0.71, 0.89)     # Odia chunk Whisper called Hindi
+    assert not hi_accept(0.64, 0.62)

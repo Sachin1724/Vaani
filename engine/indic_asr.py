@@ -268,6 +268,33 @@ class IndicCTC:
         return [(w, a * step, (b + 1) * step) for w, a, b in out if w]
 
 
+class HindiCTC(IndicCTC):
+    """The Hindi head of AI4Bharat's multilingual IndicConformer-600M (fp32 ONNX: encoder.onnx + ctc_decoder.onnx,
+    vocab.json / language_masks.json per language). Same interface as IndicCTC, so words_timed gives timed Devanagari."""
+
+    def __init__(self, folder: str, lang: str = "hi", threads: int = 4):
+        import onnxruntime as ort
+        assets = os.path.join(folder, "assets")
+        with open(os.path.join(assets, "vocab.json"), encoding="utf-8") as f:
+            self.vocab = json.load(f)[lang][:256]  # the model's blank is column 256 (config BLANK_ID); the file lists one more entry
+        with open(os.path.join(assets, "language_masks.json"), encoding="utf-8") as f:
+            self.cols = np.asarray(json.load(f)[lang])
+        opts = ort.SessionOptions()
+        opts.intra_op_num_threads = threads
+        opts.log_severity_level = 3
+        avail = ort.get_available_providers()
+        providers = [p for p in ("CUDAExecutionProvider", "CPUExecutionProvider") if p in avail]
+        self.sess = ort.InferenceSession(os.path.join(assets, "encoder.onnx"), opts, providers=providers)
+        self.dec = ort.InferenceSession(os.path.join(assets, "ctc_decoder.onnx"), opts, providers=providers)
+        self.lm = None  # greedy
+
+    def _logits(self, audio: np.ndarray) -> np.ndarray:
+        x = features(audio)[None].astype(np.float32)
+        enc, n = self.sess.run(["outputs", "encoded_lengths"], {"audio_signal": x, "length": np.array([x.shape[2]], dtype=np.int64)})
+        raw = self.dec.run(["logprobs"], {"encoder_output": enc})[0][0, :int(n[0])][:, self.cols]
+        return raw - np.log(np.exp(raw - raw.max(-1, keepdims=True)).sum(-1, keepdims=True)) - raw.max(-1, keepdims=True)
+
+
 if __name__ == "__main__":
     # Self-check: CTC collapse rules, and features match librosa when it happens to be installed.
     assert ctc_greedy(np.array([0, 0, 3, 1, 1, 3, 2]), ["▁କ", "ା", "ମ"]) == "କାମ"

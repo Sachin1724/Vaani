@@ -468,6 +468,22 @@ class Transcriber:
         )
         return _drop_loop(" ".join(s.text.strip() for s in segments).strip())
 
+    def _hindi(self):
+        """The Hindi head if the multilingual IndicConformer is on disk (never downloads), else None: Whisper does Hindi."""
+        if not hasattr(self, "_hi"):
+            self._hi = None
+            try:
+                from huggingface_hub import snapshot_download
+                from .indic_asr import HindiCTC
+                folder = snapshot_download("ai4bharat/indic-conformer-600m-multilingual", local_files_only=True,
+                                           allow_patterns=["assets/vocab.json"])
+                if os.path.exists(os.path.join(folder, "assets", "encoder.onnx")):
+                    self._hi = HindiCTC(folder)
+                    print("[Vaani] Hindi head (IndicConformer) ready")
+            except Exception as e:
+                print(f"[Vaani] Hindi head not available, Whisper handles Hindi ({type(e).__name__})")
+        return self._hi
+
     def _tri(self, audio: np.ndarray, odia_text: str):
         """"or-hi-en": which language was this chunk? Returns (text, language) to use instead of the Odia text, or None
         to keep it. Hindi is one Whisper pass (it mixes Hindi and English itself); English reuses the or-auto path."""
@@ -483,6 +499,14 @@ class Transcriber:
         latin = sum(bool(re.fullmatch(r"[A-Za-z'.,?!-]+", w)) for w in words) / len(words) if words else 0.0
         which = lid3.pick(probs, getattr(self.model, "last_conf", (0.0, 1.0))[0], latin if len(words) >= 3 else 0.0)
         if which == "hi":
+            hindi = self._hindi()
+            if hindi is not None:  # the IndicConformer Hindi head: real Devanagari, timed, and it knows when it is unsure
+                words = hindi.words_timed(audio)
+                if not words or not lid3.hi_accept(hindi.last_conf[0], probs.get("hi", 0.0)):
+                    return None
+                if self.want_words:
+                    self.last_words = words
+                return " ".join(w for w, _, _ in words), "hi"
             segs, _ = self._en.transcribe(audio, beam_size=1, temperature=0.0, language="hi", task="transcribe",
                                           vad_filter=False, condition_on_previous_text=False,
                                           word_timestamps=self.want_words)
