@@ -2767,6 +2767,7 @@ class MainWindow(QMainWindow):
         for text, fmt in (("Subtitles (.srt)", "srt"), ("Web captions (.vtt)", "vtt"),
                           ("Transcript (.txt)", "txt"), ("Data with speakers (.json)", "json")):
             menu.addAction(text, lambda f=fmt: self._export_cues(f))
+        menu.addAction("Roman letters, Hinglish / Odia-English (.srt)", lambda: self._export_cues("srt", roman=True))
         menu.addSeparator()
         menu.addAction("Video with captions (.mp4)", self._burn_video)
         self._export_btn.setMenu(menu)
@@ -3538,19 +3539,23 @@ class MainWindow(QMainWindow):
             self._set_studio_badge("Stopped", "plain")
             self._note("Stopped before any speech was found.")
 
-    def _export_cues(self, fmt: str):
+    def _export_cues(self, fmt: str, roman: bool = False):
         if not self._cues:
             return
         ext, kind = {"srt": (".srt", "SubRip subtitles"), "vtt": (".vtt", "WebVTT captions"),
                      "txt": (".txt", "Plain text"), "json": (".json", "JSON")}[fmt]
-        default = (os.path.splitext(self._media_path)[0] if self._media_path else "subtitles") + ext
+        default = (os.path.splitext(self._media_path)[0] if self._media_path else "subtitles") + (".roman" if roman else "") + ext
         out, _ = QFileDialog.getSaveFileName(self, "Export Subtitles", default, f"{kind} (*{ext})")
         if not out:
             return
         try:
             with open(out, "w", encoding="utf-8-sig" if fmt == "srt" else "utf-8") as fh:
                 trim = self._wave.trim()
-                fh.write(cues_export(trim_cues(self._cues, *trim) if trim else self._cues, fmt, self.subtitle_profile().max_line))
+                cues = trim_cues(self._cues, *trim) if trim else self._cues
+                if roman:  # Odia and Hindi in Latin letters; English words stay
+                    from ..engine.roman import romanize
+                    cues = [[c[0], c[1], romanize(c[2]), *c[3:]] for c in cues]
+                fh.write(cues_export(cues, fmt, self.subtitle_profile().max_line))
         except OSError as e:
             QMessageBox.warning(self, "Couldn't Export", f"{e.strerror or e}. Choose another folder and try again.")
             return
