@@ -27,7 +27,7 @@ SHORT = set("i a is it in on of to the so and but you we my me he she do go no o
             "all are was has had have not now how who why what when this that then than there they our your yes".split())
 # Common Odia words that sound like English ones (ଫୁଲ flower, not "full"; ମୋର my, not "more")
 ODIA = set("ଟି ଟା ଏ ମୋର କଣ ବନ ଆର ଦାନ କାର ଶୋ କଷ୍ଟ ଦି ଫୁଲ ବାଟ ମାନ ଦାମ ଦାମ୍ ପ୍ର ସାନ ବାଣ କେଶ ସନ ସନ୍ ପର ସେଲ୍ "
-           "କର କରି ଦୋଷ ମାନି ସାପ ଷ୍ଟାର ଏସ୍ ଏସ ଏନ୍ ଏନ ଏମ୍ ଏମ ଓ ତ ଦଶ ଆଠ ବନାନ ମାପ ହାନ ମାଈ ଆଶ ଆଶ୍".split())
+           "କର କରି ଦୋଷ ମାନି ସାପ ଷ୍ଟାର ଏସ୍ ଏସ ଏନ୍ ଏନ ଏମ୍ ଏମ ଓ ତ ଦଶ ଆଠ ବନାନ ମାପ ହାନ ମାଈ ଆଶ ଆଶ୍ ବି ଆମ".split())
 SUFFIXES = ("ର", "ରେ", "ରୁ", "କୁ", "ଟା", "ଟି")  # କାମ+ର "of work", not "camera"
 OVERRIDE = {"ଅଫ": "of", "ଓକେ": "OK", "ହଭ": "have", "ଏମବିଏ": "MBA",
             # Brand and app names: not in the pronouncing dictionary the table is built from, but
@@ -265,7 +265,8 @@ def _sounds_like(odia: str, en: str) -> float:
 
 
 # MIN_PROB is low on purpose: the English model is unsure over Odia speech even when right; the sound-alike test is the gate
-MIN_SOUND, MIN_PROB, MIN_DUR, SLACK = 0.7, 0.05, 0.15, 0.15  # SLACK: Odia word times are only estimated
+MIN_SOUND, MIN_PROB, MIN_DUR, SLACK = 0.7, 0.05, 0.15, 0.15
+MIN_LEN = 4  # Whisper hallucinates short function words ("being on", "be", "am") over Odia speech; the lookup table still handles those  # SLACK: Odia word times are only estimated
 
 
 def mixed_words(words, en_words, lm=None):
@@ -278,7 +279,7 @@ def mixed_words(words, en_words, lm=None):
     taken = set()
     for ew, a, b, p in en_words:
         e = re.sub(r"[^a-z]", "", ew.lower())
-        if len(e) < 3 or p < MIN_PROB or b - a < MIN_DUR or e not in _rev_words():
+        if len(e) < MIN_LEN or e in SHORT or p < MIN_PROB or b - a < MIN_DUR or e not in _rev_words():
             continue
         near = [i for i, (w, s, t) in enumerate(words)
                 if i not in taken and w not in ODIA and not re.search("[A-Za-z]", w) and a - SLACK <= (s + t) / 2 <= b + SLACK]
