@@ -39,7 +39,7 @@ OVERRIDE = {"ଅଫ": "of", "ଓକେ": "OK", "ହଭ": "have", "ଏମବି�
             # Common English words frequently emitted in Odia script by IndicConformer
             "ଦେୟର": "there", "ଇସ୍ୟୁଜ୍": "issues", "ଇସୁ": "issue", "ୱନଥିଙ୍ଗ": "one thing",
             "ମଡେଲ": "model", "ଟ୍ରେଣ୍ଡ": "trained", "କଷ୍ଟମଲି": "customly", "ଅଟୋ": "auto",
-            "ମିକ୍ସଡ": "mixed", "ଫ୍ରିଜ୍": "fridge", "ରେଜ୍ୟୁମ୍": "resume", "ୱେଦର": "weather", "ଚାର୍ଜର": "charger", "ରାଣ୍ଡମାଇଜିଂ": "randomizing", "ଇଜି": "easy", "ସବ୍": "sub",
+            "ମିକ୍ସଡ": "mixed", "କରେନ୍ଡର": "calendar", "କଲେଣ୍ଡର": "calendar", "କେଲେଣ୍ଡର": "calendar", "ଫ୍ରିଜ୍": "fridge", "ରେଜ୍ୟୁମ୍": "resume", "ୱେଦର": "weather", "ଚାର୍ଜର": "charger", "ରାଣ୍ଡମାଇଜିଂ": "randomizing", "ଇଜି": "easy", "ସବ୍": "sub",
             "ସବଟାଇଟଲ": "subtitle", "ଆର": "are", "ପ୍ରୋଭାଇଡିଙ୍ଗ": "providing",
             "ଲିଟରାଲ୍ଯ୍": "literally", "ତବଲ": "table", "ଟବଲ": "table", "ଲିକ": "like",
             "ବ୍ୟାରି": "very", "ବେରି": "very", "ଭେରି": "very", "ଭ୍ୟାରି": "very", "ବକ୍": "back",
