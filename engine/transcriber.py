@@ -538,7 +538,7 @@ class Transcriber:
         if self._en is None and not self.want_words:  # none downloaded, or it failed to load
             return to_mixed(ctc.text(audio), lm)
         try:
-            text, timed = mixed_words(ctc.words_timed(audio), self._english_words(audio) if self._en is not None else [], lm)
+            text, timed = mixed_words(ctc.words_timed(audio), self._english_words(audio) if self._en is not None else [], lm, self.hotwords.split())
             if self.want_words:
                 self.last_words = timed
             return text

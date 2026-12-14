@@ -266,11 +266,21 @@ def _sounds_like(odia: str, en: str) -> float:
 
 # MIN_PROB is low on purpose: the English model is unsure over Odia speech even when right; the sound-alike test is the gate
 MIN_SOUND, MIN_PROB, MIN_DUR, SLACK = 0.7, 0.05, 0.15, 0.15
+WANT_SOUND = 0.6  # a listed word needs less sound match than a guess: the user said it is in the video
+_US = {"colour": "color", "favourite": "favorite", "centre": "center", "programme": "program", "grey": "gray"}
 MIN_LEN = 4  # Whisper hallucinates short function words ("being on", "be", "am") over Odia speech; the lookup table still handles those  # SLACK: Odia word times are only estimated
 
 
-def mixed_words(words, en_words, lm=None):
-    """words: [(odia word, start, end)]; en_words: [(english word, start, end, probability)].
+def _wanted(word: str, prefer) -> str:
+    """The listed word this Odia word most sounds like (>= WANT_SOUND), else "". British spellings share the US sound."""
+    if not prefer or word in ODIA or re.search("[A-Za-z]", word) or len(_skeleton(word)) < 3:
+        return ""
+    score, best = max((_sounds_like(word, _US.get(h, h)), h) for h in prefer)
+    return best if score >= WANT_SOUND else ""
+
+
+def mixed_words(words, en_words, lm=None, prefer=()):
+    """words: [(odia word, start, end)]; en_words: [(english word, start, end, probability)]; prefer: English words the speaker is known to use.
 
     -> (mixed text, [(word, start, end)]): English where the second opinion and the sound agree, the rest through
     the lookup table; a word's time is its own, and a swapped run keeps the whole run's span.
@@ -294,7 +304,7 @@ def mixed_words(words, en_words, lm=None):
                 taken.add(i)
                 if i != run[0]:
                     out[i][0] = ""
-    toks = [(w if i in taken else (english(w, lm) or w), a, b) for i, (w, a, b) in enumerate(out) if w]
+    toks = [(w if i in taken else (_wanted(w, prefer) or english(w, lm) or w), a, b) for i, (w, a, b) in enumerate(out) if w]
     text = _finish(" ".join(w for w, _, _ in toks))
     return text, _retime(text, toks)
 
