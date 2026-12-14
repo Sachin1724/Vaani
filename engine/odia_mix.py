@@ -39,7 +39,7 @@ OVERRIDE = {"ଅଫ": "of", "ଓକେ": "OK", "ହଭ": "have", "ଏମବି�
             # Common English words frequently emitted in Odia script by IndicConformer
             "ଦେୟର": "there", "ଇସ୍ୟୁଜ୍": "issues", "ଇସୁ": "issue", "ୱନଥିଙ୍ଗ": "one thing",
             "ମଡେଲ": "model", "ଟ୍ରେଣ୍ଡ": "trained", "କଷ୍ଟମଲି": "customly", "ଅଟୋ": "auto",
-            "ମିକ୍ସଡ": "mixed", "ରାଣ୍ଡମାଇଜିଂ": "randomizing", "ଇଜି": "easy", "ସବ୍": "sub",
+            "ମିକ୍ସଡ": "mixed", "ଫ୍ରିଜ୍": "fridge", "ରେଜ୍ୟୁମ୍": "resume", "ୱେଦର": "weather", "ଚାର୍ଜର": "charger", "ରାଣ୍ଡମାଇଜିଂ": "randomizing", "ଇଜି": "easy", "ସବ୍": "sub",
             "ସବଟାଇଟଲ": "subtitle", "ଆର": "are", "ପ୍ରୋଭାଇଡିଙ୍ଗ": "providing",
             "ଲିଟରାଲ୍ଯ୍": "literally", "ତବଲ": "table", "ଟବଲ": "table", "ଲିକ": "like",
             "ବ୍ୟାରି": "very", "ବେରି": "very", "ଭେରି": "very", "ଭ୍ୟାରି": "very", "ବକ୍": "back",
@@ -120,6 +120,11 @@ def english(word: str, lm=None):
         return _OVERRIDE[k]
     hit = _load().get(k)
     if not hit or word in ODIA or NATIVE & set(word) or "କ୍ଷ" in word:
+        for sfx in sorted(SUFFIXES, key=len, reverse=True):  # "ଅଫିସରେ" -> "office ରେ": English stem + Odia ending
+            if word.endswith(sfx) and len(word) - len(sfx) >= 3 and word[:-len(sfx)] not in ODIA:
+                stem = english(word[:-len(sfx)], lm)
+                if stem and len(stem) >= 5:
+                    return f"{stem} {sfx}"
         return None
     en, en_lp = hit
     if en not in SHORT and (len(en) < 3 or sum(c in CONS for c in word) < 2 or not set(en) & set("aeiouy")):
