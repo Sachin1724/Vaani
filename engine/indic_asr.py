@@ -108,7 +108,7 @@ class WordLM:
 
 
 def ctc_beam_lm(logp: np.ndarray, vocab: list, lm: WordLM, alpha: float = 0.5, beta: float = 1.0,
-                beam: int = 16, prune: float = -8.0) -> str:
+                beam: int = 16, prune: float = -8.0, return_ids: bool = False):
     """CTC prefix beam search; each finished word adds alpha * log P(word | previous word) + beta."""
     blank = len(vocab)
     NEG = -1e30
@@ -154,7 +154,45 @@ def ctc_beam_lm(logp: np.ndarray, vocab: list, lm: WordLM, alpha: float = 0.5, b
         lm_total, prev, cur = info[prefix]
         return np.logaddexp(*beams[prefix]) + lm_total + (alpha * lm.score(prev, cur) + beta if cur else 0)
     best = max(beams, key=final)
-    return "".join(vocab[c] for c in best).replace("▁", " ").strip()
+    text = "".join(vocab[c] for c in best).replace("▁", " ").strip()
+    return (text, list(best)) if return_ids else text
+
+
+def ctc_align(logp: np.ndarray, ids: list, blank: int):
+    """Viterbi forced alignment of token `ids` to CTC log-probs [T, V+1] -> [(first_frame, last_frame)] per token.
+
+    None when the tokens can't fit in T frames. Pure numpy, so the app needs no torch.
+    """
+    T, L = len(logp), len(ids)
+    if L == 0 or T < L:
+        return None
+    ext = [blank]
+    for i in ids:
+        ext += [i, blank]
+    S, NEG = len(ext), -1e30
+    lp = np.maximum(logp[:, ext], -1e9)  # the script mask leaves -inf behind
+    arr = np.array(ext)
+    skip = np.zeros(S, bool)
+    skip[2:] = (arr[2:] != blank) & (arr[2:] != arr[:-2])  # a token may jump the blank only when it differs from the last
+    dp = np.full((T, S), NEG)
+    bp = np.zeros((T, S), dtype=np.int8)
+    dp[0, 0], dp[0, 1] = lp[0, 0], lp[0, 1]
+    cols = np.arange(S)
+    for t in range(1, T):
+        p = dp[t - 1]
+        stack = np.stack([p, np.concatenate([[NEG], p[:-1]]), np.where(skip, np.concatenate([[NEG, NEG], p[:-2]]), NEG)])
+        k = stack.argmax(0)
+        dp[t] = stack[k, cols] + lp[t]
+        bp[t] = k
+    s = S - 1 if dp[T - 1, S - 1] >= dp[T - 1, S - 2] else S - 2
+    first, last = [None] * L, [None] * L
+    for t in range(T - 1, -1, -1):
+        if s % 2 == 1:  # odd states are tokens, even are blanks
+            i = s // 2
+            last[i] = t if last[i] is None else last[i]
+            first[i] = t
+        s -= int(bp[t, s]) if t else 0
+    return list(zip(first, last))
 
 
 class IndicCTC:
@@ -176,17 +214,58 @@ class IndicCTC:
         self.lm = WordLM(lm_path) if os.path.exists(lm_path) else None  # absent: greedy, as before
         self.mask = odia_only(self.vocab)
 
+    def _logits(self, audio: np.ndarray) -> np.ndarray:
+        x = features(audio)[None].astype(np.float32)
+        out = self.sess.run(None, {"audio_signal": x, "length": np.array([x.shape[2]], dtype=np.int64)})
+        return np.asarray(out[0])[0] + self.mask
+
     def text(self, audio: np.ndarray, beam: bool = True) -> str:
         """beam=False is the greedy pass the live preview uses (~5 ms instead of ~80 ms)."""
         if len(audio) < 1600:  # under 0.1 s
             return ""
-        x = features(audio)[None].astype(np.float32)
-        out = self.sess.run(None, {"audio_signal": x, "length": np.array([x.shape[2]], dtype=np.int64)})
-        logits = np.asarray(out[0])[0]
-        logits = logits + self.mask
+        logits = self._logits(audio)
         if beam and self.lm is not None:
             return ctc_beam_lm(logits, self.vocab, self.lm, self.ALPHA, self.BETA, self.BEAM)
         return ctc_greedy(logits.argmax(-1), self.vocab)
+
+    last_conf = (0.0, 1.0)  # (mean top probability over non-blank frames, share of blank frames) of the last words_timed
+
+    @staticmethod
+    def _conf(logits: np.ndarray, blank: int):
+        """How sure the Odia head is: language ID evidence (Odia speech is decoded confidently, other languages are not)."""
+        e = np.exp(logits - logits.max(-1, keepdims=True))
+        top = (e.max(-1) / e.sum(-1))
+        spoken = logits.argmax(-1) != blank
+        return (float(top[spoken].mean()) if spoken.any() else 0.0, float(1.0 - spoken.mean()))
+
+    def words_timed(self, audio: np.ndarray):
+        """[(word, start_s, end_s)]: the decoded words, each timed from first to last frame its tokens were spoken in
+        (CTC forced alignment; a frame is about 40 ms).
+        """
+        if len(audio) < 1600:
+            return []
+        logits = self._logits(audio)
+        blank = len(self.vocab)
+        self.last_conf = self._conf(logits, blank)
+        if self.lm is not None:
+            _, ids = ctc_beam_lm(logits, self.vocab, self.lm, self.ALPHA, self.BETA, self.BEAM, return_ids=True)
+        else:  # greedy: collapse repeats, drop blanks
+            raw = logits.argmax(-1)
+            ids = [int(t) for k, t in enumerate(raw) if t < blank and (k == 0 or t != raw[k - 1])]
+        spans = ctc_align(logits, ids, blank)
+        if not spans:
+            return []
+        step = len(audio) / 16000.0 / len(logits)  # seconds a logit frame covers
+        out, cur = [], None
+        for i, (a, b) in zip(ids, spans):
+            piece = self.vocab[i]
+            if cur is None or piece.startswith("▁"):
+                cur = [piece.replace("▁", ""), a, b]
+                out.append(cur)
+            else:
+                cur[0] += piece
+                cur[2] = b
+        return [(w, a * step, (b + 1) * step) for w, a, b in out if w]
 
 
 if __name__ == "__main__":

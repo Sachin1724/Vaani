@@ -15,6 +15,7 @@ import gzip
 import json
 import os
 import re
+from difflib import SequenceMatcher
 from pathlib import Path
 
 VIRAMA = "୍"
@@ -208,8 +209,7 @@ def _spoken_numbers_to_digits(text: str) -> str:
     return " ".join(out)
 
 
-def to_mixed(text: str, lm=None) -> str:
-    out = " ".join(english(w, lm) or w for w in text.split())
+def _finish(out: str) -> str:
     low = out.lower()
     for bad, good in _PHONETIC_FIXES:
         if bad in low:
@@ -219,6 +219,103 @@ def to_mixed(text: str, lm=None) -> str:
                 low = out.lower()
                 idx = low.find(bad, idx + len(good))
     return _spoken_numbers_to_digits(out)
+
+
+def to_mixed(text: str, lm=None) -> str:
+    return _finish(" ".join(english(w, lm) or w for w in text.split()))
+
+
+# -- second opinion from the English model ---------------------------------------------------------------
+# The Odia model only writes Odia letters, so an English word comes out as a sound-alike ("calendar" ->
+# "କଲେଡର") that the table above often misses. The English model hears the real word; it is trusted only
+# where it also sounds like the Odia word it would replace, so English it invents over Odia stays out.
+
+_FOLD = str.maketrans("ତଥଦଧ", "ଟଠଡଢ")  # Odia writers swap dental and retroflex stops in English words
+_rev = None
+
+
+def _skeleton(word: str) -> str:
+    """Consonants only: the vowels are where Odia spellings of one English word disagree."""
+    return "".join(c for c in key(word) if c in CONS).translate(_FOLD)
+
+
+def _spellings(en: str) -> list:
+    global _rev
+    if _rev is None:
+        _rev = {}
+        for k, (w, _) in _load().items():
+            _rev.setdefault(w, set()).add(_skeleton(k))
+    return list(_rev.get(en, ()))
+
+
+def _sounds_like(odia: str, en: str) -> float:
+    sk = _skeleton(odia)
+    best = 0.0
+    for s in _spellings(en):
+        r = SequenceMatcher(None, sk, s).ratio()
+        if min(len(sk), len(s)) < 3 and r < 1.0:  # two consonants say too little: only an exact match counts ("year", not "think")
+            r = 0.0
+        best = max(best, r)
+    return best if len(sk) >= 2 else 0.0
+
+
+# MIN_PROB is low on purpose: the English model is unsure over Odia speech even when right; the sound-alike test is the gate
+MIN_SOUND, MIN_PROB, MIN_DUR, SLACK = 0.7, 0.05, 0.15, 0.15  # SLACK: Odia word times are only estimated
+
+
+def mixed_words(words, en_words, lm=None):
+    """words: [(odia word, start, end)]; en_words: [(english word, start, end, probability)].
+
+    -> (mixed text, [(word, start, end)]): English where the second opinion and the sound agree, the rest through
+    the lookup table; a word's time is its own, and a swapped run keeps the whole run's span.
+    """
+    out = [[w, a, b] for w, a, b in words]
+    taken = set()
+    for ew, a, b, p in en_words:
+        e = re.sub(r"[^a-z]", "", ew.lower())
+        if len(e) < 3 or p < MIN_PROB or b - a < MIN_DUR or e not in _rev_words():
+            continue
+        near = [i for i, (w, s, t) in enumerate(words)
+                if i not in taken and w not in ODIA and not re.search("[A-Za-z]", w) and a - SLACK <= (s + t) / 2 <= b + SLACK]
+        best = max(((_sounds_like("".join(words[i][0] for i in near[i0:i1]), e), -(i1 - i0), i0, i1)
+                    for i0 in range(len(near)) for i1 in range(i0 + 1, min(len(near), i0 + 3) + 1)
+                    if near[i1 - 1] - near[i0] == i1 - i0 - 1), default=None)  # contiguous runs of up to 3 words
+        if best and best[0] >= MIN_SOUND:
+            run = near[best[2]:best[3]]
+            out[run[0]][0] = e
+            out[run[0]][2] = words[run[-1]][2]
+            for i in run:
+                taken.add(i)
+                if i != run[0]:
+                    out[i][0] = ""
+    toks = [(w if i in taken else (english(w, lm) or w), a, b) for i, (w, a, b) in enumerate(out) if w]
+    text = _finish(" ".join(w for w, _, _ in toks))
+    return text, _retime(text, toks)
+
+
+def _retime(text: str, toks):
+    """Timed words for the finished text. Digits and phonetic fixes can merge words ("twenty seven" -> "27"):
+    each finished word then takes the span of the words it came from (ponytail: even split by position)."""
+    final = text.split()
+    if not toks or not final:
+        return []
+    if len(final) == len(toks):
+        return [(w, a, b) for w, (_, a, b) in zip(final, toks)]
+    n, m = len(toks), len(final)
+    out = []
+    for k, w in enumerate(final):
+        i0, i1 = k * n // m, max(k * n // m, (k + 1) * n // m - 1)
+        out.append((w, toks[i0][1], toks[i1][2]))
+    return out
+
+
+def fuse(words, en_words, lm=None) -> str:
+    return mixed_words(words, en_words, lm)[0]
+
+
+def _rev_words():
+    _spellings("")
+    return _rev
 
 
 if __name__ == "__main__":

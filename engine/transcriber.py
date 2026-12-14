@@ -86,12 +86,13 @@ PARAKEET_LANGS = {
 
 
 # Settings that mean Odia speech; the "odia" model runs AI4Bharat IndicConformer for these.
-ODIA_LANGS = {"or", "odia", "or-en", "or-mix", "or-auto"}  # "or-en": main.py translates to English; "or-mix": English words in English letters
+ODIA_LANGS = {"or", "odia", "or-en", "or-mix", "or-auto", "or-hi-en"}  # "or-hi-en": Odia, Hindi or English per chunk (lid3); "or-en": main.py translates to English; "or-mix": English words in English letters
 # "or-auto": Odia or English per sentence, no switching. The Odia model hears every sentence first
 # (~90 ms); an English sentence comes out of it as Odia-script spellings of English words, which
 # odia_mix turns back into English, so a mostly-English result means English was spoken and the
 # sentence is decoded again with a Whisper model kept loaded beside it.
-MIX_LANGS = {"or", "or-mix", "or-auto"}
+MIX_LANGS = {"or", "or-mix", "or-auto", "or-hi-en"}
+AUTO_LANGS = {"or-auto", "or-hi-en"}  # both keep Whisper loaded beside the Odia model
 
 
 def _mostly_english(text: str) -> bool:
@@ -231,6 +232,8 @@ class Transcriber:
         self.device = device
         self.compute_type = compute_type
         self.language = language
+        self.want_words, self.last_words = False, None  # transcribe_ex asks for [(word, start_s, end_s)]
+        self.last_lang_probs = None  # {lang: probability}, top 3, from the last faster-whisper run that detected the language
         self.model: Optional["faster_whisper.WhisperModel"] = None
         self._current_loaded_name = ""
         self._substitute = {}           # wanted model -> downloaded model used instead (no auto-download)
@@ -359,7 +362,7 @@ class Transcriber:
             if self.on_status:
                 self.on_status("Model odia ready")
             self._warmup_model()
-            if self.language == "or-auto":
+            if self.language in AUTO_LANGS:
                 self._ensure_english()
             return
 
@@ -428,7 +431,7 @@ class Transcriber:
                 # The user's own Whisper size if they picked one, else whichever multilingual one is on disk.
                 # ponytail: Whisper only; a Parakeet English half would need its own recognizer object.
                 picks = [resolve_model_name(self.model_size, "en-in")] if self.model_size not in ("odia", "parakeet") else []
-                picks += ["small", "base", "medium", "tiny"]
+                picks += ["small-in", "small", "base", "medium", "tiny"]  # small-in: the Indian-English small, often the only one on disk
                 name = next((n for n in picks if model_manager.cached_path(n)), None)
                 if name is None:
                     print("[Vaani] Auto Odia/English: no Whisper model downloaded; English is written from the Odia model")
@@ -464,6 +467,36 @@ class Transcriber:
         )
         return _drop_loop(" ".join(s.text.strip() for s in segments).strip())
 
+    def _tri(self, audio: np.ndarray, odia_text: str):
+        """"or-hi-en": which language was this chunk? Returns (text, language) to use instead of the Odia text, or None
+        to keep it. Hindi is one Whisper pass (it mixes Hindi and English itself); English reuses the or-auto path."""
+        from . import lid3
+        try:
+            _, _, allp = self._en.detect_language(audio)
+        except Exception as e:  # LID is a bonus: keep the Odia result
+            print(f"[Vaani] Language check skipped ({e})")
+            return None
+        probs = dict(allp)
+        self.last_lang_probs = dict(sorted(probs.items(), key=lambda p: -p[1])[:3])
+        words = odia_text.split()
+        latin = sum(bool(re.fullmatch(r"[A-Za-z'.,?!-]+", w)) for w in words) / len(words) if words else 0.0
+        which = lid3.pick(probs, getattr(self.model, "last_conf", (0.0, 1.0))[0], latin if len(words) >= 3 else 0.0)
+        if which == "hi":
+            segs, _ = self._en.transcribe(audio, beam_size=1, temperature=0.0, language="hi", task="transcribe",
+                                          vad_filter=False, condition_on_previous_text=False,
+                                          word_timestamps=self.want_words)
+            segs = list(segs)
+            text = _drop_loop(" ".join(s.text.strip() for s in segs).strip())
+            if self.want_words:
+                self.last_words = [(w.word.strip(), w.start, w.end) for s in segs for w in (s.words or []) if w.word.strip()]
+            return (text, "hi") if text else None
+        if which == "en":
+            text = self._english_text(audio)
+            if self.want_words:
+                self.last_words = [(w.strip(), a, b) for w, a, b, _ in self._english_words(audio) if w.strip()]
+            return (text, "en-in") if text else None
+        return None
+
     def _load_parakeet(self, model_path: str):
         """Parakeet runs through sherpa-onnx on the CPU; self.model holds its recognizer."""
         import sherpa_onnx
@@ -483,6 +516,34 @@ class Transcriber:
         if self.on_status:
             self.on_status("Model parakeet ready (CPU)")
         self._warmup_model()
+
+    def _english_words(self, audio: np.ndarray):
+        """[(word, start_s, end_s, probability)] from the English model, for the Odia/English merge."""
+        segments, _ = self._en.transcribe(
+            audio, beam_size=1, temperature=0.0, **_whisper_args("en-in"), vad_filter=False,
+            condition_on_previous_text=False, word_timestamps=True,
+            initial_prompt="Indian English dictation with standard punctuation, capitalization, and accurate terminology.")
+        return [(w.word, w.start, w.end, w.probability) for s in segments for w in (s.words or [])]
+
+    def _odia_mixed(self, audio: np.ndarray, ctc) -> str:
+        """Odia text with English words in English letters: the lookup table plus the English model's second opinion."""
+        from .odia_mix import mixed_words, to_mixed
+        self._ensure_english()
+        for _ in range(200):  # the English half loads in the background; a file waits for it so no line is merged without it
+            if self._en is not None or not self._en_loading:
+                break
+            time.sleep(0.2)
+        lm = getattr(ctc, "lm", None)
+        if self._en is None and not self.want_words:  # none downloaded, or it failed to load
+            return to_mixed(ctc.text(audio), lm)
+        try:
+            text, timed = mixed_words(ctc.words_timed(audio), self._english_words(audio) if self._en is not None else [], lm)
+            if self.want_words:
+                self.last_words = timed
+            return text
+        except Exception as e:  # the second opinion is a bonus: never lose the transcript over it
+            print(f"[Vaani] English merge skipped ({e})")
+            return to_mixed(ctc.text(audio), lm)
 
     def _parakeet_text(self, audio: np.ndarray, beam: bool = True) -> str:
         assert self.model is not None
@@ -561,7 +622,7 @@ class Transcriber:
         if language:
             self.language = language
         self._load_model()
-        if self.language == "or-auto" and self._current_loaded_name == "odia":
+        if self.language in AUTO_LANGS and self._current_loaded_name == "odia":
             self._ensure_english()  # Odia was already loaded, so the load above returned early
 
     def reset_preview_budget(self):
@@ -613,6 +674,19 @@ class Transcriber:
             elif took > _PREVIEW_BUDGET_S:
                 self._preview_resume = time.monotonic() + 3 * took
             lock.release()
+
+    def transcribe_ex(self, audio: np.ndarray, language: Optional[str] = None, initial_prompt: Optional[str] = None,
+                      words: bool = False) -> dict:
+        """transcribe() plus what Studio needs: {text, lang, probs: {lang: p} or None, words: [(word, start_s, end_s)] or None}.
+
+        One call, so it also works through RemoteTranscriber, which only carries return values across the process.
+        """
+        self.want_words, self.last_words, self.last_lang_probs = words, None, None
+        try:
+            text, _, _, lang = self.transcribe(audio, language, initial_prompt)
+        finally:
+            self.want_words = False
+        return {"text": text, "lang": lang, "probs": self.last_lang_probs, "words": self.last_words}
 
     def transcribe(
         self,
@@ -669,6 +743,8 @@ class Transcriber:
             elif lang == "hi":
                 initial_prompt = "हिंदी भाषा डिक्टेशन। शुद्ध देवनागरी लिपि या रोमन में लिखें。" 
 
+        self.last_lang_probs = None  # ponytail: one slot on the shared Transcriber; a dictation running beside a file can overwrite it
+
         def _run(vad: bool):
             assert self.model is not None
             # On CPU, beam_size=1 keeps latency low; on GPU (CUDA), beam_size=4 explores more candidates for Indian names/accents.
@@ -678,31 +754,48 @@ class Transcriber:
                 beam_size=eff_beam,
                 best_of=1 if self.device == "cpu" else eff_beam,
                 temperature=0.0,  # avoid expensive multi-temperature fallback loops on low-end CPUs
+                word_timestamps=self.want_words,
                 **whisper_args,
                 vad_filter=vad,
                 vad_parameters=dict(min_silence_duration_ms=500, threshold=0.45) if vad else None,
                 condition_on_previous_text=False,
                 repetition_penalty=1.1,  # discourages the phrase loops Whisper falls into on near-silence
-                without_timestamps=True,  # we only join the text; skipping timestamp tokens is ~5% faster
+                without_timestamps=not self.want_words,  # we only join the text; skipping timestamp tokens is ~5% faster
                 initial_prompt=initial_prompt,
             )
-            return " ".join(seg.text.strip() for seg in segments).strip(), info
+            segments = list(segments)
+            if self.want_words:
+                self.last_words = [(w.word.strip(), w.start, w.end) for s in segments for w in (s.words or []) if w.word.strip()]
+            text = " ".join(seg.text.strip() for seg in segments).strip()
+            probs = getattr(info, "all_language_probs", None)  # only set when the language was detected, not given
+            if probs:
+                self.last_lang_probs = dict(sorted(probs, key=lambda p: -p[1])[:3])
+            return text, info
 
         if self._current_loaded_name in ("parakeet", "odia"):
             with self._locked(budget=2.0 * duration_seconds):
-                full_text = self._parakeet_text(audio)
-                if lang in MIX_LANGS:
-                    from .odia_mix import to_mixed
-                    full_text = to_mixed(full_text, getattr(self.model, "lm", None))
+                if lang in MIX_LANGS and self._current_loaded_name == "odia":
+                    full_text = self._odia_mixed(audio, self.model)
+                else:
+                    full_text = self._parakeet_text(audio)
+                    if lang in MIX_LANGS:
+                        from .odia_mix import to_mixed
+                        full_text = to_mixed(full_text, getattr(self.model, "lm", None))
             # Fast English can also come out of the Odia model as one or two glued "words"
             # (କମ୍ଫର୍ଟେବଲସୋଲିଟ for 8 s of speech); real Odia ran at 0.8+ words a second.
             sparse = len(full_text.split()) < 3 and duration_seconds >= 3.0
-            if lang == "or-auto" and (sparse or _mostly_english(full_text)):
+            if lang == "or-hi-en" and self._en is not None:
+                tri = self._tri(audio, full_text)
+                if tri:
+                    return tri[0], duration_seconds, int((time.perf_counter() - start_time) * 1000), tri[1]
+            if lang in AUTO_LANGS and (sparse or _mostly_english(full_text)):
                 if self._en is None:
                     self._ensure_english()  # switched to Auto after Odia loaded: English joins shortly
                 else:
                     en_text = self._english_text(audio)
                     if en_text and (not sparse or _mostly_english(full_text) or len(en_text.split()) >= 4):
+                        if self.want_words:
+                            self.last_words = [(w.strip(), a, b) for w, a, b, _ in self._english_words(audio) if w.strip()]
                         latency_ms = int((time.perf_counter() - start_time) * 1000)
                         return en_text, duration_seconds, latency_ms, "en-in"
             latency_ms = int((time.perf_counter() - start_time) * 1000)
@@ -785,13 +878,14 @@ class Transcriber:
                         if getattr(self, "_odia_rescue", None) is None:
                             from .indic_asr import IndicCTC
                             self._odia_rescue = IndicCTC(os.path.join(odia_path, "or"), threads=_THREADS)
-                        odia_raw = self._odia_rescue.text(audio)
-                        from .odia_mix import to_mixed
-                        odia_text = _drop_loop(to_mixed(odia_raw, getattr(self._odia_rescue, "lm", None)))
+                        odia_text = _drop_loop(self._odia_mixed(audio, self._odia_rescue))
                         if odia_text and len(odia_text.split()) >= 2:
                             print(f"[Vaani] Auto rescued '{det}' (p={prob:.2f}) -> Odia IndicConformer")
                             latency_ms = int((time.perf_counter() - start_time) * 1000)
                             self.last_detected_lang = "or"
+                            if self.last_lang_probs and det in self.last_lang_probs:  # Whisper calls Odia Bengali: count it as Odia
+                                p = self.last_lang_probs
+                                p["or"] = p.get("or", 0.0) + p.pop(det)
                             return odia_text, duration_seconds, latency_ms, "or"
                     except Exception as oe:
                         print(f"[Vaani] Odia auto-rescue skipped ({oe})")
