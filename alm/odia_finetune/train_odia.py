@@ -52,8 +52,8 @@ class Config:
     manifest_path: str = "./data/manifest.json"
     cache_path: str = __import__("os").environ.get("CACHE", "./data/cache_t3.pt")
     output_dir: str = "./checkpoints_v2"
-    batch_size: int = 8
-    grad_accum: int = 2
+    batch_size: int = int(__import__("os").environ.get("BATCH_SIZE", 8))
+    grad_accum: int = int(__import__("os").environ.get("GRAD_ACCUM", 2))
     # ponytail: backbone frozen, only text_emb/text_head train. ~5s/micro-batch full fine-tune on a
     # 6 GB 4050 = 25 h/epoch; embeddings-only is the fast test of whether Odia graphemes can map at
     # all. Unfreeze (freeze_backbone=False) once this produces intelligible Odia.
