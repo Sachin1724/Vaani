@@ -171,8 +171,9 @@ class AppBridge(QObject):
     sig_update_ready = pyqtSignal(str)                     # (installer_path)
     sig_meeting_line = pyqtSignal(str, str)                # (speaker, text) live caption
     sig_meeting_saved = pyqtSignal(str)                    # note title, "" when nothing was said
-    sig_file_segment = pyqtSignal(float, float, str, str)  # (start_s, end_s, speaker, text)
+    sig_file_segment = pyqtSignal(float, float, str, str, object)  # (start_s, end_s, speaker, text, words)
     sig_file_done = pyqtSignal(str)                        # default srt path
+    sig_file_lang = pyqtSignal(object)                     # {lang: probability} for the file just transcribed
     sig_mic_changed = pyqtSignal()                         # some app started/stopped using a mic
     sig_device_alert = pyqtSignal(dict)                    # power / peripheral alert (device_monitor.py)
 
@@ -323,6 +324,7 @@ class OpenFlowApp(QObject):
         self.main_window.sig_subtitle_corrected.connect(self._on_subtitle_corrected)
         self.bridge.sig_file_segment.connect(self.main_window.add_subtitle_segment)
         self.bridge.sig_file_done.connect(self.main_window.finish_media_transcribe)
+        self.bridge.sig_file_lang.connect(self.main_window.show_language_probs)
         self.main_window.sig_toggle_live.connect(self._toggle_playing)
         self.main_window.sig_model_switch_requested.connect(self._on_request_switch_model)
         self.main_window.sig_model_download_requested.connect(self._on_request_download_model)
@@ -1089,21 +1091,23 @@ class OpenFlowApp(QObject):
         os.makedirs(folder, exist_ok=True)
         return os.path.join(folder, re.sub(r'[<>:"/\\|?*\']+', "", name).strip() + ".srt")
 
-    def _save_notes(self, lines, app: str, seconds: float, srt_path: Optional[str] = None):
+    def _save_notes(self, lines, app: str, seconds: float, srt_path: Optional[str] = None, profile=None):
         if not lines:
             self.bridge.sig_meeting_saved.emit("")
             return
+        saved_srt = ""
         if srt_path:
             try:
                 with open(srt_path, "w", encoding="utf-8-sig") as fh:  # BOM: older players read Odia/Hindi right
-                    fh.write(srt_text(lines))
+                    fh.write(srt_text(lines, profile=profile))
+                saved_srt = srt_path
                 print(f"[Vaani] Subtitles saved: {srt_path}")
                 self.bridge.sig_status.emit(f"Subtitles saved · {os.path.basename(srt_path)}")
             except OSError as e:
                 print(f"[Vaani] Could not write subtitles {srt_path}: {e}")
         raw = transcript_text(lines)
         title = f"{app} · {datetime.datetime.now():%d %b %H:%M}"
-        self.db.add_meeting_note(title, app, raw, format_meeting_notes(raw, app, llm=self._writer()), seconds)
+        self.db.add_meeting_note(title, app, raw, format_meeting_notes(raw, app, llm=self._writer()), seconds, saved_srt)
         self.bridge.sig_meeting_saved.emit(title)
 
     def _toggle_playing(self):
@@ -1127,6 +1131,7 @@ class OpenFlowApp(QObject):
     def _run_file_transcription(self, path: str, lang: str = ""):
         name = os.path.basename(path)
         use_lang = lang or self._meeting_language()
+        profile = self.main_window.subtitle_profile()  # read here, on the UI thread
         self.floating_pill.show_message(f"Transcribing {name}…", duration_ms=4000)
 
         def keep_loaded(*_):
@@ -1137,8 +1142,10 @@ class OpenFlowApp(QObject):
                 self.formatter.set_dictionary([e for e in self.db.get_dictionary() if e.get("category") != "snippet"])
                 session = MeetingSession(
                     self.transcriber, use_lang, keep_loaded, mic=False,
-                    on_segment=lambda st, en, who, txt: self.bridge.sig_file_segment.emit(st, en, who, txt),
+                    on_segment=lambda st, en, who, txt, words: self.bridge.sig_file_segment.emit(st, en, who, txt, words or []),
                     transform_text=self.formatter._apply_dictionary,
+                    on_lang=self.bridge.sig_file_lang.emit,
+                    profile=profile,
                 )
                 lines = session.transcribe_file(path)
             except Exception as e:
@@ -1151,7 +1158,7 @@ class OpenFlowApp(QObject):
                 srt = os.path.splitext(path)[0] + ".openflow.srt"
             if not os.access(os.path.dirname(path) or ".", os.W_OK):
                 srt = self._subtitle_path(os.path.splitext(name)[0])
-            self._save_notes(lines, name, lines[-1][0] if lines else 0.0, srt)
+            self._save_notes(lines, name, lines[-1][0] if lines else 0.0, srt, profile)
             self.bridge.sig_file_done.emit(srt)
 
         threading.Thread(target=work, daemon=True).start()
@@ -1222,6 +1229,7 @@ class OpenFlowApp(QObject):
         self.floating_pill.show_message("Meeting notes saved" if title else "No speech recorded in the meeting")
         if title and hasattr(self, "main_window"):
             self.main_window.refresh_meetings()
+            self.main_window.refresh_history()  # live captions list on the Transcript page
 
     def _check_mic_hotplug(self):
         """Detect microphone connect / disconnect events in real time from Windows kernel and alert via pseudo-capsule."""

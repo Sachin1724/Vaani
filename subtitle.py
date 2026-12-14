@@ -14,6 +14,7 @@ import time
 from .config import load_config
 from .engine import hardware
 from .engine.meeting import MeetingSession, srt_text
+from .engine.subtitles import DEFAULT_PROFILE, PROFILES
 from .engine.transcriber import Transcriber
 
 MEDIA = (".mp3", ".m4a", ".aac", ".wav", ".flac", ".ogg", ".opus", ".webm", ".mp4", ".mkv", ".mov")
@@ -43,6 +44,7 @@ def main(argv=None) -> int:
                     language=cfg.get("language", "auto"))
     files = list(media_files(args.paths))
     failed = 0
+    profile = PROFILES[DEFAULT_PROFILE]
     for i, path in enumerate(files, 1):
         out = os.path.splitext(path)[0] + ".srt"
         if os.path.exists(out) and not args.force:
@@ -50,13 +52,13 @@ def main(argv=None) -> int:
             continue
         start = time.perf_counter()
         try:
-            lines = MeetingSession(t, cfg.get("language", "auto"), lambda *_: None, mic=False).transcribe_file(path)
+            lines = MeetingSession(t, cfg.get("language", "auto"), lambda *_: None, mic=False, profile=profile).transcribe_file(path)
         except Exception as e:  # one broken file must not stop a folder of a hundred
             failed += 1
             print(f"[{i}/{len(files)}] FAILED {path}: {e}")
             continue
         with open(out, "w", encoding="utf-8-sig") as fh:
-            fh.write(srt_text(lines))
+            fh.write(srt_text(lines, profile=profile))
         print(f"[{i}/{len(files)}] {len(lines)} lines in {time.perf_counter() - start:.0f}s -> {out}")
     return 1 if failed else 0
 

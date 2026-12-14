@@ -197,7 +197,8 @@ class _Segmenter:
             self._voiced = [v for v in self._voiced if v[0] > now - 30] + [(now, dur)]
         if not self._buf:
             if loud:
-                self._buf, self._speech, self._silence, self._t0 = [self._lead, x], dur, 0.0, self.clock()
+                # the buffer starts with the lead, so its first sample is that much before this chunk
+                self._buf, self._speech, self._silence, self._t0 = [self._lead, x], dur, 0.0, self.clock() - len(self._lead) / SR
             else:
                 self._lead = np.concatenate([self._lead, x])[-int(SR * 0.3):]
             return
@@ -334,10 +335,40 @@ INDIC_MEETING_PROMPT = (
 class Line(tuple):
     """(seconds, speaker, text) plus .end, the second the voice stopped; unpacks like a plain 3-tuple."""
 
-    def __new__(cls, start: float, who: str, text: str, end: float):
+    def __new__(cls, start: float, who: str, text: str, end: float, words=None):
         line = super().__new__(cls, (start, who, text))
         line.end = end
+        line.words = words or []  # [(word, start_s, end_s)] on the same clock as start
         return line
+
+
+def _voice_start(audio: np.ndarray) -> float:
+    """Seconds into the clip where the voice starts: the first 20 ms frame within 10% of the loudest."""
+    n = 320
+    rms = np.sqrt((audio[: len(audio) // n * n].reshape(-1, n) ** 2).mean(axis=1))
+    if not len(rms) or rms.max() <= 0:
+        return 0.0
+    return int(np.nonzero(rms >= 0.1 * rms.max())[0][0]) * n / SR
+
+
+def snap_onsets(audio: np.ndarray, words):
+    """CTC puts a word on the sound that carries it, often 100-300 ms after the voice begins. After a pause,
+    move the start back to where the voiced stretch around it really starts (never into the previous word)."""
+    n = 320
+    rms = np.sqrt((audio[: len(audio) // n * n].reshape(-1, n) ** 2).mean(axis=1))
+    if not len(rms) or rms.max() <= 0:
+        return list(words)
+    thr, out, prev_end = 0.1 * rms.max(), [], 0.0
+    for w, a, b in words:
+        if a - prev_end >= 0.10:
+            lo, k = int(prev_end * SR / n), min(len(rms) - 1, int(a * SR / n))
+            while k > lo and rms[k - 1] >= thr:  # walk back through the voiced frames to where they begin
+                k -= 1
+            if rms[k] >= thr:
+                a = min(a, max(prev_end, k * n / SR))
+        out.append((w, a, b))
+        prev_end = b
+    return out
 
 
 def _voice_seconds(audio: np.ndarray) -> float:
@@ -356,12 +387,17 @@ class MeetingSession:
     def __init__(self, transcriber, language: str, on_line: Callable[[str, str], None],
                  mic_device: Optional[int] = None, mic: bool = True,
                  on_segment: Optional[Callable[[float, float, str, str], None]] = None,
-                 transform_text: Optional[Callable[[str], str]] = None):
+                 transform_text: Optional[Callable[[str], str]] = None,
+                 on_lang: Optional[Callable[[dict], None]] = None, profile=None):
         self.transcriber = transcriber
+        self.profile = profile  # engine.subtitles.Profile: set when word timings should become cues (Studio)
+        self.on_lang = on_lang  # {lang: probability} for a whole file, once it is transcribed
+        self._lang_sum: dict = {}
+        self._lang_n = 0
         self.mic = mic  # False: only what the speakers play (podcasts, videos)
         self.language = language
         self.on_line = on_line
-        self.on_segment = on_segment
+        self.on_segment = on_segment  # (start, end, who, text, words) for each subtitle cue
         self.transform_text = transform_text
         self.mic_device = mic_device
         self.lines: List[Tuple[float, str, str]] = []
@@ -407,7 +443,13 @@ class MeetingSession:
         for i in range(0, len(audio), 1600):
             self._call.feed(audio[i:i + 1600])
             pos[0] += 0.1
-        return self.stop()
+        lines = self.stop()
+        if self.on_lang and self._lang_n:
+            try:
+                self.on_lang({k: v / self._lang_n for k, v in self._lang_sum.items()})
+            except Exception:
+                pass
+        return lines
 
     def _open_call_audio(self):
         """What the speakers play (WASAPI loopback): everyone else on the call."""
@@ -437,15 +479,24 @@ class MeetingSession:
                 self._caption(src, piece, t0 + start / SR, speakers)
 
     def _caption(self, src: str, audio: np.ndarray, t0: float, speakers: "_Speakers"):
+        words = None
         try:
             # Keep auto unbiased (an English prompt biases Whisper to output broken English for Odia/Hindi)
             prompt = None if self.language in ("auto", "") else INDIC_MEETING_PROMPT
-            text, _, _, det_lang = self.transcriber.transcribe(
-                audio,
-                language=self.language,
-                initial_prompt=prompt,
-            )
+            if hasattr(self.transcriber, "transcribe_ex"):  # one call: text, language scores and word times
+                r = self.transcriber.transcribe_ex(audio, language=self.language, initial_prompt=prompt,
+                                                   words=self.profile is not None)
+                text, det_lang, probs, words = r["text"], r["lang"], r["probs"], r["words"]
+            else:
+                text, _, _, det_lang = self.transcriber.transcribe(audio, language=self.language, initial_prompt=prompt)
+                probs = getattr(self.transcriber, "last_lang_probs", None)
             text = text.strip()
+            if not probs and text:  # the Odia and English models don't detect: the language they ran in is the answer
+                probs = {"or": 1.0} if str(det_lang).startswith("or") else {"en": 1.0} if str(det_lang).startswith("en") else None
+            if text and probs:  # averaged over every utterance that was detected in Auto
+                self._lang_n += 1
+                for k, v in probs.items():
+                    self._lang_sum[k] = self._lang_sum.get(k, 0.0) + v
             if text and self.transform_text is not None:
                 text = self.transform_text(text).strip()
             # If an Auto video/call has Odia speech, lock subsequent chunks to 'or-auto' so mixed
@@ -458,13 +509,27 @@ class MeetingSession:
         if not text:
             return
         who = "You" if src == "mic" else speakers.label(audio)
-        start = t0 - self.started
-        end = start + _voice_seconds(audio)
-        self.lines.append(Line(start, who, text, end))
+        base = t0 - self.started  # time of the clip's first sample
+        if words:  # the dictionary may have reworded the text: the words follow it
+            from .odia_mix import _retime
+            from .subtitles import plausible, spread_words
+            if not plausible(words, _voice_seconds(audio) - _voice_start(audio)):
+                # the engine's word times are squeezed or cover too little: spread the words over the voiced stretch
+                words = spread_words(text, _voice_start(audio), _voice_seconds(audio))
+            words = snap_onsets(audio, words)
+            words = [(w, base + a, base + b) for w, a, b in _retime(text, [(w, a, b) for w, a, b in words])]
+        start = words[0][1] if words else base + _voice_start(audio)
+        end = words[-1][2] if words else base + _voice_seconds(audio)
+        self.lines.append(Line(start, who, text, end, words))
         if self.on_segment is not None:
             try:
-                for cs, ce, ctxt in split_subtitle_cues(start, end, text, max_chars=76):
-                    self.on_segment(cs, ce, who, _cue_lines(ctxt, width=38))
+                if words and self.profile is not None:
+                    from .subtitles import build_cues
+                    for c in build_cues(words, self.profile, who):
+                        self.on_segment(c[0], c[1], who, c[2], c[5])
+                else:
+                    for cs, ce, ctxt in split_subtitle_cues(start, end, text, max_chars=76):
+                        self.on_segment(cs, ce, who, _cue_lines(ctxt, width=38), None)
             except Exception:
                 pass
         try:
@@ -563,10 +628,16 @@ def split_subtitle_cues(start: float, end: float, text: str, max_chars: int = 76
     return out
 
 
-def srt_text(lines: List[Tuple[float, str, str]], max_chars: int = 76) -> str:
+def srt_text(lines: List[Tuple[float, str, str]], max_chars: int = 76, profile=None) -> str:
     """SubRip subtitles. A cue runs until the voice stopped (Line.end; plain tuples get an estimate of
     ~15 characters a second, 1.2-7 s), held at least 1 s so it can be read, never past the next line's
     start. A long utterance is split into two-line cues with its time shared out by length."""
+    if profile is not None and any(getattr(l, "words", None) for l in lines):
+        from .subtitles import build_cues, fix_timing
+        cues = fix_timing([c for l in lines for c in (build_cues(l.words, profile, l[1]) if l.words else
+                                                      [[l[0], getattr(l, "end", None) or l[0] + 1.0, l[2], l[1], l[2], []]])], profile)
+        return "\n".join(f"{n}\n{_srt_time(c[0])} --> {_srt_time(c[1])}\n{_cue_lines(c[2], width=profile.max_line)}\n"
+                         for n, c in enumerate(cues, 1))
     cues = []
     for i, line in enumerate(lines):
         start, _who, text = line

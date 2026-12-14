@@ -23,6 +23,8 @@ try:
     from ..engine.audio_recorder import list_microphones
     from ..engine.meeting import render_meeting_html, _srt_time, _cue_lines
     from ..engine.formatter import TextFormatter
+    from .. import caption_burn
+    from ..engine import subtitles
     from .styles import main_qss, COLORS
     from .floating_pill import Switch
     from . import motion, app_icons, insights
@@ -33,6 +35,8 @@ except (ImportError, ValueError):
     from engine.audio_recorder import list_microphones
     from engine.meeting import render_meeting_html, _srt_time, _cue_lines
     from engine.formatter import TextFormatter
+    import caption_burn
+    from engine import subtitles
     from ui.styles import main_qss, COLORS
     from ui.floating_pill import Switch
     from ui import motion, app_icons, insights
@@ -474,8 +478,8 @@ MAX_CPS, MAX_CHARS, MIN_SECONDS = 20.0, 84, 0.7  # broadcast reading limits: two
 MEDIA_EXT = {".mp3", ".m4a", ".aac", ".wav", ".flac", ".ogg", ".opus", ".webm", ".mp4", ".mkv", ".mov"}
 SUB_EXT = {".srt", ".vtt"}
 PROJECT_EXT = ".vaani.json"
-QUALITY = (("fast", "Reads too fast"), ("long", "Too long for two lines"), ("short", "On screen too briefly"),
-           ("overlap", "Overlaps the next line"), ("past_end", "Runs past the end"), ("order", "Ends before it starts"),
+QUALITY = (("fast", "Reads too fast"), ("long", "Too long for its lines"), ("short", "On screen too briefly"),
+           ("overlap", "Overlaps the next line"), ("gap", "Too close to the next line"), ("past_end", "Runs past the end"), ("order", "Ends before it starts"),
            ("empty", "No text"))
 _TS = re.compile(r"^\s*(?:(\d+):)?(?:(\d+):)?(\d+(?:[.,]\d+)?)\s*$")
 _CUE_TIME = re.compile(r"(\d[\d:.,]*)\s*-->\s*(\d[\d:.,]*)")
@@ -499,32 +503,50 @@ def parse_ts(text: str):
 def norm_cue(c):
     """Any [start, end, text, (speaker), (original)] -> a full cue; raises on junk."""
     text = str(c[2])
-    return [float(c[0]), float(c[1]), text, str(c[3] or "") if len(c) > 3 else "", c[4] if len(c) > 4 else text]
+    words = [(str(w[0]), float(w[1]), float(w[2])) for w in c[5]] if len(c) > 5 and c[5] else []  # kept in saved projects
+    return [float(c[0]), float(c[1]), text, str(c[3] or "") if len(c) > 3 else "", c[4] if len(c) > 4 else text, words]
+
+
+_PROFILE = [subtitles.PROFILES[subtitles.DEFAULT_PROFILE]]  # the reading rules the open file is held to
 
 
 def cue_issues(cues, i: int, duration: float = 0.0):
     """Why line i is hard to read: [(kind, message)], [] when it's fine. Kinds are QUALITY's."""
+    p = _PROFILE[0]
     st, en, text = cues[i][:3]
     dur, out = en - st, []
+    chars = subtitles.glyphs(text)
     if not text.strip():
         out.append(("empty", "No text"))
     if dur <= 0:
         out.append(("order", "Ends before it starts"))
     else:
-        if dur < MIN_SECONDS:
+        if dur < p.min_dur - 1e-6:
             out.append(("short", f"On screen only {dur:.1f} s"))
-        if len(text) / dur > MAX_CPS:
-            out.append(("fast", f"Reads fast: {len(text) / dur:.0f} characters a second"))
-    if len(text) > MAX_CHARS:
-        out.append(("long", f"{len(text)} characters won't fit on two lines of {MAX_CHARS // 2}"))
-    if i + 1 < len(cues) and cues[i + 1][0] < en - 0.001:
-        out.append(("overlap", "Overlaps the next line"))
+        if chars / dur > p.cps + 0.5:
+            out.append(("fast", f"Reads fast: {chars / dur:.0f} characters a second"))
+        if dur > p.max_dur + 1e-6:
+            out.append(("long", f"On screen {dur:.0f} s; split it"))
+    if text.strip() and subtitles.split_lines(" ".join(text.split()), p.max_line) is None:
+        out.append(("long", f"Won't fit on two lines of {p.max_line}"))
+    if i + 1 < len(cues):
+        gap = cues[i + 1][0] - en
+        if gap < -0.001:
+            out.append(("overlap", "Overlaps the next line"))
+        elif gap < p.gap - 0.002:
+            out.append(("gap", "Less than two frames before the next line"))
     if duration > 0 and en > duration + 0.05:
         out.append(("past_end", "Runs past the end of the media"))
     return out
 
 
-def cues_export(cues, fmt: str = "srt") -> str:
+def _lines(text: str, width: int) -> str:
+    """At most two balanced lines no wider than `width` letters (vowel signs don't count); long text falls back to _cue_lines."""
+    parts = subtitles.split_lines(" ".join(text.split()), width)
+    return "\n".join(parts) if parts else _cue_lines(text, width)
+
+
+def cues_export(cues, fmt: str = "srt", width: int = 42) -> str:
     """SubRip, WebVTT, plain text or JSON; empty lines are dropped and long ones balanced over two lines."""
     kept = [(c[0], c[1], " ".join(c[2].split()), c[3]) for c in cues if c[2].strip()]
     if fmt == "json":
@@ -538,8 +560,13 @@ def cues_export(cues, fmt: str = "srt") -> str:
         return "\n".join(out) + "\n"
     if fmt == "vtt":
         vt = lambda t: _srt_time(t).replace(",", ".")
-        return "WEBVTT\n\n" + "\n".join(f"{vt(a)} --> {vt(b)}\n{f'<v {s}>' if s else ''}{_cue_lines(t)}\n" for a, b, t, s in kept)
-    return "\n".join(f"{n}\n{_srt_time(a)} --> {_srt_time(b)}\n{_cue_lines(t)}\n" for n, (a, b, t, _) in enumerate(kept, 1))
+        return "WEBVTT\n\n" + "\n".join(f"{vt(a)} --> {vt(b)}\n{f'<v {s}>' if s else ''}{_lines(t, width)}\n" for a, b, t, s in kept)
+    return "\n".join(f"{n}\n{_srt_time(a)} --> {_srt_time(b)}\n{_lines(t, width)}\n" for n, (a, b, t, _) in enumerate(kept, 1))
+
+
+def trim_cues(cues, a: float, b: float):
+    """Lines inside the in/out points, clamped to them and moved so the trimmed clip starts at 0."""
+    return [[max(c[0], a) - a, min(c[1], b) - a, *c[2:5], subtitles.shift_words(c, -a)] for c in cues if c[1] > a and c[0] < b]
 
 
 def parse_subtitles(text: str):
@@ -602,7 +629,7 @@ def split_cue(cue, at=None):
 
 
 def shift_cues(cues, seconds: float, start: int = 0):
-    return [list(c) if i < start else [max(0.0, c[0] + seconds), max(0.0, c[1] + seconds)] + c[2:]
+    return [list(c) if i < start else [max(0.0, c[0] + seconds), max(0.0, c[1] + seconds)] + c[2:5] + [subtitles.shift_words(c, seconds)]
             for i, c in enumerate(cues)]
 
 
@@ -620,33 +647,79 @@ def audio_peaks(samples, buckets: int = 2000):
 class Waveform(QWidget):
     """Audio peaks with every subtitle line shaded on them; click or drag to seek."""
     sig_seek = pyqtSignal(int)  # ms
+    sig_trim = pyqtSignal(float, float)  # in and out point, seconds
+
+    GRAB = 7  # px either side of a trim handle that still picks it up
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setFixedHeight(56)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setAccessibleName("Waveform")
-        self.setToolTip("Click or drag to jump. Shaded blocks are subtitle lines.")
+        self.setToolTip("Click or drag to jump. Shaded blocks are subtitle lines. "
+                        "Drag the amber ends to trim; double-click one to reset.")
         self.peaks, self.cues, self.duration, self.pos, self.current = [], [], 0.0, 0.0, -1
+        self.trim_a, self.trim_b, self._drag = 0.0, 0.0, ""
 
     def set_view(self, **kw):
+        if "duration" in kw and kw["duration"] != self.duration:
+            self.trim_a, self.trim_b = 0.0, kw["duration"]  # a new file starts untrimmed
         for k, v in kw.items():
             setattr(self, k, v)
         self.update()
 
+    def trim(self):
+        """(in, out) in seconds, or None while the whole file is kept."""
+        if self.duration <= 0 or (self.trim_a <= 0.01 and self.trim_b >= self.duration - 0.01):
+            return None
+        return self.trim_a, self.trim_b
+
     def _x(self, sec: float) -> float:
         return sec / self.duration * self.width() if self.duration > 0 else 0.0
 
+    def _sec(self, e) -> float:
+        return max(0.0, min(1.0, e.position().x() / max(1, self.width()))) * self.duration
+
     def _seek(self, e):
         if self.duration > 0:
-            frac = max(0.0, min(1.0, e.position().x() / max(1, self.width())))
-            self.sig_seek.emit(int(frac * self.duration * 1000))
+            self.sig_seek.emit(int(self._sec(e) * 1000))
+
+    def _handle_at(self, x: float) -> str:
+        if self.duration <= 0:
+            return ""
+        near = lambda sec: abs(x - self._x(sec)) <= self.GRAB
+        # whichever handle is closer wins when both sit at the same edge of a short file
+        hits = [(abs(x - self._x(s)), k) for k, s in (("a", self.trim_a), ("b", self.trim_b)) if near(s)]
+        return min(hits)[1] if hits else ""
 
     def mousePressEvent(self, a0):
-        self._seek(a0)
+        self._drag = self._handle_at(a0.position().x())
+        if not self._drag:
+            self._seek(a0)
+
+    def mouseDoubleClickEvent(self, a0):
+        if self._handle_at(a0.position().x()):
+            self.trim_a, self.trim_b = 0.0, self.duration
+            self.update()
+            self.sig_trim.emit(self.trim_a, self.trim_b)
+
+    def mouseReleaseEvent(self, a0):
+        self._drag = ""
 
     def mouseMoveEvent(self, a0):
-        if a0.buttons():
+        if not a0.buttons():
+            h = self._handle_at(a0.position().x())
+            self.setCursor(Qt.CursorShape.SizeHorCursor if h else Qt.CursorShape.PointingHandCursor)
+            return
+        if self._drag:
+            sec, gap = self._sec(a0), 0.5  # keep at least half a second between the handles
+            if self._drag == "a":
+                self.trim_a = min(sec, self.trim_b - gap)
+            else:
+                self.trim_b = max(sec, self.trim_a + gap)
+            self.update()
+            self.sig_trim.emit(self.trim_a, self.trim_b)
+        else:
             self._seek(a0)
 
     def paintEvent(self, a0):
@@ -676,9 +749,18 @@ class Waveform(QWidget):
                 p.drawRect(QRectF(k * 3, mid - bar / 2, 2, bar))
         p.setBrush(QColor(COLORS["primary"]))
         p.drawRect(QRectF(self._x(self.pos) - 1, 0, 2, h))
+        xa, xb = self._x(self.trim_a), self._x(self.trim_b)
+        dim = QColor(COLORS["bg_control"])
+        dim.setAlpha(200)  # what the trim cuts out
+        p.setBrush(dim)
+        p.drawRect(QRectF(0, 0, xa, h))
+        p.drawRect(QRectF(xb, 0, w - xb, h))
+        p.setBrush(QColor("#D99A1E"))  # amber in and out handles
+        p.drawRoundedRect(QRectF(xa - 1, 0, 4, h), 2, 2)
+        p.drawRoundedRect(QRectF(xb - 3, 0, 4, h), 2, 2)
 
 
-NAV = [("Home", 8), ("History", 0), ("Insights", 5), ("Meeting Notes", 1), ("Vocabulary", 2), ("Transcribe", 7),
+NAV = [("Home", 8), ("Transcript", 0), ("Insights", 5), ("Meeting Notes", 1), ("Vocabulary", 2), ("Studio", 7),
        ("Model Library", 3)]
 COL_W = 880  # content column; wider windows keep it readable instead of stretching rows
 
@@ -700,6 +782,7 @@ class MainWindow(QMainWindow):
     sig_toggle_live = pyqtSignal()
     sig_changelog_viewed = pyqtSignal()
     sig_cancel_download = pyqtSignal()   # the capsule drops its "Updated · Changelog" button
+    _sig_burn = pyqtSignal(float, str)  # caption video render: progress 0-1, error text when it ends ("" = fine)
     _sig_peaks = pyqtSignal(str, object, float)  # waveform read off the UI thread: (path, peaks, seconds)
 
     def __init__(self, db: Database, config: dict):
@@ -907,12 +990,18 @@ class MainWindow(QMainWindow):
     # -- history ------------------------------------------------------------
 
     def _create_history_tab(self) -> QWidget:
-        root, body, _ = self._page("History", "Everything you have dictated, newest first.", scroll=False)
+        self.live_btn = _btn("Live Captions", small=True, slot=self.sig_toggle_live.emit)
+        self.live_btn.setToolTip("Captions for whatever your speakers play: YouTube, a podcast, a lecture. Your microphone stays off.")
+        root, body, _ = self._page("Transcript", "Everything you have dictated and every live caption, newest first.",
+                                   actions=[self.live_btn], scroll=False)
 
         bar = QHBoxLayout()
         bar.setSpacing(8)
+        self.tr_kind = motion.Segmented([("All", "all"), ("Dictation", "dictation"), ("Live", "live")], "all",
+                                        lambda _k: self.refresh_history(), self)
+        bar.addWidget(self.tr_kind)
         self.history_search = QLineEdit(self)
-        self.history_search.setPlaceholderText("Search history")
+        self.history_search.setPlaceholderText("Search transcripts")
         self.history_search.setClearButtonEnabled(True)
         self.history_search.textChanged.connect(self.refresh_history)
         bar.addWidget(self.history_search, 1)
@@ -935,6 +1024,7 @@ class MainWindow(QMainWindow):
         self.history_list.setContentsMargins(0, 0, 8, 24)
         self.history_list.setSpacing(10)  # no AlignTop: it keeps wrapped card text from growing its card
         area.setWidget(inner)
+        motion.SmoothScroll(area)
         body.addWidget(area, 1)
         return root
 
@@ -973,7 +1063,12 @@ class MainWindow(QMainWindow):
         if not hasattr(self, "history_list"):
             return
         query = self.history_search.text().strip() if hasattr(self, "history_search") else ""
-        rows = self.db.get_history(limit=150, query=query)
+        kind = self.tr_kind.value
+        rows = self.db.get_history(limit=150, query=query) if kind != "live" else []
+        live = self.db.get_live_transcripts() if kind != "dictation" else []
+        if query:
+            q = query.lower()
+            live = [n for n in live if q in (n.get("raw_transcript") or "").lower() or q in (n.get("title") or "").lower()]
         self._fill_recent_apps()
         if self._history_app:
             rows = [r for r in rows if (r["target_app"] or "") == self._history_app]
@@ -983,14 +1078,49 @@ class MainWindow(QMainWindow):
                 w.hide()  # deleteLater waits for the event loop; until then the old card would paint under the new one
                 w.deleteLater()
         self._clear_history_btn.setEnabled(bool(rows) or bool(query))
-        if not rows:
-            self.history_list.addWidget(self._empty_state(
-                "No matches" if query else "Nothing dictated yet",
-                "Try other words." if query else "Hold your hotkey in any app and start talking. Every line lands here."))
+        if not rows and not live:
+            if query:
+                title, line = "No matches", "Try other words."
+            elif kind == "live":
+                title, line = "No live captions yet", "Press Live Captions and play something. The transcript lands here when you stop."
+            else:
+                title, line = "Nothing here yet", "Hold your hotkey in any app and start talking, or start Live Captions."
+            self.history_list.addWidget(self._empty_state(title, line))
             self.history_list.addStretch(1)
             return
-        self.history_list.addWidget(insights.dictation_groups(rows, self._copy_text))
+        if live:
+            self.history_list.addWidget(_label("LIVE CAPTIONS", "SectionHeader"))
+            for n in live:
+                self.history_list.addWidget(self._live_card(n))
+        if rows:
+            self.history_list.addWidget(insights.dictation_groups(rows, self._copy_text))
         self.history_list.addStretch(1)  # rows sit at the top, each as tall as its text
+
+    def _live_card(self, n: dict) -> QFrame:
+        card = QFrame()
+        card.setObjectName("Card")
+        h = QHBoxLayout(card)
+        h.setContentsMargins(16, 14, 18, 14)
+        h.setSpacing(14)
+        col = QVBoxLayout()
+        col.setSpacing(5)
+        text = " ".join((n.get("raw_transcript") or "").split())
+        col.addWidget(_label(text if len(text) <= 220 else text[:217].rstrip() + "…", "CardText", wrap=True))
+        mins = max(1, round((n.get("duration_seconds") or 0) / 60))
+        when = n["timestamp"][5:16].replace("T", " ")
+        col.addWidget(_label(f"{len(text.split())} words  ·  {mins} min  ·  {when}", "CardMeta"))
+        h.addLayout(col, 1)
+        h.addWidget(_btn("Copy", small=True, slot=lambda _=False, t=text: self._copy_text(t)), 0, Qt.AlignmentFlag.AlignTop)
+        srt = n.get("srt_path") or ""
+        if srt and os.path.exists(srt):
+            h.addWidget(_btn("Open in Studio", small=True, slot=lambda _=False, p=srt: self._open_in_studio(p)),
+                        0, Qt.AlignmentFlag.AlignTop)
+        motion.CardHover(card)
+        return card
+
+    def _open_in_studio(self, path: str):
+        self.select_page(7)
+        self._open_file(path)
 
     def _fill_recent_apps(self):
         """The last six apps you dictated into, each with its own icon and name; a click shows only that app."""
@@ -1045,7 +1175,7 @@ class MainWindow(QMainWindow):
         self.home_hint = _label("", "CardMeta", wrap=True)
         nv.addWidget(self.home_hint)
         nv.addStretch()
-        nv.addWidget(_btn("Open History", small=True, slot=lambda: self.select_page(0)), 0, Qt.AlignmentFlag.AlignLeft)
+        nv.addWidget(_btn("Open Transcript", small=True, slot=lambda: self.select_page(0)), 0, Qt.AlignmentFlag.AlignLeft)
         top.addWidget(now, 3)
         # the three figures, large
         stats = QFrame(self)
@@ -1128,7 +1258,7 @@ class MainWindow(QMainWindow):
     # -- meeting notes ------------------------------------------------------
 
     def _create_meetings_tab(self) -> QWidget:
-        root, body, _ = self._page("Meeting Notes", "Captions and notes from calls and anything your speakers play.", scroll=False)
+        root, body, _ = self._page("Meeting Notes", "Notes from calls and transcribed files. Live captions are on the Transcript page.", scroll=False)
         self._meeting_id, self._show_short = None, False
 
         row = QHBoxLayout()
@@ -2266,13 +2396,11 @@ class MainWindow(QMainWindow):
         self._cues, self._undo, self._redo = [], [], []  # history holds whole cue lists
         self._dirty, self._playing_row, self._fix, self._gen_started = False, -1, None, 0.0
 
-        self.live_btn = _btn("Live Captions", small=True, slot=self.sig_toggle_live.emit)
-        self.live_btn.setToolTip("Captions for whatever your speakers play: YouTube, a podcast, a lecture. Your microphone stays off.")
         self.tx_new_btn = _btn("New transcription", "primary", True, slot=self._new_transcription)
         self.tx_new_btn.setToolTip("Close this file and start again with another")
         self.tx_new_btn.hide()  # only while a file is open
-        root, body, _ = self._page("Transcribe", "Subtitles for podcasts, interviews and videos. Generate, review, export.",
-                                   actions=[self.tx_new_btn, self.live_btn], scroll=False)
+        root, body, _ = self._page("Studio", "Subtitles for podcasts, interviews and videos. Generate, review, export.",
+                                   actions=[self.tx_new_btn], scroll=False)
 
         self._tx_stack = QStackedWidget(root)
         self._tx_stack.addWidget(self._build_drop_zone())
@@ -2307,6 +2435,8 @@ class MainWindow(QMainWindow):
         sc.setContext(Qt.ShortcutContext.WidgetShortcut)  # not while a cell editor has focus
         sc.activated.connect(self._delete_cues)
         self._sig_peaks.connect(self._on_peaks)
+        self._sig_burn.connect(self._on_burn)
+        self._apply_template()
 
         self._tx_root = root
         root.setAcceptDrops(True)
@@ -2443,6 +2573,8 @@ class MainWindow(QMainWindow):
 
         self._wave = Waveform(card)
         self._wave.sig_seek.connect(lambda ms: self._media_player and self._media_player.setPosition(ms))
+        self._wave.sig_trim.connect(lambda a, b: self._note(
+            f"Export keeps {self._fmt_mmss(int(a * 1000))}–{self._fmt_mmss(int(b * 1000))}." if self._wave.trim() else "Trim reset."))
         v.addWidget(self._wave)
         return card
 
@@ -2523,6 +2655,9 @@ class MainWindow(QMainWindow):
                           | QAbstractItemView.EditTrigger.EditKeyPressed | QAbstractItemView.EditTrigger.AnyKeyPressed)
         t.setWordWrap(True)
         t.setTextElideMode(Qt.TextElideMode.ElideNone)
+        t.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)  # eased wheel scroll needs pixel steps
+        t.verticalScrollBar().setSingleStep(20)
+        motion.SmoothScroll(t)
         t.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         t.customContextMenuRequested.connect(self._cue_menu)
         hh = t.horizontalHeader()
@@ -2531,7 +2666,7 @@ class MainWindow(QMainWindow):
         hh.setSectionResizeMode(self.C_TEXT, QHeaderView.ResizeMode.Stretch)
         # ponytail: re-measures every row on a width change; fine for a few thousand lines
         hh.sectionResized.connect(lambda c, _o, _n: c == self.C_TEXT and t.resizeRowsToContents())
-        t.horizontalHeaderItem(self.C_CPS).setToolTip(f"Characters a second. Over {MAX_CPS:.0f} is hard to read in time.")
+        t.horizontalHeaderItem(self.C_CPS).setToolTip("Characters a second. Over about 17 is hard to read in time.")
         t.horizontalHeaderItem(self.C_NUM).setToolTip("A dot marks a line you've edited")
         t.cellClicked.connect(self._seek_to_subtitle_row)
         t.cellChanged.connect(self._on_cue_edited)
@@ -2558,8 +2693,28 @@ class MainWindow(QMainWindow):
         body.setAlignment(Qt.AlignmentFlag.AlignTop)
         area.setWidget(inner)
 
+        g, _ = self._section(body, "Captions", "Used for the preview above and for the video export.")
+        self._cap_tpl = self._combo([(t.name, t.id) for t in caption_burn.TEMPLATES.values()], caption_burn.DEFAULT_TEMPLATE, width=168)
+        self._cap_tpl.setAccessibleName("Caption style")
+        self._cap_tpl.currentIndexChanged.connect(lambda _i: self._apply_template())
+        self._cap_pos = NoWheelSlider(Qt.Orientation.Horizontal)
+        self._cap_pos.setRange(40, 85)  # % from the top; the bottom ~15% is under Reels and Shorts buttons
+        self._cap_pos.setValue(74)
+        self._cap_pos.setFixedWidth(168)
+        self._cap_pos.setAccessibleName("Caption height")
+        self._sub_profile = self._combo([(p.name, p.id) for p in subtitles.PROFILES.values()], subtitles.DEFAULT_PROFILE, width=168)
+        self._sub_profile.setAccessibleName("Subtitle line length")
+        self._sub_profile.setToolTip("How long a line may be. Short-form suits phone videos; it applies to new subtitles and to the checks.")
+        self._sub_profile.currentIndexChanged.connect(lambda _i: self._on_profile_changed())
+        g.add("Style", self._cap_tpl)
+        g.add("Height", self._cap_pos)
+        g.add("Lines", self._sub_profile)
+
+        self._lang_group, _ = self._section(body, "Detected language", "Shown after a file is transcribed on Auto.")
+        self.show_language_probs(None)
+
         g, _ = self._section(body, "Transcription")
-        self._studio_lang = self._combo([("Auto-detect", "auto"), ("Mixed: Odia, Eng, Hindi", "or-auto"), ("Odia (ଓଡ଼ିଆ)", "or"),
+        self._studio_lang = self._combo([("Auto-detect", "auto"), ("Mixed: Odia, Eng, Hindi", "or-hi-en"), ("Odia (ଓଡ଼ିଆ)", "or"),
                                          ("Hindi", "hi"), ("English (India)", "en-in")], "auto", width=168)
         self._studio_out_mode = self._combo([("As spoken", "keep"), ("Translate to English", "en"), ("Odia only", "or")],
                                             "keep", width=168)
@@ -2573,7 +2728,15 @@ class MainWindow(QMainWindow):
         fix.setToolTip("Apply names and terms from your Vocabulary to every line")
         g.add("Vocabulary", fix)
 
-        self._quality_group, _ = self._section(body, "Quality checks", action=_btn("Next", small=True, slot=self._next_problem))
+        qa = QWidget()
+        ql = QHBoxLayout(qa)
+        ql.setContentsMargins(0, 0, 0, 0)
+        ql.setSpacing(6)
+        fixb = _btn("Fix timing", small=True, slot=self._fix_timing)
+        fixb.setToolTip("Remove overlaps, keep two frames between lines and give each line time to be read. Text is not changed.")
+        ql.addWidget(fixb)
+        ql.addWidget(_btn("Next", small=True, slot=self._next_problem))
+        self._quality_group, _ = self._section(body, "Quality checks", action=qa)
         self._speaker_group, _ = self._section(body, "Speakers", action=_btn("Rename…", small=True, slot=self._rename_speaker))
 
         g, _ = self._section(body, "Project", "Saved projects keep your edits and the model's original text.")
@@ -2604,6 +2767,8 @@ class MainWindow(QMainWindow):
         for text, fmt in (("Subtitles (.srt)", "srt"), ("Web captions (.vtt)", "vtt"),
                           ("Transcript (.txt)", "txt"), ("Data with speakers (.json)", "json")):
             menu.addAction(text, lambda f=fmt: self._export_cues(f))
+        menu.addSeparator()
+        menu.addAction("Video with captions (.mp4)", self._burn_video)
         self._export_btn.setMenu(menu)
         self._export_btn.setToolTip("Ctrl+E exports .srt straight away")
         h.addWidget(self._studio_start_btn)
@@ -2711,6 +2876,9 @@ class MainWindow(QMainWindow):
         self._project_path = ""
         self._set_media(path)
         self._show_lines([])
+        info = caption_burn.probe(path)
+        if info:  # a phone video (taller than wide) gets short lines; a landscape one the standard two
+            self._sub_profile.setCurrentIndex(self._sub_profile.findData("short" if info[1] > info[0] else "standard"))
 
     def _import_subtitles(self, path: str):
         try:
@@ -2797,7 +2965,7 @@ class MainWindow(QMainWindow):
     # cue table ------------------------------------------------------------
 
     def _cue_row(self, r: int):
-        st, en, text, speaker, orig = self._cues[r]
+        st, en, text, speaker, orig = self._cues[r][:5]  # a sixth item holds the word times
         issues = cue_issues(self._cues, r, self._duration)
         edited = orig is not None and orig != text
         mono = QFont("Consolas", 10)  # fixed-width digits so times line up
@@ -2817,6 +2985,8 @@ class MainWindow(QMainWindow):
                 it.setForeground(QColor(COLORS["text_muted"]))  # text_secondary is rgba() in dark, which QColor can't parse
             if c in (self.C_START, self.C_END, self.C_CPS):
                 it.setFont(mono)
+            if c == self.C_CPS and en > st and not issues:  # easy to read: green; the dense ones are already red
+                it.setForeground(QColor(COLORS["success"] if len(text) / (en - st) <= 18 else COLORS["text_muted"]))
             self._cue_table.setItem(r, c, it)
 
     def _render_cues(self):
@@ -3078,6 +3248,24 @@ class MainWindow(QMainWindow):
             n = len(self._cues) - start
             self._commit(shift_cues(self._cues, secs, start), f"Moved {n} line{'s' if n != 1 else ''} by {secs:+.2f} s.")
 
+    def subtitle_profile(self):
+        return subtitles.PROFILES[self._sub_profile.currentData()]
+
+    def _on_profile_changed(self):
+        _PROFILE[0] = self.subtitle_profile()
+        self._render_cues()
+        self._note(f"Checking lines against {_PROFILE[0].name}.")
+
+    def _fix_timing(self):
+        if not self._cues:
+            return
+        fixed = subtitles.fix_timing(self._cues, self.subtitle_profile())
+        n = sum(1 for a, b in zip(fixed, self._cues) if abs(a[0] - b[0]) > 1e-3 or abs(a[1] - b[1]) > 1e-3)
+        if n:
+            self._commit(fixed, f"Adjusted the timing of {n} line{'s' if n != 1 else ''}.")
+        else:
+            self._note("Timing already follows the rules.")
+
     def _next_problem(self):
         bad = [i for i in range(len(self._cues)) if cue_issues(self._cues, i, self._duration)]
         if not bad:
@@ -3144,10 +3332,99 @@ class MainWindow(QMainWindow):
             t.item(r, 0).setForeground(QColor(COLORS["accent_text"]))
         t.blockSignals(False)
         self._playing_row = r
-        self._caption.setText(self._cues[r][2] if r >= 0 else "")
+        self._show_caption(r, self._media_player.position() / 1000.0 if self._media_player else 0.0)
         self._wave.set_view(current=r)
         if r >= 0 and self._follow.isChecked() and t.state() != QAbstractItemView.State.EditingState:
             t.scrollToItem(t.item(r, 0), QAbstractItemView.ScrollHint.EnsureVisible)
+
+    # captions: template preview with the spoken word lit, and the burned-in video ----------
+
+    def _apply_template(self):
+        t = caption_burn.TEMPLATES[self._cap_tpl.currentData()]
+        self._caption.setStyleSheet(
+            f"font-family: '{t.font}'; font-size: 20px; font-weight: 700; padding: 8px 12px; border-radius: 8px;"
+            f"background: {'rgba(16,21,27,0.82)' if t.box else 'transparent'};")
+        self._cap_key = None
+        self._show_caption(self._playing_row, self._media_player.position() / 1000.0 if self._media_player else 0.0)
+
+    def _show_caption(self, r: int, sec: float):
+        """The line on screen as the chosen template draws it, the word being spoken in the highlight colour."""
+        if not (0 <= r < len(self._cues)):
+            key = (-1, -1)
+            html = ""
+        else:
+            c = self._cues[r]
+            real = subtitles.cue_words(c)
+            key = (r, next((i for i, (_, a, b) in enumerate(real) if a <= sec < b), -1) if real
+                   else caption_burn.active_word(c[0], c[1], c[2], sec))
+            html = ""
+        if key == getattr(self, "_cap_key", None):
+            return
+        self._cap_key = key
+        if key[0] >= 0:
+            html = caption_burn.preview_html(self._cues[r][2], key[1], caption_burn.TEMPLATES[self._cap_tpl.currentData()])
+        self._caption.setText(html)
+
+    _LANG_NAMES = {"or": "Odia", "en": "English", "hi": "Hindi", "bn": "Bengali", "te": "Telugu", "ta": "Tamil"}
+
+    def show_language_probs(self, probs):
+        """Top languages Whisper heard in the file, as bars; empty until a file was transcribed on Auto."""
+        g = self._lang_group
+        g.clear()
+        if not probs:
+            g.add("No language detected yet")
+            return
+        for lang, p in sorted(probs.items(), key=lambda kv: -kv[1])[:3]:
+            bar = QProgressBar()
+            bar.setRange(0, 100)
+            bar.setValue(round(p * 100))
+            bar.setTextVisible(True)
+            bar.setFormat("%p%")
+            bar.setFixedWidth(168)
+            g.add(self._LANG_NAMES.get(lang, lang.upper()), bar)
+
+    def _burn_video(self):
+        if not self._cues or not self._media_path:
+            return
+        info = caption_burn.probe(self._media_path)
+        if not info:
+            QMessageBox.information(self, "No video", "Captions can only be burned into a video file.")
+            return
+        out, _ = QFileDialog.getSaveFileName(self, "Export Video with Captions",
+                                             os.path.splitext(self._media_path)[0] + " captioned.mp4", "MP4 video (*.mp4)")
+        if not out:
+            return
+        trim = self._wave.trim()
+        cues = trim_cues(self._cues, *trim) if trim else self._cues
+        ass = os.path.splitext(out)[0] + ".ass"  # kept beside the video: it is the editable caption file
+        try:
+            with open(ass, "w", encoding="utf-8-sig") as fh:
+                fh.write(caption_burn.to_ass(cues, self._cap_tpl.currentData(), info[0], info[1], self._cap_pos.value()))
+        except OSError as e:
+            QMessageBox.warning(self, "Couldn't Export", f"{e.strerror or e}. Choose another folder and try again.")
+            return
+        src = self._media_path
+        # the file already has the trim applied to the cues; ffmpeg cuts the same range
+        threading.Thread(target=lambda: self._sig_burn.emit(
+            1.0, caption_burn.burn(src, ass, out, trim, on_progress=lambda f: self._sig_burn.emit(f, "..."))), daemon=True).start()
+        self._burn_out = out
+        self._export_btn.setEnabled(False)
+        self._gen_bar.setValue(0)
+        self._gen_bar.show()
+        self._note("Rendering the video with captions…")
+
+    def _on_burn(self, frac: float, err: str):
+        if err == "...":  # progress tick
+            self._gen_bar.setValue(int(frac * 100))
+            return
+        self._gen_bar.hide()
+        self._export_btn.setEnabled(bool(self._cues))
+        if err:
+            self._note("Couldn't render the video.")
+            QMessageBox.warning(self, "Couldn't Export Video", err)
+        else:
+            self._note(f"Saved {os.path.basename(self._burn_out)}.")
+            self.toast.show_text("Video with captions saved")
 
     def _seek_by(self, ms: int):
         if self._media_player is not None:
@@ -3169,6 +3446,7 @@ class MainWindow(QMainWindow):
             self._media_player.setPosition(int(self._cues[rows[0]][0] * 1000))
             return
         self._mark_playing(self._cue_at(sec))
+        self._show_caption(self._playing_row, sec)
 
     def _on_media_state(self, state):
         from PyQt6.QtMultimedia import QMediaPlayer
@@ -3198,6 +3476,7 @@ class MainWindow(QMainWindow):
         if not self._media_path or not self._keep_edits("Generating again replaces the lines you've edited. Continue?"):
             return
         self._show_lines([])
+        self.show_language_probs(None)
         self._studio_start_btn.setEnabled(False)
         self._studio_start_btn.setText("Generating…")
         self._set_studio_badge("Generating", "active")
@@ -3209,12 +3488,12 @@ class MainWindow(QMainWindow):
         lang = self._studio_lang.currentData() or "auto"
         out_mode = self._studio_out_mode.currentData() or "keep"
         if out_mode == "en":
-            lang = "or-en" if lang in ("or", "or-auto") else "translate"
+            lang = "or-en" if lang in ("or", "or-auto", "or-hi-en") else "translate"
         elif out_mode == "or":
             lang = "or"
         self.sig_start_file_transcribe.emit(self._media_path, lang)
 
-    def add_subtitle_segment(self, start_s: float, end_s: float, speaker: str, text: str):
+    def add_subtitle_segment(self, start_s: float, end_s: float, speaker: str, text: str, words=None):
         """A line heard while generating: appended live, editable at once."""
         if not self._generating:
             return  # ponytail: from a run the user replaced; a job id from main.py would also catch a restart mid-run
@@ -3222,7 +3501,7 @@ class MainWindow(QMainWindow):
         self._undo.clear()
         self._redo.clear()
         text = " ".join(text.split())
-        self._cues = self._cues + [[start_s, end_s, text, speaker or "", text]]
+        self._cues = self._cues + [[start_s, end_s, text, speaker or "", text, list(words or [])]]
         t, n = self._cue_table, len(self._cues)
         t.blockSignals(True)
         t.setRowCount(n)
@@ -3247,6 +3526,9 @@ class MainWindow(QMainWindow):
         self._gen_started = 0.0
         self._gen_bar.hide()
         self._studio_start_btn.setText("Generate Again")
+        if self._cues:  # lines from different utterances: one pass so none overlap and each can be read
+            self._cues = subtitles.fix_timing(self._cues, self.subtitle_profile())
+            self._render_cues()
         self._update_cue_footer()
         if default_srt_path:
             self._set_studio_badge("Generated", "active")
@@ -3267,14 +3549,16 @@ class MainWindow(QMainWindow):
             return
         try:
             with open(out, "w", encoding="utf-8-sig" if fmt == "srt" else "utf-8") as fh:
-                fh.write(cues_export(self._cues, fmt))
+                trim = self._wave.trim()
+                fh.write(cues_export(trim_cues(self._cues, *trim) if trim else self._cues, fmt, self.subtitle_profile().max_line))
         except OSError as e:
             QMessageBox.warning(self, "Couldn't Export", f"{e.strerror or e}. Choose another folder and try again.")
             return
         if not self._project_path:
             self._dirty = False
         self._update_cue_footer()
-        self._note(f"Exported {os.path.basename(out)}." + (" Save the project to keep these edits in it." if self._dirty else ""))
+        self._note(f"Exported {os.path.basename(out)}" + (f", trimmed to {self._fmt_mmss(int(trim[0] * 1000))}–{self._fmt_mmss(int(trim[1] * 1000))}." if trim else ".")
+                   + (" Save the project to keep these edits in it." if self._dirty else ""))
 
     def set_live_running(self, running: bool):
         """Mirrors the tray's "Transcribe What's Playing" check mark."""

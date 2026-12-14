@@ -5,6 +5,7 @@ from typing import List, Dict, Any, Optional
 
 DB_DIR = Path.home() / ".vaani"
 DB_PATH = DB_DIR / "openflow.db"
+LIVE_APP = "What's playing"  # app_name main.py gives notes made from live captions
 
 
 class Database:
@@ -97,6 +98,10 @@ class Database:
                 )
             """)
 
+            cols = [r[1] for r in cursor.execute("PRAGMA table_info(meeting_notes)")]
+            if "srt_path" not in cols:  # live captions keep the .srt they wrote, so the Transcript page can open it in Studio
+                cursor.execute("ALTER TABLE meeting_notes ADD COLUMN srt_path TEXT DEFAULT ''")
+
             conn.commit()
 
     def add_history_entry(
@@ -147,18 +152,25 @@ class Database:
             conn.commit()
 
     def add_meeting_note(self, title: str, app_name: str, raw_transcript: str,
-                         formatted_notes: str, duration_seconds: float) -> int:
+                         formatted_notes: str, duration_seconds: float, srt_path: str = "") -> int:
         with self._get_connection() as conn:
             cur = conn.execute(
-                "INSERT INTO meeting_notes (timestamp, title, app_name, raw_transcript, formatted_notes, duration_seconds)"
-                " VALUES (?, ?, ?, ?, ?, ?)",
-                (datetime.datetime.now().isoformat(), title, app_name, raw_transcript, formatted_notes, duration_seconds))
+                "INSERT INTO meeting_notes (timestamp, title, app_name, raw_transcript, formatted_notes, duration_seconds, srt_path)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (datetime.datetime.now().isoformat(), title, app_name, raw_transcript, formatted_notes, duration_seconds, srt_path))
             conn.commit()
             return cur.lastrowid or 0
 
     def get_meeting_notes(self) -> List[Dict[str, Any]]:
+        """Notes from calls and files. Live captions of what's playing live on the Transcript page instead."""
         with self._get_connection() as conn:
-            rows = conn.execute("SELECT * FROM meeting_notes ORDER BY id DESC").fetchall()
+            rows = conn.execute("SELECT * FROM meeting_notes WHERE app_name != ? ORDER BY id DESC", (LIVE_APP,)).fetchall()
+            return [dict(r) for r in rows]
+
+    def get_live_transcripts(self, limit: int = 150) -> List[Dict[str, Any]]:
+        with self._get_connection() as conn:
+            rows = conn.execute("SELECT * FROM meeting_notes WHERE app_name = ? ORDER BY id DESC LIMIT ?",
+                                (LIVE_APP, limit)).fetchall()
             return [dict(r) for r in rows]
 
     def delete_meeting_note(self, note_id: int):

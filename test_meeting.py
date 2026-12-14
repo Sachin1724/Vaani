@@ -95,7 +95,7 @@ def test_file_lines_use_file_time():
 
     class FakeTranscriber:
         def transcribe(self, audio, **kw):
-            return ("hello",)
+            return "hello", 0, 0, "or"
     real, m._Speakers.label = m._Speakers.label, lambda self, audio: "Person 1"  # no speaker model download in tests
     try:
         lines = m.MeetingSession(FakeTranscriber(), "or", lambda *a: None, mic=False).transcribe_file(path)
