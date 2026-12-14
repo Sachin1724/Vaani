@@ -8,3 +8,5 @@ def test_spoken_numbers():
     assert n("twenty seven") == "27"
     assert n("five hundred") == "500"
     assert n("one") == "one" and n("give me ten") == "give me ten"
+    assert n("around twenty to thousand seven hundred rupees") == "around 22700 rupees"
+    assert n("three sixty over") == "360 over"

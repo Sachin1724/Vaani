@@ -170,9 +170,9 @@ def _spoken_numbers_to_digits(text: str) -> str:
         if not num(words[i].lower()):
             out.append(words[i]); i += 1; continue
         j = i
-        while j < len(words) and num(words[j].lower()):
-            j += 1
-        run = [w.lower() for w in words[i:j]]
+        while j < len(words) and (num(words[j].lower()) or (words[j].lower() == "to" and words[j - 1].lower() in _TENS)):
+            j += 1  # "twenty to thousand" is the Odia model's "twenty two thousand"
+        run = ["two" if w == "to" else w for w in (x.lower() for x in words[i:j])]
         if run[0] == "twenty" and len(run) >= 2 and run[1] in _TENS:  # spoken year
             out.append(str(2000 + _TENS[run[1]] + (_UNITS[run[2]] if len(run) > 2 and run[2] in _UNITS else 0)))
             i += 3 if len(run) > 2 and run[2] in _UNITS else 2
@@ -183,6 +183,8 @@ def _spoken_numbers_to_digits(text: str) -> str:
                 total += max(cur, 1) * _BIG[w]; cur = 0
             elif w == "hundred":
                 cur = max(cur, 1) * 100
+            elif w in _TENS and cur and cur < 10:  # "three sixty" is 360
+                cur = cur * 100 + _TENS[w]
             else:
                 cur += _UNITS.get(w) or _TENS[w]
         if len(run) == 1 and run[0] in _UNITS:
