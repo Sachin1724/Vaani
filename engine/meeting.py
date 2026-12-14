@@ -628,15 +628,18 @@ def split_subtitle_cues(start: float, end: float, text: str, max_chars: int = 76
     return out
 
 
-def srt_text(lines: List[Tuple[float, str, str]], max_chars: int = 76, profile=None) -> str:
+def srt_text(lines: List[Tuple[float, str, str]], max_chars: int = 76, profile=None, roman: bool = False) -> str:
     """SubRip subtitles. A cue runs until the voice stopped (Line.end; plain tuples get an estimate of
     ~15 characters a second, 1.2-7 s), held at least 1 s so it can be read, never past the next line's
-    start. A long utterance is split into two-line cues with its time shared out by length."""
+    start. A long utterance is split into two-line cues with its time shared out by length. roman=True writes Odia and
+    Hindi in Latin letters ("aji kana kahila"; English words stay)."""
+    from .roman import romanize
+    show = romanize if roman else (lambda t: t)
     if profile is not None and any(getattr(l, "words", None) for l in lines):
         from .subtitles import build_cues, fix_timing
         cues = fix_timing([c for l in lines for c in (build_cues(l.words, profile, l[1]) if l.words else
                                                       [[l[0], getattr(l, "end", None) or l[0] + 1.0, l[2], l[1], l[2], []]])], profile)
-        return "\n".join(f"{n}\n{_srt_time(c[0])} --> {_srt_time(c[1])}\n{_cue_lines(c[2], width=profile.max_line)}\n"
+        return "\n".join(f"{n}\n{_srt_time(c[0])} --> {_srt_time(c[1])}\n{_cue_lines(show(c[2]), width=profile.max_line)}\n"
                          for n, c in enumerate(cues, 1))
     cues = []
     for i, line in enumerate(lines):
@@ -647,7 +650,7 @@ def srt_text(lines: List[Tuple[float, str, str]], max_chars: int = 76, profile=N
         said = end - start if end is not None else sum(min(7.0, max(1.2, len(c) / 15.0)) for _, _, c in raw_cues)
         span = max(0.1, min(nxt - start, max(1.0, said)))
         cues.extend(split_subtitle_cues(start, start + span, text, max_chars=max_chars))
-    return "\n".join(f"{n}\n{_srt_time(a)} --> {_srt_time(b)}\n{_cue_lines(c, width=max(32, max_chars // 2))}\n"
+    return "\n".join(f"{n}\n{_srt_time(a)} --> {_srt_time(b)}\n{_cue_lines(show(c), width=max(32, max_chars // 2))}\n"
                      for n, (a, b, c) in enumerate(cues, 1))
 
 

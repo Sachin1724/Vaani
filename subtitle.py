@@ -34,6 +34,7 @@ def main(argv=None) -> int:
     ap.add_argument("paths", nargs="+", help="files or folders")
     ap.add_argument("--lang", help="language code, e.g. or (Odia), auto, en; default: the app's setting")
     ap.add_argument("--force", action="store_true", help="redo files that already have a .srt")
+    ap.add_argument("--roman", action="store_true", help="write Odia and Hindi in Latin letters (Hinglish / Odia-English), as <name>.roman.srt")
     ap.add_argument("--words", default="", help="English words to expect in the speech, space separated (e.g. \"calendar colour\")")
     args = ap.parse_args(argv)
 
@@ -48,7 +49,7 @@ def main(argv=None) -> int:
     failed = 0
     profile = PROFILES[DEFAULT_PROFILE]
     for i, path in enumerate(files, 1):
-        out = os.path.splitext(path)[0] + ".srt"
+        out = os.path.splitext(path)[0] + (".roman.srt" if args.roman else ".srt")
         if os.path.exists(out) and not args.force:
             print(f"[{i}/{len(files)}] skip (has .srt): {path}")
             continue
@@ -60,7 +61,7 @@ def main(argv=None) -> int:
             print(f"[{i}/{len(files)}] FAILED {path}: {e}")
             continue
         with open(out, "w", encoding="utf-8-sig") as fh:
-            fh.write(srt_text(lines, profile=profile))
+            fh.write(srt_text(lines, profile=profile, roman=args.roman))
         print(f"[{i}/{len(files)}] {len(lines)} lines in {time.perf_counter() - start:.0f}s -> {out}")
     return 1 if failed else 0
 
