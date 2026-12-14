@@ -157,60 +157,39 @@ _UNITS = {
 _TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90}
 
 
+_BIG = {"hundred": 100, "thousand": 1000, "lakh": 100000, "crore": 10000000}
+
+
 def _spoken_numbers_to_digits(text: str) -> str:
-    """Convert spoken English number/year sequences (e.g. 'two thousand twenty seven' -> '2027', 'five hundred' -> '500')."""
-    words = text.split()
-    out, i = [], 0
+    """'twenty two thousand seven hundred' -> '22700', 'twenty twenty seven' -> '2027', 'five hundred' -> '500'.
+    A run of number words becomes digits when it has a tens word, a hundred/thousand/lakh/crore, or two words;
+    a lone 'one' or 'ten' stays a word. ponytail: 'to' and 'oh' only count inside a run's tail."""
+    words, out, i = text.split(), [], 0
+    num = lambda w: w in _UNITS and w not in ("to", "oh") or w in _TENS or w in _BIG
     while i < len(words):
-        w0 = words[i].lower()
-        # 1. <unit> thousand ... ('two thousand twenty seven' -> '2027')
-        if i + 1 < len(words) and w0 in _UNITS and words[i + 1].lower() == "thousand":
-            val = _UNITS[w0] * 1000
-            j = i + 2
-            while j < len(words):
-                wj = words[j].lower()
-                if wj in _TENS:
-                    val += _TENS[wj]; j += 1
-                elif wj in _UNITS:
-                    val += _UNITS[wj]; j += 1
-                elif wj == "hundred" and val % 1000 in _UNITS and val % 1000 > 0:
-                    val = (val // 1000) * 1000 + (val % 1000) * 100; j += 1
-                else:
-                    break
-            out.append(str(val))
-            i = j
+        if not num(words[i].lower()):
+            out.append(words[i]); i += 1; continue
+        j = i
+        while j < len(words) and num(words[j].lower()):
+            j += 1
+        run = [w.lower() for w in words[i:j]]
+        if run[0] == "twenty" and len(run) >= 2 and run[1] in _TENS:  # spoken year
+            out.append(str(2000 + _TENS[run[1]] + (_UNITS[run[2]] if len(run) > 2 and run[2] in _UNITS else 0)))
+            i += 3 if len(run) > 2 and run[2] in _UNITS else 2
             continue
-        # 2. <unit> hundred ... ('five hundred' -> '500')
-        if i + 1 < len(words) and w0 in _UNITS and words[i + 1].lower() == "hundred":
-            val = _UNITS[w0] * 100
-            j = i + 2
-            while j < len(words):
-                wj = words[j].lower()
-                if wj in _TENS:
-                    val += _TENS[wj]; j += 1
-                elif wj in _UNITS:
-                    val += _UNITS[wj]; j += 1
-                else:
-                    break
-            out.append(str(val))
-            i = j
-            continue
-        # 3. Spoken year: 'twenty <tens> [unit]' ('twenty twenty nine' -> '2029')
-        if i + 1 < len(words) and w0 == "twenty" and words[i + 1].lower() in _TENS:
-            val = 2000 + _TENS[words[i + 1].lower()]
-            j = i + 2
-            if j < len(words) and words[j].lower() in _UNITS and words[j].lower() != "to":
-                val += _UNITS[words[j].lower()]; j += 1
-            out.append(str(val))
-            i = j
-            continue
-        # 4. <twenty..ninety> <unit> -> 'twenty seven' -> '27'
-        if i + 1 < len(words) and w0 in _TENS and words[i + 1].lower() in _UNITS and words[i + 1].lower() != "to":
-            out.append(str(_TENS[w0] + _UNITS[words[i + 1].lower()]))
-            i += 2
-            continue
-        out.append(words[i])
-        i += 1
+        total = cur = 0
+        for w in run:
+            if w in _BIG and w != "hundred":
+                total += max(cur, 1) * _BIG[w]; cur = 0
+            elif w == "hundred":
+                cur = max(cur, 1) * 100
+            else:
+                cur += _UNITS.get(w) or _TENS[w]
+        if len(run) == 1 and run[0] in _UNITS:
+            out.append(words[i])
+        else:
+            out.append(str(total + cur))
+        i = j
     return " ".join(out)
 
 
