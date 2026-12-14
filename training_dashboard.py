@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data" / "indian_asr"
-STATUS_PATH = DATA_DIR / "training_status.json"
+STATUS_PATH = Path(os.environ["VAANI_STATUS"]) if os.environ.get("VAANI_STATUS") else DATA_DIR / "training_status.json"  # VAANI_STATUS: watch another run
 PORT = int(os.environ.get("VAANI_DASH_PORT", "8765"))
 
 
