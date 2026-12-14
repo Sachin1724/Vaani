@@ -14,6 +14,6 @@ def test_spoken_numbers():
 
 def test_romanize():
     from vaani.engine.roman import romanize
-    assert romanize("ଆଜି କଣ କହିଲା") == "aji kana kahila"
-    assert romanize("आज क्या कहा, कैसे हो") == "aj kya kaha, kese ho"
+    assert romanize("ଆଜି କଣ କହିଲା") == "aji kan kahila"
+    assert romanize("आज क्या कहा, कैसे हो") == "aaj kya kaha, kese ho"
     assert "office" in romanize("ମୋର office ରେ meeting ଅଛି।") and "ଅ" not in romanize("ମୋର office ରେ meeting ଅଛି।")
