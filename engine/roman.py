@@ -41,7 +41,7 @@ def _hindi(run: str) -> str:
     out = out.lower()
     out = re.sub(r"(?<=[bcdfghjklmnpqrstvwxyzśṣṭḍṇṅñ])a(?!\w)", "", out)
     out = "".join(_FIX.get(c, c) for c in _schwa(out))
-    return re.sub(r"(?:kaise|jaise|vaise|waise|aise)", lambda m: _SPELL[m.group(0)], out)
+    return re.sub(r"(?<![a-z])(?:kaise|jaise|vaise|waise|aise)(?![a-z])", lambda m: _SPELL[m.group(0)], out)
 
 
 def romanize(text: str) -> str:
