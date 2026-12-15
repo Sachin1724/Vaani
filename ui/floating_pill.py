@@ -191,6 +191,8 @@ def _bezier(x1, y1, x2, y2) -> QEasingCurve:
 
 
 SNAP_EASE = _bezier(0.22, 1.0, 0.36, 1.0)  # smooth cubic ease-out for collapse, snooze, and size transitions
+GROW_EASE = _bezier(0.05, 0.6, 0.4, 0.95)  # fast start, soft landing: the hover growth of the idle line
+LINE_HOVER_W, LINE_HOVER_H = 96, 12        # the idle line (76 x 8) at full hover growth
 BUBBLE_EASE = QEasingCurve(QEasingCurve.Type.OutBack)
 BUBBLE_EASE.setOvershoot(1.35)  # organic spring-bounce on bubble wake, HUD morph, and expand
 
@@ -2041,6 +2043,12 @@ class FloatingPill(QWidget):
         self.morph_anim.valueChanged.connect(self._apply_t)
         self.morph_anim.finished.connect(self._on_morph_finished)
 
+        # One scalar (0 resting .. 1 hovered) drives the idle line's size and brightness together, so they never drift apart
+        self._grow = 0.0
+        self._grow_anim = QVariantAnimation(self)
+        self._grow_anim.setEasingCurve(GROW_EASE)
+        self._grow_anim.valueChanged.connect(self._on_grow)
+
         self.line_anim = QVariantAnimation(self)
         self.line_anim.setDuration(380)
         self.line_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
@@ -2953,13 +2961,28 @@ class FloatingPill(QWidget):
                 self.fade_anim.setEndValue(self._rest_opacity())
                 self.fade_anim.start()
 
+    def _set_line_hover(self, on: bool):
+        """Hover in/out of the idle line: grow (or relax) from wherever the last move stopped, so quick in-and-out never jumps."""
+        self._is_line_hovered = on
+        self._grow_anim.stop()
+        self._grow_anim.setDuration(self._dur(130 if on else 180))
+        self._grow_anim.setStartValue(self._grow)
+        self._grow_anim.setEndValue(1.0 if on else 0.0)
+        self._grow_anim.start()
+
+    def _on_grow(self, v):
+        self._grow = float(v)
+        if self._mode == "line" or self._line_t > 0.8:
+            self._apply_line_t(self._line_t)
+
     def _apply_line_t(self, val):
         if self.is_expanded_hud or self.capsule_style in ("compact", "micro"):
             return
         self._line_t = float(val)
         t = self._line_t
-        target_w = 76 if (self._is_line_hovered and t > 0.85) else self._line_w
-        target_h = 8 if (self._is_line_hovered and t > 0.85) else self._line_h
+        g = self._grow if t > 0.85 else 0.0
+        target_w = self._line_w + (LINE_HOVER_W - self._line_w) * g
+        target_h = self._line_h + (LINE_HOVER_H - self._line_h) * g
         if self._staged:
             self._place_body(self._cap_w - (self._cap_w - target_w) * t, self._cap_h - (self._cap_h - target_h) * t)
             # content is gone by t=0.4, before the body starts brightening into the white line
@@ -3653,8 +3676,8 @@ class FloatingPill(QWidget):
         if self._line_t > 0.0:
             lt = self._line_t
             r = min(rect.height() / 2.0, 22.0 - (22.0 - 3.5) * lt)
-            line_fill_target = 220 if self._is_line_hovered else 140
-            line_pen_target = 185 if self._is_line_hovered else 80
+            line_fill_target = 140 + 80 * self._grow
+            line_pen_target = 80 + 105 * self._grow
 
             if lt < 0.45:
                 # Early stage: deep glass background with soft edge
@@ -3737,9 +3760,8 @@ class FloatingPill(QWidget):
     def enterEvent(self, event):
         self.force_topmost()
         if self._mode == "line" or self._line_t > 0.8:
-            self._is_line_hovered = True
             self.setCursor(Qt.CursorShape.PointingHandCursor)
-            self._apply_line_t(self._line_t)
+            self._set_line_hover(True)
         else:
             self._peek.hide_timer.stop()
             if self._tray is not None:
@@ -3758,9 +3780,8 @@ class FloatingPill(QWidget):
         if self._peek.isVisible():
             self._peek.hide_timer.start()
         if self._mode == "line" or self._line_t > 0.8:
-            self._is_line_hovered = False
             self.setCursor(Qt.CursorShape.ArrowCursor)
-            self._apply_line_t(self._line_t)
+            self._set_line_hover(False)
         super().leaveEvent(a0)
 
     def mousePressEvent(self, a0):
