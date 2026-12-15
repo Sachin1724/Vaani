@@ -1132,6 +1132,7 @@ class OpenFlowApp(QObject):
         name = os.path.basename(path)
         use_lang = lang or self._meeting_language()
         profile = self.main_window.subtitle_profile()  # read here, on the UI thread
+        one_speaker = self.main_window.one_speaker()
         self.floating_pill.show_message(f"Transcribing {name}…", duration_ms=4000)
 
         def keep_loaded(*_):
@@ -1146,6 +1147,7 @@ class OpenFlowApp(QObject):
                     transform_text=self.formatter._apply_dictionary,
                     on_lang=self.bridge.sig_file_lang.emit,
                     profile=profile,
+                    one_speaker=one_speaker,
                 )
                 lines = session.transcribe_file(path)
             except Exception as e:

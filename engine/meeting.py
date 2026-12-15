@@ -231,10 +231,12 @@ class _Speakers:
     # this far from the 3 s before it. ponytail: calibration knob, tune on real calls if turns still merge or split.
     SPLIT = 0.45
 
-    def __init__(self):
+    def __init__(self, one: bool = False):
         self._extractor = None
         self._sums: List[np.ndarray] = []  # sum of every clip's embedding per speaker: no drift to the latest clip
         self._last = "Person 1"
+        if one:  # one voice on purpose (a talk, a vlog): no fingerprints, nothing to over-split
+            return
         try:
             import sherpa_onnx
             if not _SPEAKER_MODEL.exists():
@@ -388,8 +390,9 @@ class MeetingSession:
                  mic_device: Optional[int] = None, mic: bool = True,
                  on_segment: Optional[Callable[[float, float, str, str], None]] = None,
                  transform_text: Optional[Callable[[str], str]] = None,
-                 on_lang: Optional[Callable[[dict], None]] = None, profile=None):
+                 on_lang: Optional[Callable[[dict], None]] = None, profile=None, one_speaker: bool = False):
         self.transcriber = transcriber
+        self.one_speaker = one_speaker  # every line is Person 1
         self.profile = profile  # engine.subtitles.Profile: set when word timings should become cues (Studio)
         self.on_lang = on_lang  # {lang: probability} for a whole file, once it is transcribed
         self._lang_sum: dict = {}
@@ -469,7 +472,7 @@ class MeetingSession:
                                           stream_callback=cb)
 
     def _work(self):
-        speakers = _Speakers()
+        speakers = _Speakers(self.one_speaker)
         while True:
             item = self._q.get()
             if item is None:

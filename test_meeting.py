@@ -147,3 +147,10 @@ def test_srt_uses_voice_end_and_splits_long_lines():
     assert "00:00:00,000 --> 00:00:02,000\nHello there." in s  # ends when the voice stopped
     assert s.count("-->") == 3 and "00:00:14,000" in s  # 150 chars -> two cues, last ends at voice end
     assert all(len(r) <= 42 for r in s.splitlines() if "-->" not in r)
+
+
+def test_one_speaker_never_splits():
+    from vaani.engine.meeting import _Speakers
+    s = _Speakers(one=True)
+    audio = np.random.default_rng(0).standard_normal(16000 * 10).astype(np.float32) * 0.1
+    assert s.label(audio) == "Person 1" and s.split(audio) == [(0, audio)]

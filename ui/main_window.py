@@ -2718,10 +2718,13 @@ class MainWindow(QMainWindow):
                                          ("Hindi", "hi"), ("English (India)", "en-in")], "auto", width=168)
         self._studio_out_mode = self._combo([("As spoken", "keep"), ("Translate to English", "en"), ("Odia only", "or")],
                                             "keep", width=168)
-        for combo, text in ((self._studio_lang, "Spoken"), (self._studio_out_mode, "Subtitles")):
+        self._studio_speakers = self._combo([("One speaker", "one"), ("Several (detect)", "auto")], "one", width=168)
+        self._studio_speakers.setToolTip("One speaker: every line is Person 1. Several tries to tell voices apart, which splits one person into many on noisy audio")
+        for combo, text in ((self._studio_lang, "Spoken"), (self._studio_out_mode, "Subtitles"), (self._studio_speakers, "Speakers")):
             combo.setAccessibleName(text)
         g.add("Spoken", self._studio_lang)
         g.add("Subtitles", self._studio_out_mode)
+        g.add("Speakers", self._studio_speakers)
         self._studio_out_mode.setToolTip("As spoken keeps each language in its own script")
         self._model_row_sub = g.add("Model", _btn("Change", small=True, slot=lambda: self.select_page(3)), "")
         fix = _btn("Fix Words", small=True, slot=self._apply_vocabulary)
@@ -3248,6 +3251,9 @@ class MainWindow(QMainWindow):
         if ok and secs:
             n = len(self._cues) - start
             self._commit(shift_cues(self._cues, secs, start), f"Moved {n} line{'s' if n != 1 else ''} by {secs:+.2f} s.")
+
+    def one_speaker(self) -> bool:
+        return self._studio_speakers.currentData() != "auto"
 
     def subtitle_profile(self):
         return subtitles.PROFILES[self._sub_profile.currentData()]
