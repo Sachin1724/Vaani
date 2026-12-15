@@ -251,6 +251,7 @@ ul { list-style: none; padding: 0; }
 
 <div class="bar wrap">
   <nav class="jump" aria-label="Versions">
+    <a class="chip" href="#v1-9-0">1.9.0</a>
     <a class="chip" href="#v1-8-8">1.8.8</a>
     <a class="chip" href="#v1-8-7">1.8.7</a>
     <a class="chip" href="#v1-8-6">1.8.6</a>
@@ -295,13 +296,53 @@ ul { list-style: none; padding: 0; }
 
 <main id="main">
 
+<article class="rel" id="v1-9-0" data-v="1.9.0">
+  <div class="in wrap">
+    <div class="ver rv">
+      <h2><span class="sr">Vaani version </span>1.9.0</h2>
+      <div class="meta"><span class="chip static">15 December 2026</span><span class="chip static">Latest release</span></div>
+      <div style="margin-top: 14px;">
+        <a class="btn" href="https://github.com/Sachin1724/Vaani/releases/latest/download/Vaani-Setup.exe">Download Setup</a>
+      </div>
+    </div>
+    <div class="notes rv" style="--d:1">
+      <section class="group" data-g="new">
+        <h3>New</h3>
+        <ul>
+          <li><strong>Odia, English and Hindi in one video.</strong> Pick <em>Mixed: Odia, Eng, Hindi</em> in Studio. Each stretch of speech is written in the language it was spoken in, with English words in English letters inside Odia lines. If the multilingual IndicConformer model is on this PC, Hindi is written in Devanagari; without it, Hindi works as before.</li>
+          <li><strong>Subtitles in Roman letters.</strong> Export as Hinglish or Odia in English letters, like <em>aji kan kahila</em> or <em>aaj kya kaha, kese ho</em>. English words stay as they are. It is under Export in Studio, and <code>python -m vaani.subtitle --roman</code> does it for a folder.</li>
+          <li><strong>Six new caption styles</strong> for burned-in video: Minimal, Glow, Shine, Red Outline, Layered Shadow and Stop Motion Serif. Hover a style in the list to see it on the video before you choose it.</li>
+          <li><strong>Speakers setting.</strong> One speaker is now the default, so a single voice is no longer split into Person 1 to Person 9. Choose <em>Several</em> for calls and interviews.</li>
+          <li><strong>The idle capsule grows when you hover it</strong> into a small pill with a Studio button. It eases in and out and carries on from where it is if you move away quickly.</li>
+        </ul>
+      </section>
+      <section class="group" data-g="better">
+        <h3>Better</h3>
+        <ul>
+          <li><strong>Subtitle timing.</strong> Lines start and end with the voice and are built from the real word times. Fix timing tidies lines that overlap or sit too close.</li>
+          <li><strong>English words inside Odia lines</strong> are found more often. Word endings are handled (<em>office ରେ</em>), spoken prices read as numbers (<em>22700</em>), and <em>--words</em> lets you list names or terms to expect.</li>
+          <li><strong>Burned-in captions sit lower on landscape video,</strong> and the height slider goes higher.</li>
+          <li><strong>Hindi chunks Whisper is unsure about</strong> keep their Odia text instead of turning into nonsense Devanagari.</li>
+        </ul>
+      </section>
+      <section class="group" data-g="fixed">
+        <h3>Fixed</h3>
+        <ul>
+          <li><strong>Captions flickering in burned-in video.</strong> A pause between words used to blank the whole caption for a frame or two. The line now stays on screen until the next word.</li>
+          <li><strong>The first line of a mixed Odia and English video</strong> was sometimes replaced with an English guess. It now keeps the Odia.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</article>
+
 <article class="rel" id="v1-8-8" data-v="1.8.8">
   <div class="in wrap">
     <div class="ver rv">
       <h2><span class="sr">Vaani version </span>1.8.8</h2>
-      <div class="meta"><span class="chip static">29 November 2026</span><span class="chip static">Latest release</span></div>
+      <div class="meta"><span class="chip static">29 November 2026</span></div>
       <div style="margin-top: 14px;">
-        <a class="btn" href="https://github.com/Sachin1724/Vaani/releases/latest/download/Vaani-Setup.exe">Download Setup</a>
+        <a class="btn" href="https://github.com/Sachin1724/Vaani/releases/download/v1.8.8/Vaani-Setup.exe">Download Setup</a>
       </div>
     </div>
     <div class="notes rv" style="--d:1">

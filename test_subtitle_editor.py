@@ -20,7 +20,7 @@ def test_helpers():
 
     cues = [norm_cue(c) for c in ([0.0, 1.0, "x" * 30, "Person 1"], [0.5, 3.0, "ok line", "Person 2"], [3.0, 3.2, ""])]
     kinds = lambda i, d=0.0: {k for k, _ in cue_issues(cues, i, d)}
-    assert {"fast", "overlap"} <= kinds(0) and kinds(1) == set() and "empty" in kinds(2)
+    assert {"fast", "overlap"} <= kinds(0) and kinds(1) == {"gap"} and "empty" in kinds(2)  # cue 1 ends exactly where cue 2 starts: too close
     assert "past_end" in kinds(1, 2.0)
 
     srt = cues_export(cues, "srt")
@@ -45,7 +45,7 @@ def test_helpers():
     a, b = split_cue([0.0, 4.0, "one two three four", "Ana", "x"], at=1.0)
     assert a == [0.0, 1.0, "one two", "Ana", None] and b == [1.0, 4.0, "three four", "Ana", None]
     assert split_cue([0.0, 1.0, "word", "", "word"]) is None
-    assert shift_cues([[1, 2, "a", "", "a"], [3, 4, "b", "", "b"]], -3.5, 1) == [[1, 2, "a", "", "a"], [0.0, 0.5, "b", "", "b"]]
+    assert shift_cues([[1, 2, "a", "", "a"], [3, 4, "b", "", "b"]], -3.5, 1) == [[1, 2, "a", "", "a"], [0.0, 0.5, "b", "", "b", []]]  # a moved cue carries its (empty) word timings
 
 
 def test_editor_flow():
@@ -108,7 +108,7 @@ def test_project_round_trip(tmp_path):
     assert not w._dirty
     w2 = MainWindow(Database(":memory:"), dict(load_config()))
     w2._open_project(path)
-    assert w2._cues == [[0.0, 1.5, "hello there friend", "Person 1", "hello there friend"]]
+    assert w2._cues == [[0.0, 1.5, "hello there friend", "Person 1", "hello there friend", []]]  # the sixth item is the word timings
     assert w2._tx_stack.currentIndex() == 1
 
 
