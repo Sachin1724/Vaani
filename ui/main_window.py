@@ -3,7 +3,7 @@ from PyQt6.QtWidgets import (
     QPushButton, QTableWidget, QTableWidgetItem, QHeaderView, QLineEdit,
     QComboBox, QFrame, QMessageBox, QAbstractItemView, QDoubleSpinBox, QProgressBar,
     QListWidget, QListWidgetItem, QTextBrowser, QSplitter, QFileDialog, QInputDialog, QSlider, QMenu, QApplication,
-    QGraphicsOpacityEffect
+    QGraphicsOpacityEffect, QGraphicsDropShadowEffect
 )
 from PyQt6.QtCore import Qt, pyqtSignal, QTimer, QUrl, QRectF, QPointF, QEvent, QSize, QVariantAnimation, QEasingCurve
 from PyQt6.QtGui import QFont, QIcon, QColor, QPixmap, QDesktopServices, QPainter, QPen, QShortcut, QKeySequence
@@ -226,6 +226,23 @@ def _no_wheel(cls):
 
 
 NoWheelCombo, NoWheelSlider, NoWheelSpin = _no_wheel(QComboBox), _no_wheel(QSlider), _no_wheel(QDoubleSpinBox)
+
+
+class HoverCombo(NoWheelCombo):
+    """A combo that reports the item under the mouse while its list is open (None once it closes): a live preview."""
+    hovered = pyqtSignal(object)
+
+    def showPopup(self):
+        v = self.view()
+        v.setMouseTracking(True)
+        if not getattr(self, "_hover_wired", False):
+            v.entered.connect(lambda i: self.hovered.emit(self.itemData(i.row())))
+            self._hover_wired = True
+        super().showPopup()
+
+    def hidePopup(self):
+        super().hidePopup()
+        self.hovered.emit(None)
 
 
 class Group(QFrame):
@@ -1818,8 +1835,8 @@ class MainWindow(QMainWindow):
     # -- settings -----------------------------------------------------------
 
     @staticmethod
-    def _combo(items, current, width: int = 232) -> QComboBox:
-        c = NoWheelCombo()
+    def _combo(items, current, width: int = 232, cls=None) -> QComboBox:
+        c = (cls or NoWheelCombo)()
         for label, key in items:
             c.addItem(label, key)
         for i in range(c.count()):
@@ -2694,9 +2711,12 @@ class MainWindow(QMainWindow):
         area.setWidget(inner)
 
         g, _ = self._section(body, "Captions", "Used for the preview above and for the video export.")
-        self._cap_tpl = self._combo([(t.name, t.id) for t in caption_burn.TEMPLATES.values()], caption_burn.DEFAULT_TEMPLATE, width=168)
+        self._cap_tpl = self._combo([(t.name, t.id) for t in caption_burn.TEMPLATES.values()], caption_burn.DEFAULT_TEMPLATE,
+                                    width=168, cls=HoverCombo)
         self._cap_tpl.setAccessibleName("Caption style")
+        self._cap_tpl.setToolTip("Hover a style in the list to see it on the video; click to keep it")
         self._cap_tpl.currentIndexChanged.connect(lambda _i: self._apply_template())
+        self._cap_tpl.hovered.connect(self._preview_template)
         self._cap_pos = NoWheelSlider(Qt.Orientation.Horizontal)
         self._cap_pos.setRange(40, 85)  # % from the top; the bottom ~15% is under Reels and Shorts buttons
         self._cap_pos.setValue(74)
@@ -3346,11 +3366,27 @@ class MainWindow(QMainWindow):
 
     # captions: template preview with the spoken word lit, and the burned-in video ----------
 
+    def _preview_template(self, tid):
+        """Hovering a style in the list shows it on the video now; None (list closed) goes back to the chosen one."""
+        self._cap_hover = tid
+        self._apply_template()
+
     def _apply_template(self):
-        t = caption_burn.TEMPLATES[self._cap_tpl.currentData()]
+        t = caption_burn.TEMPLATES[getattr(self, "_cap_hover", None) or self._cap_tpl.currentData()]
         self._caption.setStyleSheet(
             f"font-family: '{t.font}'; font-size: 20px; font-weight: 700; padding: 8px 12px; border-radius: 8px;"
+            f"font-style: {'italic' if t.italic else 'normal'};"
             f"background: {'rgba(16,21,27,0.82)' if t.box else 'transparent'};")
+        fx = None  # Qt labels have no text glow or stroke: a drop shadow stands in
+        if t.glow or t.edge or t.shadows:
+            fx = QGraphicsDropShadowEffect(self._caption)
+            if t.glow:
+                fx.setColor(QColor(t.glow)); fx.setBlurRadius(28); fx.setOffset(0, 0)
+            elif t.edge:
+                fx.setColor(QColor(t.edge)); fx.setBlurRadius(6); fx.setOffset(0, 0)
+            else:
+                fx.setColor(QColor(0, 0, 0, 200)); fx.setBlurRadius(2); fx.setOffset(4, 4)
+        self._caption.setGraphicsEffect(fx)
         self._cap_key = None
         self._show_caption(self._playing_row, self._media_player.position() / 1000.0 if self._media_player else 0.0)
 
@@ -3369,7 +3405,7 @@ class MainWindow(QMainWindow):
             return
         self._cap_key = key
         if key[0] >= 0:
-            html = caption_burn.preview_html(self._cues[r][2], key[1], caption_burn.TEMPLATES[self._cap_tpl.currentData()])
+            html = caption_burn.preview_html(self._cues[r][2], key[1], caption_burn.TEMPLATES[getattr(self, "_cap_hover", None) or self._cap_tpl.currentData()])
         self._caption.setText(html)
 
     _LANG_NAMES = {"or": "Odia", "en": "English", "hi": "Hindi", "bn": "Bengali", "te": "Telugu", "ta": "Tamil"}

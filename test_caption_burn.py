@@ -69,3 +69,14 @@ def test_ctc_alignment_finds_each_token_frame():
         lp[t, truth.get(t, blank)] = -0.01
     assert ctc_align(lp, [0, 1, 2, 0], blank) == [(1, 2), (3, 4), (7, 8), (9, 9)]
     assert ctc_align(lp, [0] * 20, blank) is None
+
+
+def test_new_styles_layer_their_effects_apart():
+    from caption_burn import TEMPLATES
+    for tid, extra in (("glow", 1), ("shine", 1), ("layered", 3), ("outline", 0), ("minimal", 0), ("stopmotion", 0)):
+        assert tid in TEMPLATES
+        ass = to_ass(CUES, tid, 1080, 1920, 74)
+        events = [l for l in ass.splitlines() if l.startswith("Dialogue")]
+        assert len(events) == 6 * (1 + extra)
+        layers = {int(l.split(",")[0].split(": ")[1]) for l in events}
+        assert layers == set(range(extra + 1)), (tid, layers)  # overlapping events on one layer get pushed apart by libass

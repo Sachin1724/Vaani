@@ -28,6 +28,10 @@ class Template:
     box: str         # "" outline only; "solid" or "glass" backs the line with a box
     pop: bool        # active word scales up
     size: float      # font height as a share of the video height
+    italic: bool = False
+    glow: str = ""   # #RRGGBB halo drawn under the line
+    edge: str = ""   # #RRGGBB outline round the letters (otherwise a dark one)
+    shadows: tuple = ()  # (dx, dy, #RRGGBB, alpha 0-255) copies stacked under the line, nearest first
 
 
 # Windows ships all these fonts. Odia/Hindi glyphs fall back to Nirmala UI through the renderer.
@@ -38,6 +42,14 @@ TEMPLATES = {t.id: t for t in (
     Template("glass", "Minimal Glass", "Segoe UI", "#F5EFE6", "#A7F3D0", False, "glass", False, 0.036),
     Template("cinema", "Classic Cinema", "Impact", "#FFFFFF", "#F2C94C", True, "", False, 0.05),
     Template("serif", "Editorial Serif", "Georgia", "#F5EFE6", "#FDA4AF", False, "", True, 0.042),
+    # looks in the spirit of common caption-pack families, drawn here with ASS (no third-party assets)
+    Template("minimal", "Minimal", "Segoe UI Semibold", "#FFFFFF", "#FACC15", False, "", False, 0.038),
+    Template("glow", "Glow", "Segoe UI Semibold", "#FFFFFF", "#A7F3D0", False, "", False, 0.04, glow="#FFFFFF"),
+    Template("shine", "Shine", "Segoe UI Black", "#F5A623", "#FFE08A", False, "", True, 0.042, glow="#FF8A00"),
+    Template("outline", "Red Outline", "Segoe UI Black", "#E11D2E", "#FFD166", False, "", True, 0.042, edge="#FFFFFF"),
+    Template("layered", "Layered Shadow", "Segoe UI Semibold", "#FFFFFF", "#FACC15", False, "", False, 0.04,
+             shadows=((4, 4, "#000000", 0x70), (8, 8, "#000000", 0xA0), (12, 12, "#000000", 0xC8))),
+    Template("stopmotion", "Stop Motion Serif", "Georgia", "#FFFFFF", "#FDA4AF", False, "", False, 0.044, italic=True),
 )}
 DEFAULT_TEMPLATE = "bold"
 
@@ -91,6 +103,8 @@ def to_ass(cues, template_id: str = DEFAULT_TEMPLATE, width: int = 1080, height:
     size = round(height * t.size)
     margin_v = round(height * (1 - pos_pct / 100))  # bottom-aligned; pos_pct is where the line sits from the top
     border = {"": (1, 5, 2), "solid": (3, 14, 0), "glass": (3, 12, 0)}[t.box]  # style, outline width, shadow
+    if t.edge or t.shadows or t.glow:  # those draw their own edge / shadow
+        border = (1, 6 if t.edge else 3, 0)  # glow and layered lines keep a thin dark edge so they read on bright video
     back = _ass_colour("#10151B", 0x30 if t.box == "glass" else 0x00) if t.box else _ass_colour("#000000", 0x80)
     head = (
         "[Script Info]\nScriptType: v4.00+\n"
@@ -100,7 +114,7 @@ def to_ass(cues, template_id: str = DEFAULT_TEMPLATE, width: int = 1080, height:
         "Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, "
         "MarginR, MarginV, Encoding\n"
         f"Style: Cap,{t.font},{size},{_ass_colour(t.base)},{_ass_colour(t.active)},"
-        f"{back if t.box else _ass_colour('#000000')},{back},-1,0,0,0,100,100,0,0,"
+        f"{back if t.box else _ass_colour(t.edge or '#000000')},{back},-1,{-1 if t.italic else 0},0,0,100,100,0,0,"
         f"{border[0]},{border[1]},{border[2]},2,{round(width * 0.06)},{round(width * 0.06)},{margin_v},1\n\n"
         "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
     )
@@ -115,7 +129,15 @@ def to_ass(cues, template_id: str = DEFAULT_TEMPLATE, width: int = 1080, height:
         pop = r"\fscx112\fscy112" if t.pop else ""
         for i, (_, a, b) in enumerate(timed):  # libass wraps the line inside the side margins
             seg = [f"{{\\c{act}{pop}}}{w}{{\\c{base}\\fscx100\\fscy100}}" if n == i else w for n, w in enumerate(words)]
-            events.append(f"Dialogue: 0,{_ass_time(a)},{_ass_time(b)},Cap,{c[3]},0,0,0,,{{\\c{base}}}" + " ".join(seg))
+            under = []
+            if t.glow:  # a blurred, wider copy of the line in the glow colour
+                g = _ass_colour(t.glow)
+                under.append(rf"{{\1c{g}\3c{g}\bord9\blur14\1a&H50&\3a&H50&}}" + " ".join(words))
+            for dx, dy, hx, al in t.shadows:  # a transparent line whose only visible part is its offset shadow
+                under.append(rf"{{\1a&HFF&\3a&HFF&\4c{_ass_colour(hx)}\4a&H{255 - al:02X}&\xshad{dx}\yshad{dy}\blur3}}" + " ".join(words))
+            for layer, u in enumerate(reversed(under)):  # one layer each: libass shifts overlapping events of the same layer apart
+                events.append(f"Dialogue: {layer},{_ass_time(a)},{_ass_time(b)},Cap,{c[3]},0,0,0,,{u}")
+            events.append(f"Dialogue: {len(under)},{_ass_time(a)},{_ass_time(b)},Cap,{c[3]},0,0,0,,{{\\c{base}}}" + " ".join(seg))
     return head + "\n".join(events) + "\n"
 
 
