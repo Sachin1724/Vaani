@@ -2718,8 +2718,10 @@ class MainWindow(QMainWindow):
         self._cap_tpl.currentIndexChanged.connect(lambda _i: self._apply_template())
         self._cap_tpl.hovered.connect(self._preview_template)
         self._cap_pos = NoWheelSlider(Qt.Orientation.Horizontal)
-        self._cap_pos.setRange(40, 85)  # % from the top; the bottom ~15% is under Reels and Shorts buttons
+        self._cap_pos.setRange(40, 92)  # % from the top; a phone video's bottom ~15% is under Reels and Shorts buttons
         self._cap_pos.setValue(74)
+        self._cap_pos_user = False      # once you drag it, opening another video no longer resets it
+        self._cap_pos.sliderMoved.connect(lambda _v: setattr(self, "_cap_pos_user", True))
         self._cap_pos.setFixedWidth(168)
         self._cap_pos.setAccessibleName("Caption height")
         self._sub_profile = self._combo([(p.name, p.id) for p in subtitles.PROFILES.values()], subtitles.DEFAULT_PROFILE, width=168)
@@ -2903,6 +2905,8 @@ class MainWindow(QMainWindow):
         info = caption_burn.probe(path)
         if info:  # a phone video (taller than wide) gets short lines; a landscape one the standard two
             self._sub_profile.setCurrentIndex(self._sub_profile.findData("short" if info[1] > info[0] else "standard"))
+            if not self._cap_pos_user:  # landscape: captions sit low, as on TV; phone video: above the app's buttons
+                self._cap_pos.setValue(74 if info[1] > info[0] else 86)
 
     def _import_subtitles(self, path: str):
         try:

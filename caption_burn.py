@@ -127,7 +127,10 @@ def to_ass(cues, template_id: str = DEFAULT_TEMPLATE, width: int = 1080, height:
         timed = cue_words(c) or word_times(c[0], c[1], text)  # real word times when the cue has them
         words = [w.upper() if t.upper else w for w, _, _ in timed]
         pop = r"\fscx112\fscy112" if t.pop else ""
-        for i, (_, a, b) in enumerate(timed):  # libass wraps the line inside the side margins
+        starts = [c[0]] + [x[1] for x in timed[1:]]  # a word's event runs to the next word's start (the last to the cue's end):
+        ends = starts[1:] + [c[1]]                   # a pause between words used to blank the whole line for a frame or two
+        for i in range(len(timed)):  # libass wraps the line inside the side margins
+            a, b = starts[i], max(ends[i], starts[i] + 0.04)
             seg = [f"{{\\c{act}{pop}}}{w}{{\\c{base}\\fscx100\\fscy100}}" if n == i else w for n, w in enumerate(words)]
             under = []
             if t.glow:  # a blurred, wider copy of the line in the glow colour

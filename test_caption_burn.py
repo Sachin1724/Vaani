@@ -80,3 +80,15 @@ def test_new_styles_layer_their_effects_apart():
         assert len(events) == 6 * (1 + extra)
         layers = {int(l.split(",")[0].split(": ")[1]) for l in events}
         assert layers == set(range(extra + 1)), (tid, layers)  # overlapping events on one layer get pushed apart by libass
+
+
+def test_a_pause_between_words_never_blanks_the_line():
+    words = [("one", 0.0, 0.4), ("two", 1.0, 1.4), ("three", 2.0, 2.4)]
+    ass = to_ass([[0.0, 3.0, "one two three", "", "", words]], "bold", 1080, 1920, 74)
+
+    def sec(x):
+        h, m, s = x.split(":")
+        return int(h) * 3600 + int(m) * 60 + float(s)
+    spans = sorted((sec(l.split(",")[1]), sec(l.split(",")[2])) for l in ass.splitlines() if l.startswith("Dialogue"))
+    assert spans[0][0] == 0.0 and spans[-1][1] == 3.0
+    assert all(abs(spans[i + 1][0] - spans[i][1]) < 1e-6 for i in range(len(spans) - 1)), spans
