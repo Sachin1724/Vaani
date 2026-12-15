@@ -192,7 +192,7 @@ def _bezier(x1, y1, x2, y2) -> QEasingCurve:
 
 SNAP_EASE = _bezier(0.22, 1.0, 0.36, 1.0)  # smooth cubic ease-out for collapse, snooze, and size transitions
 GROW_EASE = _bezier(0.05, 0.6, 0.4, 0.95)  # fast start, soft landing: the hover growth of the idle line
-LINE_HOVER_W, LINE_HOVER_H = 96, 12        # the idle line (76 x 8) at full hover growth
+LINE_HOVER_W, LINE_HOVER_H = 112, 30       # the idle line (76 x 8) at full hover growth: a small capsule with two buttons
 BUBBLE_EASE = QEasingCurve(QEasingCurve.Type.OutBack)
 BUBBLE_EASE.setOvershoot(1.35)  # organic spring-bounce on bubble wake, HUD morph, and expand
 
@@ -3676,6 +3676,7 @@ class FloatingPill(QWidget):
         if self._line_t > 0.0:
             lt = self._line_t
             r = min(rect.height() / 2.0, 22.0 - (22.0 - 3.5) * lt)
+            r += (rect.height() / 2.0 - r) * self._grow  # the grown line rounds into a full capsule
             line_fill_target = 140 + 80 * self._grow
             line_pen_target = 80 + 105 * self._grow
 
@@ -3695,6 +3696,7 @@ class FloatingPill(QWidget):
                 p.setPen(QPen(_fg(pen_a), 1.0))
 
             p.drawRoundedRect(rect, r, r)
+            self._paint_line_buttons(p, rect)
             return
 
         # 2. Active Capsule / HUD Sheet Mode
@@ -3757,6 +3759,51 @@ class FloatingPill(QWidget):
             p.setBrush(_accent(230))
             p.drawRoundedRect(QRectF(track.x(), track.y(), track.width() * self._dl / 100.0, bar_h), bar_h / 2.0, bar_h / 2.0)
 
+    def _line_button_rects(self, rect: QRectF):
+        """(wake, studio) button circles for the grown idle line, scaled with the growth value; None while it is too small."""
+        g = self._grow
+        if g < 0.05 or rect.height() < 16:
+            return None
+        d = min(rect.height() - 8.0, 22.0) * (0.27 + 0.73 * g)  # they grow in from about a quarter of their size
+        cy = rect.center().y()
+        inset = rect.height() / 2.0 + 2.0
+        wake = QRectF(rect.left() + inset - d / 2.0, cy - d / 2.0, d, d)
+        studio = QRectF(rect.right() - inset - d / 2.0, cy - d / 2.0, d, d)
+        return wake, studio
+
+    def _paint_line_buttons(self, p: QPainter, rect: QRectF):
+        rects = self._line_button_rects(rect)
+        if rects is None:
+            return
+        a = max(0.0, min(1.0, (self._grow - 0.25) / 0.75))  # fade in over the last three quarters of the growth
+        p.save()
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        for k, b in enumerate(rects):
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(_fg(int(26 * a)))
+            p.drawEllipse(b)
+            pen = QPen(_fg(int(215 * a)), max(1.1, b.width() / 16.0))
+            pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+            p.setPen(pen)
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            c, d = b.center(), b.width()
+            if k == 0:  # microphone: capsule, cradle, stem
+                body = QRectF(c.x() - d * 0.12, c.y() - d * 0.30, d * 0.24, d * 0.38)
+                p.drawRoundedRect(body, d * 0.12, d * 0.12)
+                p.drawArc(QRectF(c.x() - d * 0.22, c.y() - d * 0.18, d * 0.44, d * 0.40), 180 * 16, 180 * 16)
+                p.drawLine(QPointF(c.x(), c.y() + d * 0.22), QPointF(c.x(), c.y() + d * 0.32))
+            else:  # Studio: a frame with a play triangle
+                frame = QRectF(c.x() - d * 0.28, c.y() - d * 0.20, d * 0.56, d * 0.40)
+                p.drawRoundedRect(frame, d * 0.07, d * 0.07)
+                tri = QPainterPath()
+                tri.moveTo(c.x() - d * 0.06, c.y() - d * 0.09)
+                tri.lineTo(c.x() + d * 0.11, c.y())
+                tri.lineTo(c.x() - d * 0.06, c.y() + d * 0.09)
+                tri.closeSubpath()
+                p.setBrush(_fg(int(215 * a)))
+                p.drawPath(tri)
+        p.restore()
+
     def enterEvent(self, event):
         self.force_topmost()
         if self._mode == "line" or self._line_t > 0.8:
@@ -3788,6 +3835,11 @@ class FloatingPill(QWidget):
         self._peek_timer.stop()
         self._peek.hide_now()
         if self._mode == "line" or self._line_t > 0.8:
+            rects = self._line_button_rects(self._body_rect()) if self._grow > 0.6 else None
+            if rects and rects[1].adjusted(-4, -4, 4, 4).contains(a0.position()):
+                self.sig_open_dashboard.emit()
+                a0.accept()
+                return
             self.expand_from_line()
             a0.accept()
             return
